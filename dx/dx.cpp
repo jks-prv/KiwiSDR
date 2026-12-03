@@ -138,7 +138,12 @@ void dx_save_as_json(dx_db_t *dx_db, bool dx_label_foff_convert)
         free(ident); free(notes);
 
 		u4_t type = dxp->flags & DX_TYPE;
-		if (type || dxp->low_cut || dxp->high_cut || dxp->offset || params) {
+        u2_t dow = dxp->flags & DX_DOW;
+        u2_t time_begin = dxp->time_begin, time_end = dxp->time_end;
+        if (time_begin == 0 && time_end == 2400) time_end = 0;
+
+		if (type || dxp->low_cut || dxp->high_cut || dxp->offset || dxp->sig_bw || params ||
+		    (dow != 0 && dow != DX_DOW) || (time_begin != 0 || time_end != 0)) {
 			const char *delim = ", {";
 			const char *type_s = "";
 			
@@ -182,14 +187,11 @@ void dx_save_as_json(dx_db_t *dx_db, bool dx_label_foff_convert)
 			    delim = ", ";
 			}
 			
-			u2_t dow = dxp->flags & DX_DOW;
 			if (dow != 0 && dow != DX_DOW) {
 			    sb = kstr_asprintf(sb, "%s\"d0\":%d", delim, dow >> DX_DOW_SFT);
 			    delim = ", ";
 			}
 			
-            u2_t time_begin = dxp->time_begin, time_end = dxp->time_end;
-            if (time_begin == 0 && time_end == 2400) time_end = 0;
 			if (time_begin != 0 || time_end != 0) {
 			    sb = kstr_asprintf(sb, "%s\"b0\":%d, \"e0\":%d", delim, time_begin, time_end);
 			    delim = ", ";
