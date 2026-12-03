@@ -56,13 +56,14 @@ enum { BITS_1=0, BITS_2=2, BITS_3=4 };
 enum { FMT_UNSGN=0, FMT_SGN_MAG=1, FMT_2S_COMPL=2 };
 enum { AGC_AUTO=0, AGC_MAN=2 };
 enum { I_ONLY=0, IQ_BOTH=1 };
+enum { PGA_DI=0, PGA_EN=1 };
 
                                     // PON pgm = 0 (serial iface) defaults
 struct {
     struct {
         u4_t reg_no;
         union {
-            struct {
+            struct {                    // default values
                 bf_t fgain      : 1;    // 1
                 bf_t fcenx      : 1;    // 1
                 bf_t f3or5      : 1;    // 0
@@ -88,7 +89,7 @@ struct {
     struct {
         u4_t reg_no;
         union {
-            struct {
+            struct {                    // default values
                 bf_t dieid      : 2;    // 00
                 bf_t resv1      : 2;    // 11   NB: table 24 def val col error?
                 bf_t drvcfg     : 2;    // 00
@@ -110,7 +111,7 @@ struct {
     struct {
         u4_t reg_no;
         union {
-            struct {
+            struct {                    // default values
                 bf_t strmrst    : 1;    // 0
                 bf_t datsyncen  : 1;    // 0
                 bf_t timesyncen : 1;    // 1
@@ -120,8 +121,8 @@ struct {
                 bf_t strmstop   : 1;    // 0
                 bf_t strmstart  : 1;    // 0
                 bf_t strmen     : 1;    // 0
-                bf_t pgaqen     : 1;    // 0
-                bf_t pgaien     : 1;    // 1
+                bf_t pgaqen     : 1;    // 0        only in MAX2769C datasheet, NB: defaults to zero!
+                bf_t pgaien     : 1;    // 1        only in MAX2769C datasheet
                 bf_t resv2      : 1;    // 1
                 bf_t fhipen     : 1;    // 1
                 bf_t resv3      : 4;    // 1111
@@ -131,13 +132,13 @@ struct {
             };
             u4_t word;
         };
-    } conf3 = { MAX_CONF3, { 0, 0, 1, 1, 1, 7, 0, 0, 0, 0, 1, 1, 1, 0xf, 0, 1, 0x3a }};
+    } conf3 = { MAX_CONF3, { 0, 0, 1, 1, 1, 7, 0, 0, 0, PGA_DI, PGA_EN, 1, 1, 0xf, 0, 1, 0x3a }};
         // EAFE1DC
 
     struct {
         u4_t reg_no;
         union {
-            struct {
+            struct {                    // default values
                 bf_t resv1      : 2;    // 00
                 bf_t pwrsav     : 1;    // 0
                 bf_t int_pll    : 1;    // 1
@@ -160,7 +161,7 @@ struct {
     struct {
         u4_t reg_no;
         union {
-            struct {
+            struct {                    // default values
                 bf_t resv       : 3;    // 000
                 bf_t rdiv       : 10;   // 16.
                 bf_t ndiv       : 15;   // 1536.
@@ -173,7 +174,7 @@ struct {
     struct {
         u4_t reg_no;
         union {
-            struct {
+            struct {                    // default values
                 bf_t resv       : 8;    // 0111_0000
                 bf_t fdiv       : 20;   // 0x80000
             };
@@ -185,7 +186,7 @@ struct {
     struct {
         u4_t reg_no;
         union {
-            struct {
+            struct {                    // default values
                 bf_t resv       : 28;   // 0x8000000
             };
             u4_t word;
@@ -196,7 +197,7 @@ struct {
     struct {
         u4_t reg_no;
         union {
-            struct {
+            struct {                    // default values
                 bf_t mode       : 1;    // 0
                 bf_t resv       : 1;    // 1
                 bf_t adcclk     : 1;    // 0
@@ -212,7 +213,7 @@ struct {
     struct {
         u4_t reg_no;
         union {
-            struct {
+            struct {                    // default values
                 bf_t resv       : 28;   // 0x1e0f401
             };
             u4_t word;
@@ -223,7 +224,7 @@ struct {
     struct {
         u4_t reg_no;
         union {
-            struct {
+            struct {                    // default values
                 bf_t fcenmsb    : 1;    // 0
                 bf_t resv       : 27;   // 0x28c0402
             };
