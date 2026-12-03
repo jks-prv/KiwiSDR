@@ -14,6 +14,7 @@
 //
 // Updates:
 //
+// 16 nov 26 47.128.0.0/14 (128.0.0:131.255.255) spam robots.txt accesses, Amazon EC2 
 //  9 oct 26 24.214.198.0/24, 24.214.196.0/23, 24.214.192.0/22 (24.214.194.254) Cogent, public-ALE-event-research
 // 28 sep 26 23.165.56.0/24 23.165.56.180 Infocrest Systems LLC, public-ALE-event-research
 // 25 sep 26 173.249.192.0/18 (192.0:255.255) 173.249.252.236 Tzulo VPS Chicago, public-ALE-event-research
@@ -172,6 +173,7 @@
     "47.76.0.0/14",
     "47.80.0.0/13",
     "47.88.0.0/14",
+    "47.128.0.0/14",
     "47.235.0.0/16",
     "47.236.0.0/14",
     "47.240.0.0/14",
