@@ -266,11 +266,13 @@ void proxy_frpc_setup(const char *proxy_server, const char *user, const char *ho
     #define PROXY2_ENABLE
     //#define PROXY2_TEST
     #ifdef PROXY2_ENABLE
-        // redirect all [0-9]xxxx.proxy.kiwisdr.com => proxy2.kiwisdr.com
-        // CAUTION: make matching change in kiwi_util.js::open_websocket()
-        //bool p2 = isdigit(host[0]);
-        bool p2 = (strncmp(host, "21", 2) == 0);
-        actual_proxy_server = p2? "proxy2.kiwisdr.com" : proxy_server;
+        // redirect selected NNNNN.proxy.kiwisdr.com => proxy2.kiwisdr.com
+        bool proxy2 = false;
+        if (isdigit(host[0])) {
+            int serno = strtol(host, NULL, 10);
+            if (serno >= 21000 && serno <= 22499) proxy2 = true;
+        }
+        actual_proxy_server = proxy2? "proxy2.kiwisdr.com" : proxy_server;
     #elif PROXY2_TEST
         actual_proxy_server = strcmp(host, "jks")? proxy_server : "proxy2.kiwisdr.com";
     #else
