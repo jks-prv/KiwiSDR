@@ -99,56 +99,108 @@ GetGPSchanPtr:									; chan#
 			
 ; ============================================================================
 
-#if GPS_INTEG_BITS == 16
-                error   // GPS_INTEG_BITS = 16 no longer supported in this code; see prior versions
+#if GPS_KIWI2_NEW
+    #warning "GPS_KIWI2_NEW"
 #endif
 
-#if GPS_INTEG_BITS == 18
-// get 18-bit I/Q data
-GetCount:		push	0						; 0
-				rdBit0							; [17]
-GetCount2:
-                rdBit0_16z
-				rdBit0.r                        ; [17:0]
+#display GPS_INTEG_BITS
 
-GetPower:		call	GetCount				; i[17:0]
-				dup                             ; i[17:0] i[17:0]
-				mult20							; i^2:H L
-				call	GetCount				; i^2:H L q[17:0]
-				dup                             ; i^2:H L q[17:0] q[17:0]
-				mult20							; i^2:H L q^2:H L
-				add64							; pH L
-				ret                             ; pH L
+                MACRO   MULT2X
+#if GPS_INTEG_BITS == 20
+                 mult20
+#elif GPS_INTEG_BITS == 25
+                 mult25
 #endif
+                ENDM
+                
 
 #if GPS_INTEG_BITS == 20
 // get 20-bit I/Q data
-GetCount:		push	0						; 0
-				rdBit0							; [19]
+GetCount:		push	0					; 0
+				rdBit0						; [19]
 GetCount2:
                 rdBit0_16z
-				rdBit0							; 
-				rdBit0							; 
-				rdBit0.r                        ; [19:0]
+				rdBit0						; 
+				rdBit0						; 
+				rdBit0.r                    ; [19:0]
 
-GetPower:		call	GetCount				; i[19:0]
-				dup                             ; i[19:0] i[19:0]
-				mult20							; i^2:H L
-				call	GetCount				; i^2:H L q[19:0]
-				dup                             ; i^2:H L q[19:0] q[19:0]
-				mult20							; i^2:H L q^2:H L
-				add64							; pH L
-				ret                             ; pH L
+GetPower:		call	GetCount			; i[19:0]
+				dup                         ; i[19:0] i[19:0]
+				MULT2X						; i^2:H L
+				call	GetCount			; i^2:H L q[19:0]
+				dup                         ; i^2:H L q[19:0] q[19:0]
+				MULT2X						; i^2:H L q^2:H L
+				add64						; pH L
+				ret                         ; pH L
+
+                // NB: assumes [31:20] = 0, FIXME?
+sext20_32:                                  ; [19:0]
+                dup                         ; [19:0] [19:0]
+                swap16                      ; [19:0] [15:0]|...[19:16]
+                shr
+                shr
+                shr                         ; [19:0] ...[19]
+                push    1                   ; [19:0] ...[19] 1              ; zero ... part
+                and                         ; [19:0] [19]
+                neg32                       ; [19:0] -[19]                  ; 0 => 0, 1 => -1
+                push32  0xfff0 0x0000       ; [19:0] -[19] {12'b1, 20'b0}
+                and                         ; [19:0] {12{-[19]}, 20'b0}
+                or.r                        ; {12{[19]}, [19:0]}
+
+#elif GPS_INTEG_BITS == 25
+rdBit0_23z:
+                loop_ct 23
+                ALIGN
+                rdBit0.loop
+				ret
+
+// get 25-bit I/Q data
+GetCount:		push	0					; 0
+				rdBit0						; [24]
+GetCount2:
+                rdBit0_23z
+				rdBit0.r                    ; [24:0]
+
+GetPower:		call	GetCount			; i[24:0]
+				dup                         ; i[24:0] i[24:0]
+				MULT2X						; i^2:H L
+				call	GetCount			; i^2:H L q[24:0]
+				dup                         ; i^2:H L q[24:0] q[24:0]
+				MULT2X						; i^2:H L q^2:H L
+				add64						; pH L
+				ret                         ; pH L
+
+                // NB: assumes [31:25] = 0, FIXME?
+sext25_32:                                  ; [24:0]
+                dup                         ; [24:0] [24:0]
+                swap16                      ; [24:0] [15:0]|...[24:16]
+                shr                         ;                               ; 222221111
+                shr                         ;                               ; 432109876
+                shr                         ;                               ; x>>>>>>>> (8)
+                shr
+                shr
+                shr
+                shr
+                shr                         ; [24:0] ...[24]
+                push    1                   ; [24:0] ...[24] 1              ; zero ... part
+                and                         ; [24:0] [24]
+                neg32                       ; [24:0] -[24]                  ; 0 => 0, 1 => -1
+                push32  0xfe00 0x0000       ; [24:0] -[24] {7'b1, 25'b0}
+                and                         ; [24:0] {7{-[24]}, 25'b0}
+                or.r                        ; {7{[24]}, [24:0]}
+
+#else
+    #display GPS_INTEG_BITS
+    #error "unsupported value"
 #endif
 
 ; ============================================================================
 
                 MACRO   GPS_sext_32
-#if GPS_INTEG_BITS == 18
-                 sext18_32
-#endif
 #if GPS_INTEG_BITS == 20
                  sext20_32
+#elif GPS_INTEG_BITS == 25
+                 sext25_32
 #endif
                 ENDM
 
@@ -169,21 +221,21 @@ GPS_Method:									; this ch#
 
                 call	GetCount2			; Inav ip
                 dup                         ; Inav ip ip
-                GPS_sext_32                 ; Inav ip ip
+                GPS_sext_32                 ; Inav ip ip_se
                 swap16
-                wrEvt   PUT_LOG             ;               save ip[31:16]
+                wrEvt   PUT_LOG             ;               save ip_se[31:16]
                 swap16
-                wrEvt   PUT_LOG             ;               save ip[15:0]
-                pop
+                wrEvt   PUT_LOG             ;               save ip_se[15:0]
+                pop                         ; Inav ip
 
                 call	GetCount   		    ; Inav ip qp
                 dup                         ; Inav ip qp qp
-                GPS_sext_32                 ; Inav ip ip qp
+                GPS_sext_32                 ; Inav ip qp qp_se
                 swap16
-                wrEvt   PUT_LOG             ;               save qp[31:16]
+                wrEvt   PUT_LOG             ;               save qp_se[31:16]
                 swap16
-                wrEvt   PUT_LOG             ;               save qp[15:0]
-                pop
+                wrEvt   PUT_LOG             ;               save qp_se[15:0]
+                pop                         ; Inav ip qp
                 
                 br      g_continue          ; Inav ip qp
 #endif
@@ -193,7 +245,7 @@ GPS_Method:									; this ch#
 g_method_reg:
                 rdReg	GET_CHAN_IQ			; 0
                 rdBit0						; Inav			keep msb of I as nav data
-                dup							; Inav bit
+                dup							; Inav ip[MSB]
                 call	GetCount2			; Inav ip
                 call	GetCount   		    ; Inav ip qp
 
@@ -217,15 +269,15 @@ g_continue:
 				// close the LO loop based on error term ip*qp
 				
 				dup64						; Inav ip qp ip qp
-                mult20						; Inav ip qp ip*qp:H L
+                MULT2X						; Inav ip qp ip*qp:H L
                 CloseLoop ch_LO_FREQ ch_LO_GAIN SET_LO_NCO
 
                 // compute prompt power (pp)
                 dup							; Inav ip qp qp
-                mult20						; Inav ip qp^2:H L
+                MULT2X						; Inav ip qp^2:H L
                 rot                         ; Inav qp^2:H L ip
                 dup							; Inav qp^2:H L ip ip
-                mult20						; Inav qp^2:H L ip^:2H L
+                MULT2X						; Inav qp^2:H L ip^:2H L
                 add64                       ; Inav ppH L
 
 
