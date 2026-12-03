@@ -22,6 +22,9 @@ MODE_IDS = rx8.wf3 rx4.wf4 rx8.wf2 rx3.wf3 rx14.wf0
 # build environment detection
 ################################
 
+# don't list the directories output by "rsync -v" i.e. ending in "/"
+NO_LIST_DIRS = | grep -v -e \.\*/\$$
+
 include Makefile.comp.inc
 
 # for any config-specific options/dependencies
@@ -903,7 +906,6 @@ make_vars: check_detect
 	@echo DIR_FILE_SRC = $(DIR_FILE_SRC)
 	@echo BUILD_DIR = $(BUILD_DIR)
 	@echo OTHER_DIR = $(OTHER_DIR)
-#	@echo EXISTS_OTHER_BITFILE = $(shell test -f $(V_DIR)/KiwiSDR.other.bit && echo true)
 	@echo OBJ_DIR = $(OBJ_DIR)
 	@echo OBJ_DIR_O3 = $(OBJ_DIR_O3)
 	@echo OBJ_DIR_DEFAULT = $(OBJ_DIR_DEFAULT)
@@ -1946,7 +1948,7 @@ ifeq ($(DEBIAN_DEVSYS),$(DEVSYS))
         "verilog/kiwi.gen.vh" "web/edata*" "node_modules" "morse-pro-compiled.js" "Makefile.1"
     RSYNC_ARGS = -av --delete --chown=root:root $(addprefix --exclude , $(EXCLUDE_RSYNC)) \
         $(addprefix --exclude , $(EXT_EXCLUDE_RSYNC)) $(addprefix --exclude , $(TOOLS_EXCLUDE_RSYNC)) \
-        $(RSYNC_SRC) $(RSYNC_USER)@$(HOST):$(RSYNC_DST)
+        $(RSYNC_SRC) $(RSYNC_USER)@$(HOST):$(RSYNC_DST) $(NO_LIST_DIRS)
     RSYNC_ARGS_DRYRUN = -n $(RSYNC_ARGS)
 
     RSYNC_USER ?= root
@@ -1979,52 +1981,18 @@ endif
 bit:
 	@echo "BIT_FILES = $(BIT_FILES)"
 
-TOUCH_BIT_FILES := 
-
-# Add missing .bit files, both locally and on V_DIR
-define touch_bit_file
-touch_$(1):
-	@echo "checking $(1)"
-	@if [ ! -f $(V_DIR)/$(1) ]; then \
-        echo "TOUCH $(V_DIR)/$(1)"; \
-        touch $(V_DIR)/$(1); \
-    fi
-#   NB: touch -t 200001010000 <file> makes the mtime of the file really old
-	@if [ ! -f $(1) ]; then \
-        echo "TOUCH $(1)"; \
-        touch -t 200001010000 $(1); \
-    fi
-endef
-
-define copy_bit_file
-$(1): $(V_DIR)/$(1)
-	-ls -la $$< $$@
-#	cp $$< $$@
-	rsync -ah --progress $$< $$@
-endef
-
 ifeq ($(DEBIAN_DEVSYS),$(DEVSYS))
 
-    ifeq ($(XC),) ## do not copy bit streams from $(V_DIR) when cross-compiling
-        ifeq ($(DOWNLOAD_BIT),true)
-            TOUCH_BIT_FILES := $(addprefix touch_,$(BIT_FILES))
-            
-            # generate rules to copy bit streams from V_DIR
-            $(foreach bit_file,$(BIT_FILES), $(eval $(call touch_bit_file,$(bit_file))))
-            $(foreach bit_file,$(BIT_FILES), $(eval $(call copy_bit_file,$(bit_file))))
-    
-            # FIXME: this can make the Makefile slow
-            #EXISTS_OTHER_BITFILE := $(shell test -f $(V_DIR)/KiwiSDR.other.bit && echo true)
-            EXISTS_OTHER_BITFILE := 
-            ifeq ($(OTHER_DIR),)
+    ifeq ($(XC),) ## do not copy bit streams from $(V_REMOTE) when cross-compiling
+        EXISTS_OTHER_BITFILE := 
+        ifeq ($(OTHER_DIR),)
+            KiwiSDR.other.bit:
+        else
+            ifeq ($(EXISTS_OTHER_BITFILE),true)
                 KiwiSDR.other.bit:
+                    rsync -av $(V_REMOTE)/KiwiSDR.other.bit .
             else
-                ifeq ($(EXISTS_OTHER_BITFILE),true)
-                    KiwiSDR.other.bit: $(V_DIR)/KiwiSDR.other.bit
-                        rsync -av $(V_DIR)/KiwiSDR.other.bit .
-                else
-                    KiwiSDR.other.bit:
-                endif
+                KiwiSDR.other.bit:
             endif
         endif
     else
@@ -2037,7 +2005,7 @@ ifeq ($(DEBIAN_DEVSYS),$(DEVSYS))
     # other_post_rsync is invoked after the rsync, e.g. for augmenting server sources
     other_post_rsync:
 
-    rsync_bit: $(TOUCH_BIT_FILES) $(BIT_FILES) $(BIN_DEPS) other_rsync
+    rsync_bit: $(BIT_FILES) $(BIN_DEPS) other_rsync
 	    $(RSYNC) $(RSYNC_ARGS)
         ifneq ($(OTHER_DIR),)
 	        make other_post_rsync

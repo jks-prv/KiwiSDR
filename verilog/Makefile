@@ -33,8 +33,6 @@ ifeq ($(DEBIAN_DEVSYS),$(DEVSYS))
 # devsys
 ################################
 
-V_DIR ?= ~/sf_shared
-
 $(GEN_VERILOG): $(GEN_DIR)/kiwi.gen.h verilog/rx/cic_gen.c
 	(cd verilog/rx; make)
 
@@ -50,17 +48,23 @@ EXCLUDE_CV = ".DS_Store" "rx/cic_gen" "rx/*.dSYM" "*(original)*"
 # cv2_dev is a rule that can be defined in */Makefile.inc (i.e. CFG = other) to do additional source installation
 cv2_dev:
 
+V_USER_HOST ?= v_user_host
+V_DIR ?= v_dir
+V_REMOTE := $(V_USER_HOST):$(V_DIR)
+
 cv: $(GEN_VERILOG)
-	@echo "remember to define DOWNLOAD_BIT (via dlb[yn]) so copyback of binaries works"
 	@echo "V_PROJ = $(V_PROJ)"
-	@echo "V_DIR = $(V_DIR)"
+	@echo "V_USER_HOST = $(V_USER_HOST)"
 	@echo "RX_CFG  = $(shell grep RX_CFG  verilog/kiwi.cfg.vh | cut -d\  -f 4 | tr -d ';')"
 	@echo "MODE_ID = $(shell grep MODE_ID verilog/kiwi.cfg.vh | cut -d\  -f 4 | tr -d ';')"
-	rsync -av --delete $(addprefix --exclude , $(EXCLUDE_CV)) verilog/ $(V_DIR)/$(V_PROJ)
-	rsync -av --delete $(addprefix --exclude , $(EXCLUDE_CV)) verilog.Vivado.$(IP_VER).ip/ $(V_DIR)/$(V_PROJ).Vivado.$(IP_VER).ip
+	rsync -av --delete $(addprefix --exclude , $(EXCLUDE_CV)) verilog/ $(V_REMOTE)/$(V_PROJ)
+	rsync -av --delete $(addprefix --exclude , $(EXCLUDE_CV)) verilog.Vivado.$(IP_VER).ip/ $(V_REMOTE)/$(V_PROJ).Vivado.$(IP_VER).ip
 	make cv2_dev V_SRC_DIR=$(V_SRC_DIR)
 
-sum: $(BIN_DEPS)
+V_INC := --exclude='*rx1.wf1*' --exclude='*other*' --include='KiwiSDR*.bit' --exclude='*'
+
+sum:
+	rsync -avh $(V_INC) $(V_REMOTE)/ ./ $(NO_LIST_DIRS)
 	sum *.bit *.aout
 
 endif
