@@ -297,7 +297,7 @@ static void sstv_testfile(int which)
     const char *fn;
     char *fn2;
 
-    fn = cfg_string(stprintf("SSTV.test_file%d", which+1), NULL, CFG_OPTIONAL);
+    fn = cfg_string(stprintf("sstv.test_file%d", which+1), NULL, CFG_OPTIONAL);
     if (!fn || *fn == '\0') return;
     asprintf(&fn2, DIR_CFG "/samples/%s", fn);
     cfg_string_free(fn);
