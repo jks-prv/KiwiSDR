@@ -71,7 +71,9 @@ char *kiwi_authkey()
 bool admin_pwd_unsafe()
 {
     kiwi.admin_advisory = false;
-    if (cfg_int("sdr_hu_dom_sel", NULL, CFG_REQUIRED) != DOM_SEL_REV) return false;
+    bool err;
+    int dom_sel = cfg_int("sdr_hu_dom_sel", &err, CFG_OPTIONAL);
+    if (err || dom_sel != DOM_SEL_REV) return false;
 
     char *serno_s;
     asprintf(&serno_s, "%d", kiwi.serno);
