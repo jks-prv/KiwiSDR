@@ -1051,7 +1051,7 @@ void c2s_admin(void *param)
                 #ifdef USE_IPSET
                     ip_blacklist_system("ipset flush ipset-kiwi");
                 #endif
-                ip_blacklist_system("iptables -D INPUT -j KIWI; iptables -F KIWI; iptables -X KIWI; iptables -N KIWI");
+                ip_blacklist_setup();
                 net.ip_blacklist_len = 0;
                 ipbl_dbg(ct = 0);
                 net.ip_blacklist_update_busy = true;

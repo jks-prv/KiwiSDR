@@ -53,6 +53,7 @@ typedef struct {
 } ip_blacklist_t;
 
 void ip_blacklist_system(const char *cmd);
+void ip_blacklist_setup();
 void ip_blacklist_disable();
 void ip_blacklist_enable();
 #define USE_IPTABLES true

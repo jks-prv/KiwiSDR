@@ -31,6 +31,15 @@ void ip_blacklist_system(const char *cmd)
     system(cmd);
 }
 
+void ip_blacklist_setup()
+{
+    ipbl_prf("ip_blacklist_setup\n");
+    ip_blacklist_system("iptables -F INPUT; iptables -F KIWI; iptables -X KIWI; iptables -N KIWI");
+    ip_blacklist_system("iptables -A INPUT -i lo -j ACCEPT");
+    ip_blacklist_system("iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT");
+    ip_blacklist_system("iptables -A INPUT -m conntrack --ctstate INVALID -j DROP");
+}
+
 static void ip_blacklist_ipset_open()
 {
     ipbl_prf("ip_blacklist_ipset_open\n");
@@ -198,7 +207,7 @@ void ip_blacklist_init()
     #endif
     net.ip_blacklist_len = 0;
     // clean out old KIWI table first (if any)
-    ip_blacklist_system("iptables -D INPUT -j KIWI; iptables -F KIWI; iptables -X KIWI; iptables -N KIWI");
+    ip_blacklist_setup();
     #ifdef USE_IPSET
         ip_blacklist_system("ipset destroy ipset-kiwi-new");
         ip_blacklist_system("ipset destroy ipset-kiwi");
@@ -358,7 +367,7 @@ bool ip_blacklist_get(bool download_diff_restart)
             // reload iptables
             lprintf("ip_blacklist_get: using DOWNLOADED blacklist from %s/%s\n", kiwisdr_com, BLACKLIST_FILE);
             net.ip_blacklist_len = 0;
-            ip_blacklist_system("iptables -D INPUT -j KIWI; iptables -F KIWI; iptables -X KIWI; iptables -N KIWI");
+            ip_blacklist_setup();
             #ifdef USE_IPSET
                 ip_blacklist_ipset_open();
             #endif
