@@ -864,6 +864,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
                                 cprintf(conn, "foff: not local conn\n");
                                 send_msg(conn, false, "MSG foff_error=0");
                             } else {
+                                foff = conn->foff_in_URL;
                                 rx_set_freq_offset_kHz(foff);
                                 update_masked_freqs();
                                 cprintf(conn, "foff: UPDATED %.3f\n", foff);
