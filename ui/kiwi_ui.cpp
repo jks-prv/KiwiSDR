@@ -58,7 +58,10 @@ static int _sd_cmd_func(void *param)
 	    return args->cmd_stat;
 	} else {
 	    char *sp = kstr_sp(args->kstr);
-        kiwi_strncpy(shmem->status_str_large, sp, N_SHMEM_STATUS_STR_LARGE);
+	    if (sp)
+            kiwi_strncpy(shmem->status_str_large, sp, N_SHMEM_STATUS_STR_LARGE);
+        else
+            shmem->status_str_large[0] = '\0';
 	    SD_CMD_SHMEM_STATUS = SHMEM_STATUS_DONE;
 	    return 0;
     }

@@ -926,7 +926,10 @@ static int _geo_task(void *param)
 {
 	nbcmd_args_t *args = (nbcmd_args_t *) param;
 	char *sp = kstr_sp(args->kstr);
-    kiwi_strncpy(shmem->status_str_large, sp, N_SHMEM_STATUS_STR_LARGE);
+	if (sp)
+        kiwi_strncpy(shmem->status_str_large, sp, N_SHMEM_STATUS_STR_LARGE);
+    else
+        shmem->status_str_large[0] = '\0';
     return 0;
 }
 
