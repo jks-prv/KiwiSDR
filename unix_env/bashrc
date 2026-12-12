@@ -296,6 +296,7 @@ alias predef="clang -x c /dev/null -dM -E"      # compiler pre-defines
 # ls
 alias ls="function _ls () { /bin/ls \$COLOR -h \$* ; } ; _ls"
 alias la="function _la () { /bin/ls \$COLOR -lah \$* ; } ; _la"
+alias ll="function _la () { /bin/ls \$COLOR -lah \$* ; } ; _la"
 alias lb="function _lb () { /bin/ls \$COLOR -la \$* ; } ; _lb"
 alias lda="function _lda () { /bin/ls \$COLOR -lda \$* ; } ; _lda"
 alias lr="function _lr () { /bin/ls \$COLOR -laRh \$* ; } ; _lr"
