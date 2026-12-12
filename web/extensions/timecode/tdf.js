@@ -32,6 +32,9 @@ function tdf_clr()
    var t = tdf;
    
    t.arm = t.no_modulation = t.dcnt = t.modct = t.line = t.sec = t.msec = 0;
+   
+   // lower threshold needed for 3-ch 20.25 kHz mode
+   if (tc.srate > 12100) t.slice_threshold = 3;
 }
 
 // called at 100 Hz (10 msec)
