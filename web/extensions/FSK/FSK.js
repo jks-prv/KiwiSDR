@@ -1,4 +1,5 @@
-// Copyright (c) 2017 John Seamons, ZL4VO/KF6VO
+
+// Copyright (c) 2017-2026 John Seamons, ZL4VO/KF6VO
 
 var fsk = {
    ext_name: 'FSK',     // NB: must match fsk.c:fsk_ext.name
@@ -6,14 +7,14 @@ var fsk = {
    
    dataH: 300,
    dataW: 1024,
-   dataT: 150 + 1024,               // including lhs
+   dataTW: 130 + 1024,              // including lhs
    ctrlW: 560,
    ctrlW_bold: 595,
    ctrlW_wide: 675,
    ctrlH: 190,
    ctrlH_custom: 225,
 
-   lhs: 150,
+   lhs: 130,
    x: 0,
    last_y: [],
    
@@ -539,8 +540,8 @@ function fsk_controls_setup()
    var data_html =
       time_display_html('fsk') +
       
-      w3_div(sprintf('id-fsk-data w3-display-container|width:%dpx; height:%dpx; overflow:hidden; position:relative; background-color:black;', fsk.dataT, fsk.dataH),
-         sprintf('<canvas id="id-fsk-canvas" width="%d" height="%d" style="position:absolute"></canvas>', fsk.dataT, fsk.dataH),
+      w3_div(sprintf('id-fsk-data w3-data-panel|width:%dpx; height:%dpx; background-color:black;', fsk.dataTW, fsk.dataH),
+         sprintf('<canvas id="id-fsk-canvas" width="%d" height="%d" style="position:absolute"></canvas>', fsk.dataTW, fsk.dataH),
 			w3_div(sprintf('id-fsk-msgs w3-text-output w3-scroll-down w3-small w3-text-black|width:%dpx; left:%dpx; position:relative; overflow-x:hidden;', fsk.dataW, fsk.lhs),
 			   '<pre><code id="id-fsk-console-msgs"></code></pre>'
 			)
@@ -655,7 +656,7 @@ function fsk_controls_setup()
 	fsk_baud_error_init();
 
    ext_set_data_height(fsk.dataH);
-   ext_set_data_width(fsk.dataT);
+   ext_set_data_width(fsk.dataTW);
 	
 	// our sample file is 12k only
 	if (ext_nom_sample_rate() != 12000)
@@ -936,7 +937,7 @@ function FSK_environment_changed(changed)
    }
 
    if (changed.resize) {
-      ext_set_data_left('id-fsk-data', fsk.dataT);
+      ext_set_data_left('id-fsk-data', fsk.dataTW);
    }
 }
 

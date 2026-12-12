@@ -1,8 +1,11 @@
-// Copyright (c) 2016 John Seamons, ZL4VO/KF6VO
+// Copyright (c) 2016-2026 John Seamons, ZL4VO/KF6VO
 
 var gen = {
    ext_name: 'sig_gen',    // NB: must match sig_gen.c:sig_gen.name
    first_time: true,
+
+   ctrlW: 450,
+   ctrlH: 250,
 
 	freq: 10000,
 	freq_stop: 10006,
@@ -188,7 +191,8 @@ function gen_controls_setup()
 		);
 
 	ext_panel_show(controls_html);
-	ext_set_controls_width_height(dbgUs? 575 : 450, 250);
+	if (dbgUs) gen.ctrlW = 575;
+	ext_set_controls_width_height(gen.ctrlW, gen.ctrlH);
 	if (kiwi.ext_clk)
 	   w3_select_set_disabled('id-gen-mode', gen.SELF_TEST, true, 'no self-test available when ext clk used');
 

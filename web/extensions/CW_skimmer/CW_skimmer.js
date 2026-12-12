@@ -1,11 +1,18 @@
-// Copyright (c) 2018 John Seamons, ZL4VO/KF6VO
+// Copyright (c) 2018-2026 John Seamons, ZL4VO/KF6VO
 
 var cws = {
    ext_name: 'CW_skimmer',    // NB: must match cw_skimmer.cpp:cw_skimmer_ext.name
    first_time: true,
-   height: 400,
    max_chars: 120,
    
+   dataW: 1024,
+   dataH_desktop: 400,
+   dataH_phone: 300,
+   spacingH: 20,
+   outputH: 100,
+   ctrlW: 350,
+   ctrlH: 120,
+
    wspace: true,
    test: 0,
    texts: [],
@@ -71,7 +78,7 @@ function cw_skimmer_recv(data)
 			   if (cws.test) {
                var pct = w3_clamp(parseInt(param[1]), 0, 100);
                //if (pct > 0 && pct < 3) pct = 3;    // 0% and 1% look weird on bar
-               var el = w3_el('id-cw-bar');
+               var el = w3_el('id-cws-bar');
                if (el) el.style.width = pct +'%';
                //console.log('bar_pct='+ pct);
             }
@@ -137,6 +144,8 @@ function cw_skimmer_output_chars(input)
 
 function cw_skimmer_controls_setup()
 {
+   cws.dataH = kiwi_isPhone()? cws.dataH_phone : cws.dataH_desktop;
+
    var do_test = false, do_help = false;
 	var p = ext_param();
 	if (p) {
@@ -161,8 +170,9 @@ function cw_skimmer_controls_setup()
    var data_html =
       time_display_html('cw') +
       
-      w3_div('id-cw-data|left:150px; width:1044px; height:'+ px(cws.height) +'; overflow:hidden; position:relative; background-color:mediumBlue;',
-			w3_div('id-cw-skimmer-msg w3-text-output w3-scroll-down w3-small w3-text-black|width:1024px; position:absolute; overflow-x:hidden;',
+      w3_div(sprintf('id-cws-data w3-data-panel|width:%dpx; height:%dpx', cws.dataW, cws.dataH),
+			w3_div(sprintf('id-cws-skimmer-msg w3-text-output w3-scroll-down w3-small w3-text-black|width:%dpx; position:absolute; overflow-x:hidden;',
+			   cws.dataW),
             w3_table('',
                w3_table_row('', 
                   w3_table_heads('cl-cws-freq', 'Freq'), w3_table_heads('cl-cws-wpm', 'WPM'), w3_table_heads('cl-cws-text', 'Text')
@@ -173,7 +183,7 @@ function cw_skimmer_controls_setup()
       );
 
 	var controls_html =
-		w3_div('id-cw-controls w3-text-white',
+		w3_div('id-cws-controls w3-text-white',
 			w3_divs('',
             w3_inline('',
 				   w3_div('w3-medium w3-text-aqua', '<b>CW skimmer</b>'),
@@ -183,9 +193,9 @@ function cw_skimmer_controls_setup()
             
 				w3_inline('w3-margin-T-10/w3-margin-between-16',
                w3_button('w3-padding-smaller', 'Clear', 'cws_clear_button_cb', 0),
-               w3_button('id-cw-test w3-padding-smaller w3-green', 'Test', 'cws_test_cb', 0),
-               w3_div('id-cw-bar-container w3-progress-container w3-round-large w3-white w3-hide|width:70px; height:16px',
-                  w3_div('id-cw-bar w3-progressbar w3-round-large w3-light-green|width:0%', '&nbsp;')
+               w3_button('id-cws-test w3-padding-smaller w3-green', 'Test', 'cws_test_cb', 0),
+               w3_div('id-cws-bar-container w3-progress-container w3-round-large w3-white w3-hide|width:70px; height:16px',
+                  w3_div('id-cws-bar w3-progressbar w3-round-large w3-light-green|width:0%', '&nbsp;')
                )
             ),
 
@@ -201,18 +211,27 @@ function cw_skimmer_controls_setup()
 	ext_panel_show(controls_html, data_html);
 	time_display_setup('cw');
 
-   ext_set_data_height(cws.height);
-	ext_set_controls_width_height(350, 125);
+   ext_set_data_width(cws.dataW);
+   ext_set_data_height(cws.dataH);
+	ext_set_controls_width_height(cws.ctrlW, cws.ctrlH);
 	
+	CW_skimmer_environment_changed( {resize:1} );
+
 	// our sample file is 12k only
 	if (ext_nom_sample_rate() != 12000)
-	   w3_disable('id-cw-test');
+	   w3_disable('id-cws-test');
 
    ext_send('SET cws_start');
 
    cws_clear_button_cb();
 	if (do_test) cws_test_cb();
 	if (do_help) extint_help_click();
+}
+
+function CW_skimmer_environment_changed(changed)
+{
+   if (!changed.resize) return;
+   ext_set_data_left('id-cws-data', cws.dataW);
 }
 
 function cws_clear_button_cb(path, idx, first)
@@ -279,9 +298,9 @@ function cws_test_cb()
    //console.log('cws_test_cb', {'test':cws.test'});
 	if (ext_nom_sample_rate() != 12000) return;
    cws.test = cws.test? 0:1;    // if already running stop if clicked again
-   w3_colors('id-cw-test', '', 'w3-red', cws.test);
-	w3_el('id-cw-bar').style.width = '0%';
-   w3_show_hide('id-cw-bar-container', cws.test);
+   w3_colors('id-cws-test', '', 'w3-red', cws.test);
+	w3_el('id-cws-bar').style.width = '0%';
+   w3_show_hide('id-cws-bar-container', cws.test);
    ext_send('SET cws_test='+ cws.test);
 }
 

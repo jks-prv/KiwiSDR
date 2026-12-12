@@ -1,8 +1,12 @@
-// Copyright (c) 2016-2019 John Seamons, ZL4VO/KF6VO
+// Copyright (c) 2016-2026 John Seamons, ZL4VO/KF6VO
 
 var iq = {
    ext_name: 'IQ_display',    // NB: must match iq.c:iq_display_ext.name
    first_time: true,
+
+   ctrlW: 550,
+   ctrlH: 350,
+
    cmd_e: { IQ_POINTS:0, IQ_DENSITY:1, IQ_CLEAR:2 },
    draw: 1,
    mode: 0,
@@ -222,11 +226,6 @@ var iq_display_canvas;
 
 function iq_display_controls_setup()
 {
-   var scope_html =
-      w3_div('id-iq_display-scope|left:150px; width:1024px; height:200px; background-color:mediumBlue; position:relative;', 
-   		'<canvas id="id-iq_display-scope-canvas" width="1024" height="200" style="position:absolute"></canvas>'
-      );
-
    var data_html =
       w3_div('id-iq_display-data|left:0px; width:256px; height:256px; background-color:mediumBlue; overflow:hidden; position:relative;',
    		'<canvas id="id-iq_display-canvas" width="256" height="256" style="position:absolute"></canvas>'
@@ -306,7 +305,7 @@ function iq_display_controls_setup()
 		);
 
 	ext_panel_show(controls_html);
-	ext_set_controls_width_height(550, 350);
+	ext_set_controls_width_height(iq.ctrlW, iq.ctrlH);
 	iq.saved_mode = ext_get_mode();
 	iq_display_clk_adj();
 
@@ -424,7 +423,7 @@ function iq_display_IQ_balance_cb(path, val)
       //console.log('iq_display_IQ_balance_cb');
       
       var s =
-         w3_inline('',
+         w3_div('',
             w3_div('',
                 w3_text('w3-medium w3-bold w3-text-css-yellow', 'CAUTION') +
                '<br>Only IQ balance under the following conditions:<br>' +
@@ -436,12 +435,16 @@ function iq_display_IQ_balance_cb(path, val)
                '<br>Iprev = '+ cfg[iq.DC_offset_I].toFixed(6) +'&nbsp; &nbsp; Qprev = '+ cfg[iq.DC_offset_Q].toFixed(6) +
                '<br>Iincr = '+ (-iq.cmaI).toFixed(6) +'&nbsp; &nbsp; Qincr = '+ (-iq.cmaQ).toFixed(6)
             ),
-            w3_button('w3-green w3-margin-left', 'Confirm', 'iq_balance_confirm'),
-            w3_button('w3-red w3-margin-left', 'Cancel', 'confirmation_panel_close')
-         ) +
-         w3_button('w3-css-yellow w3-margin-left w3-tspace-8', 'Reset to default values', 'iq_balance_default');
+            w3_div('w3-margin-T-8',
+               w3_button('w3-css-yellow w3-tspace-8', 'Reset to default values', 'iq_balance_default'),
+               w3_div('w3-margin-T-8',
+                  w3_button('w3-green', 'Confirm', 'iq_balance_confirm'),
+                  w3_button('w3-red w3-margin-left', 'Cancel', 'confirmation_panel_close')
+               )
+            )
+         );
       
-      confirmation_show_content(s, 550, 230);
+      confirmation_show_content(s, 400, 0);
 
 	});
 	setTimeout(function() {w3_radio_unhighlight(path);}, w3_highlight_time);

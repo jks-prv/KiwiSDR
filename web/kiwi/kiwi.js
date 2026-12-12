@@ -7,6 +7,7 @@ var kiwi = {
    init_cfg: false,
    kiwi_version_check_done: false,
    kiwi_version_fail: false,
+   play_button_active: true,
    
    KiwiSDR_1: 1,
    KiwiSDR_2: 2,
@@ -33,16 +34,38 @@ var kiwi = {
    NOM_WIDTH:        1496,
    NOM_WIDTH_SPEC:   1496 - 15,  // less scrollbar = 1481
    NOM_WIDTH_WF:     1496 - 15,  // less scrollbar = 1481
-   NOM_WIDTH_EXT:    1024 + (200 + 16),   // ext data: 1024 + time display w/ spacing
+   NOM_WIDTH_EXT:    1024,       // ext data
    NOM_WIDTH_ADMIN:  1465,       // NOM_WIDTH - 31px (scrollbar + spacing)
 
    MIN_WIDTH_TOPBAR: 1400,
+   MIN_WIDTH_PHOTO:  1496,
+   
+   TWIDTH_MAIN_CPANEL: 375,
+   IWIDTH_MAIN_CPANEL: 355,
+
+   HEIGHT_MAIN_CPANEL: 370,
+   HEIGHT_OFF_CPANEL:  220,      // optbar-off
+
+   // tall enough to fit dx label edit panel
+   IHEIGHT_MAX_EXT_CPANEL: 280,  // keep panel control arrows height bounded
+
+   HEIGHT_CONTROL_ARROWS: 6 + 12 + 44 + 12,
+   WIDTH_DX_PANEL: 530,
    
    wf_share: false,
    force_mobile: false,
    mdev: false,
    mdev_s: '',
    mnew: false,
+   
+   SWIPE_N: 3,
+   SWIPE_EMPTY: 0,
+   SWIPE_USER: 1,
+   SWIPE_EXT: 2,
+   swipe_n: 2,
+   swipe_moving: false,
+   swipe_setup_ext_control_panel_when_height_known: 0,
+   scroll_instant: true,
 
    skip_small_screen_check: false,
    noLocalStorage: false,
@@ -757,13 +780,14 @@ function kiwi_geolocate(which)
    if (ff && ff <= 28) return;   // something goes wrong with kiwi_ajax() w/ FF 28 during a CORS error
    
    if (which == undefined) which = (new Date()).getSeconds();
-   which = which % 3;
+   //which = which % 3;
+   which = which & 1;
    var server;
 
    switch (which) {
-      case 0: server = 'https://ipapi.co/json'; break;
-      case 1: server = 'https://get.geojs.io/v1/ip/geo.json'; break;
-      case 2: server = 'http://ip-api.com/json?fields=49177'; break;
+      //case 0: server = 'https://ipapi.co/json'; break;   // FF getting CORS or tracking block now
+      case 0: server = 'https://get.geojs.io/v1/ip/geo.json'; break;
+      case 1: server = 'http://ip-api.com/json?fields=49177'; break;
       default: break;
    }
    
@@ -871,8 +895,7 @@ var time_display_prev;
 function time_display_setup(ext_name_or_id)
 {
    if (ext_name_or_id.startsWith('id-') == false)
-      ext_name_or_id += '-time-display';    // called from extension that has used time_display_html()
-
+      ext_name_or_id = 'id-'+ ext_name_or_id +'-time-display';    // called from extension that has used time_display_html()
 	var el;
 	
 	if (time_display_prev) {
@@ -908,8 +931,9 @@ function time_display_setup(ext_name_or_id)
 
 function time_display_html(ext_name, top)
 {
+   extint_check_nusers_ok();
    top = top || '50px';
-   return w3_div(ext_name +'-time-display|top:'+ top +'; background-color:black; position:relative;');
+   return w3_div('id-'+ ext_name +'-time-display|top:'+ top +'; background-color:black; position:relative;');
 }
 
 
@@ -2885,7 +2909,7 @@ function user_cb(obj)
                   'Inactivity timeout in one minute.<br>Close this panel to avoid disconnection.'
                :
                   'Per 24-hour connection timeout in one minute.';
-            confirmation_show_content(s, 360, 55,
+            confirmation_show_content(s, 360, 0,
                function() {
                   msg_send('SET inactivity_ack');
                   confirmation_panel_close();
@@ -2914,10 +2938,10 @@ function user_cb(obj)
             ext_send('SET msg_log='+ encodeURIComponent('frequency scale offset changed '+ kiwi.freq_offset_kHz +' to '+ obj.fo +', page reloading'));
             s =
                w3_div('',
-                  'Frequency scale offset changed. Page will be reloaded.'
+                  'Frequency scale offset changed.<br>Page will be reloaded.'
                   //w3_inline('w3-halign-space-around/', w3_button('w3-margin-T-16 w3-aqua', 'OK', 'freq_offset_page_reload'))
                );
-            confirmation_show_content(s, 450, 50, null, 'red');
+            confirmation_show_content(s, 450, 0, null, 'red');
             //console.log("kiwi_open_or_reload_page({ url:'reload', delay:2000 })");
             kiwi_open_or_reload_page({ url:'reload', delay:2000 });
          }
@@ -3006,16 +3030,16 @@ function dx_freq_list_menu_item_cb(idx, x, cb_param, ev)
    //event_dump(ev, 'dx_list', true);
    if (idx != -1) {
       var item = kiwi.dx_freq_list[idx];
-      //console.log(item);
+      //console.log(item +' t/o='+ typeof(item));
       if (item == 'open ext') {
          //console.log('OPEN EXT <'+ kiwi.dx_cur_extname +'>');
          //console.log(kiwi.dx_cur_label);
          //kiwi.dx_cur_el.click();     // NB: doesn't work in mobile Safari, so use below
          dx_click({ type: 'open_ext', label: kiwi.dx_cur_label });
       } else
-      if (isNumber(item)) {
+      if (isNumber(+item)) {
          //console.log('dx_freq_list_menu_item_cb f_dial_kHz='+ item);
-         ext_tune(item, /* keep current passband */ null, ext_zoom.CUR);
+         ext_tune(+item, /* keep current passband */ null, ext_zoom.CUR);
       }
    }
    return w3.CLOSE_MENU;
@@ -3424,7 +3448,7 @@ function kiwi_msg(param, ws)     // #msg-proc #MSG
                w3_button('w3-small w3-padding-smaller w3-yellow w3-margin-T-8',
                   'Close admin connection and complete original operation',
                   'kiwi_force_admin_close_cb', retry_dx_update),
-               500, 75,
+               500, 0,
                function() {
                   // NB: this is the panel close icon at upper right, not the w3_button() click cb above
                   //console.log('$$$$ confirmation_panel_close');
@@ -3445,7 +3469,7 @@ function kiwi_msg(param, ws)     // #msg-proc #MSG
                      '"foff=" URL parameter available from local connections only.'
                   :
                      'Must close admin connection before using "foff=" URL parameter.',
-                  500, 55,
+                  500, 0,
                   function() {
                      confirmation_panel_close();
                      kiwi.foff_error_pend = 0;
@@ -3647,8 +3671,15 @@ function kiwi_msg(param, ws)     // #msg-proc #MSG
 			console.log('notify_msg: '+ s);
 			if (confirmation.displayed) break;
          s = w3_div('', s);
-         confirmation_show_content(s, 425, 50);
-         setTimeout(confirmation_panel_close, 3000);
+         
+         // display msg only after play/callsign button dialog complete
+         w3_do_when_cond(
+            function() { return (isAdmin() || kiwi.play_button_active != true); },
+            function() {
+               confirmation_show_content(s, 425, 0);
+               setTimeout(confirmation_panel_close, 3000);
+            }
+         );
 			break;
 
 		case "kiwi_kick":
@@ -3661,7 +3692,7 @@ function kiwi_msg(param, ws)     // #msg-proc #MSG
          //kiwi_show_msg(s);
 			if (confirmation.displayed) break;
          s = w3_div('', s);
-         confirmation_show_content(s, 425, 75, null, 'red');
+         confirmation_show_content(s, 425, 0, null, 'red');
 			break;
 		
 		case "snr_stats":
@@ -3728,7 +3759,7 @@ function kiwi_show_msg(s)
       // The default body used by id-kiwi-container needs to be overflow:hidden,
       // so change to scrolling here in case error message is long.
       w3_el('id-kiwi-body').style.overflow = 'scroll';
-      w3_alert_cancel();
+      w3_alert_cancel_all();
    }
 }
 
@@ -3763,23 +3794,23 @@ function kiwi_caller() {
    // stack[0] = current function (kiwi_caller)
    // stack[1] = caller of kiwi_caller
    // stack[2] = caller of caller of kiwi_caller
-   //console.log(stack);
    var callerLine = (stack[2]? stack[2].trim() : null) || (stack[1]? stack[1].trim() : null);
    
    // Typical formats:
-   // Chrome/Edge: "    at myFunction (file:///path/to/script.js:42:15)"
+   // Chrome/Edge: "    at myFunction (file://path/to/script.js:42:15)"
    // Firefox:     "myFunction@http://example.com/script.js:42:15"
-   // Safari:      "myFunction@file:///path/to/script.js:42:15"
+   // Safari:      "myFunction@file://path/to/script.js:42:15"
    // Node.js:     "    at myFunction (/path/to/file.js:42:15)"
    
    // Simple regex that works in almost all engines
-   var match = callerLine.match(/(?:at\s+)?(?:async\s+)?(?:(\S+)\s+)?(?:\()?(.+?):(\d+)(?::(\d+))?\)?$/);
+   var match = callerLine.match(/^\s*(?:at\s+(?:async\s+)?)?(?:(.+?)\s+\(|([^@]+)@)?(.+?):(\d+)(?::(\d+))?\)?$/);
+   //console.info(match);
    
    if (match) {
-      var fnName  = match[1];
-      var file    = match[2];
-      var line    = match[3];
-      var column  = match[4];
+      var fnName  = match[1] || match[2];
+      var file    = match[3];
+      var line    = match[4];
+      var column  = match[5] || null;
       return {
          callerFunction: fnName || '(anonymous)',
          file: file.trim().replace(/^.*\/|\?.*$/g, ''),     // just filename

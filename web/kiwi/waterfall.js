@@ -1,4 +1,4 @@
-// Copyright (c) 2021-2024 John Seamons, ZL4VO/KF6VO
+// Copyright (c) 2021-2026 John Seamons, ZL4VO/KF6VO
 
 
 var wfext = {    // "wf" is already used elsewhere
@@ -337,16 +337,13 @@ function waterfall_help(show)
 {
    if (show) {
       var s = 
-         w3_text('w3-medium w3-bold w3-text-aqua', 'Waterfall Help') +
-         '<br><br>' +
          w3_div('w3-text-css-orange', '<b>Aperture auto mode</b>') +
          'xxx' +
 
          '<br><br>' +
          w3_div('w3-text-css-orange', '<b>Waterfall timestamps</b>') +
-         'xxx' +
-         '';
-      confirmation_show_content(s, 610, 350);
+         'xxx';
+      confirmation_show_scrolling_content('Waterfall Help', s, 610, 350);
    }
    return true;
 }

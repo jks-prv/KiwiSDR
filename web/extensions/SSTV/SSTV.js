@@ -27,6 +27,8 @@ var sstv = {
    shift_second: false,
    auto: true,
    max_height: 256,
+   ctrlW: 350,
+   ctrlH: 175,
    
    CMD_DRAW: 0,
    CMD_REDRAW: 1,
@@ -274,7 +276,8 @@ function sstv_controls_setup()
 		);
 
 	ext_panel_show(controls_html, data_html);
-	ext_set_controls_width_height(350, 200);
+	ext_set_controls_width_height(sstv.ctrlW, sstv.ctrlH);
+
 	sstv.saved_setup = ext_save_setup();
 	ext_set_mode('usb');    // won't decode if started while in IQ mode
 	sstv_mode_name_cb("");

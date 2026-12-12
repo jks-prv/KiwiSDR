@@ -19,10 +19,16 @@
 var freedv = {
    ext_name:   'FreeDV',  // NB: must match freedv.cpp:freedv_ext.name
    first_time: true,
+   
+   dataH:      445,
+   dataW:      1024,
+   dataT:      1024 + 16 + 300,     // including spacer + options
+   ctrlH:      270,
+   ctrlW:      500,
+   
    url_base:   'http://freedv.kiwisdr.com/',
    focus_interval: null,
    blur: false,
-   w_ctrl: 500,
    
    RUN: 0,
    TEST: 1,
@@ -114,6 +120,7 @@ var freedv = {
    spiderfy_deferred: false,
    orange_rect: false,
    ii:         0,
+   
    dataH:      445,
    dataW:      1024,
    dataT:      1024 + 16 + 250,     // including spacer + options
@@ -216,13 +223,13 @@ function freedv_controls_setup()
    
    for (i = 0; i < freedv.tfields; i++) freedv.field[i] = {};
    
-   var wh = 'width:'+ px(freedv.dataW) +'; height:'+ px(freedv.dataH);
+   var wh = sprintf('width:%dpx; height:%dpx;', freedv.dataW, freedv.dataH);
    var cbox = '/w3-label-inline w3-label-not-bold/';
    
 	var data_html =
       time_display_html('freedv', '25px') +
       
-      w3_div('id-freedv-data w3-display-container|left:0px; '+ wh,
+      w3_div('id-freedv-data w3-data-panel|left:0px; '+ wh,
          w3_div('|'+ wh +'|id="id-freedv-map"' , ''),
          w3_div('w3-hide|'+ wh +'|id="id-freedv-map-result"', '')
       ) +
@@ -291,9 +298,9 @@ function freedv_controls_setup()
 	ext_panel_show(control_html, data_html);
 	time_display_setup('freedv');
 
-	ext_set_controls_width_height(freedv.w_ctrl, 270);
    ext_set_data_height(freedv.dataH);
    ext_set_data_width(freedv.dataT, {timeW:0});
+	ext_set_controls_width_height(freedv.ctrlW, freedv.ctrlH);
 
    // so control panels are on top of map when js console open on small-screen laptop,
    // but behind help panel
@@ -987,6 +994,7 @@ function freedv_get_hosts_cb(hosts)
    var rv = freedv_process_ext_params();
    var host = kiwi_host();
    var host_port = kiwi_host_port();
+   var close_btn = w3_button('w3-margin-T-8 w3-padding-smaller w3-aqua', 'OK', 'freedv_confirmation_close');
    
    if (kiwi_isPublic_url(host)) {
       freedv_edit_target_cb('freedv.target', host_port);
@@ -997,11 +1005,10 @@ function freedv_get_hosts_cb(hosts)
          freedv_error('must allow camping');
          confirmation_panel_close();
          s =
-            'The FreeDV extension can only be used when this Kiwi allows sufficient channel camping. <br>' +
-            'On the admin "control" tab make sure the value of "Number of audio campers per channel" <br>' +
-            'is set to at least 2. Alternatively, try running the extension on another Kiwi.<br>' +
-            w3_button('w3-margin-T-8 w3-padding-smaller w3-aqua', 'OK', 'freedv_confirmation_close');
-         confirmation_show_content(s, 650, 120, freedv_confirmation_close, 'red');
+            'The FreeDV extension can only be used when this Kiwi allows sufficient channel camping. ' +
+            'On the admin "control" tab make sure the value of "Number of audio campers per channel" ' +
+            'is set to at least 2. Alternatively, try running the extension on another Kiwi. <br>' + close_btn;
+         confirmation_show_content(s, 510, 0, freedv_confirmation_close, 'red');
       }
    } else {
       console.log('freedv_get_hosts_cb: !isPublicIP '+ host_port);
@@ -1009,13 +1016,12 @@ function freedv_get_hosts_cb(hosts)
       freedv_error('must use public URL');
       confirmation_panel_close();
       s =
-         'The FreeDV extension can only be used when this Kiwi is accessed via <br>' +
-         'a public URL, not the local/private URL: ' +
-         w3_link('', host_port, host_port) + '<br>' +
-         'If this is a KiwiSDR 2 or later use the proxy URL based on the <br>' +
-         'serial number e.g. <i>serial_number</i>.proxy.kiwisdr.com <br>' +
-         w3_button('w3-margin-T-8 w3-padding-smaller w3-aqua', 'OK', 'freedv_confirmation_close');
-      confirmation_show_content(s, 510, 120, freedv_confirmation_close, 'red');
+         'The FreeDV extension can only be used when this Kiwi is accessed via ' +
+         'a public URL, not the local/private URL: ' + w3_link('', host_port, host_port) +
+         ' If this is a KiwiSDR 2 or later use the proxy URL based on the ' +
+         'serial number e.g. <i>serial_number</i>.proxy.kiwisdr.com ' +
+         'of if you\'ve manually configured the proxy: <i>name</i>.proxy.kiwisdr.com<br>' + close_btn;
+      confirmation_show_content(s, 510, 0, freedv_confirmation_close, 'red');
    }
 
    freedv_above_snr_cb('freedv.above_snr', 12);
@@ -1273,6 +1279,11 @@ function freedv_map_mouse_move_cb(kmap, ev)
 
    var mLL = ev.latlng;
    freedv.spiderfied_contains_mouse = (freedv.clusterLLB && freedv.clusterLLB.contains(mLL));
+}
+
+function freedv_get_map_info()
+{
+   return { map:1, mapW:freedv.dataW, mapH:freedv.dataH, split:0, left:0 };
 }
 
 
@@ -1604,7 +1615,7 @@ function freedv_restart(s)
    console.log('freedv_restart', {'reloading_spots': freedv.reloading_spots});
    confirmation_panel_close();
    if (!freedv.delay_initial_start) {
-      confirmation_show_content('reloading spots', 170, 45, null, 'red');
+      confirmation_show_content('reloading spots', 170, 0, null, 'red');
    }
    freedv_rebuild_hosts();
    freedv_remove_spots();
@@ -1990,10 +2001,9 @@ function FreeDV_environment_changed(changed)
    
    if (changed.resize) {
       ext_set_data_left('id-freedv-data', freedv.dataT, {timeW:0});
-
-      if (zoom_center != 0.5)
-         zoom_step(ext_zoom.CUR);      // initial offset
-   }
+      if (zoom_center != 0.5) zoom_step(ext_zoom.CUR);      // initial offset
+      return;
+}
 
    freedv_update_link();
 }

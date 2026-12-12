@@ -170,6 +170,7 @@ var owrx = {
    lock_fast: false,
    lock_fast_timeo: null,
    ignore_freq_tune_onmouseup: false,
+   ignore_next_keyup_event: false,
    
    dx_click_gid_last_stored: undefined,
    dx_click_gid_last_until_tune: undefined,
@@ -526,7 +527,7 @@ function kiwi_main_ready()
          }, 3000
       );
    }
-      
+   
 	//kiwi_xdLocalStorage_init();
 	kiwi_get_init_settings();
 	if (!no_geoloc) kiwi_geolocate();
@@ -622,7 +623,8 @@ function kiwi_main_ready()
 
 var ptype = { HIDE:0, POPUP:1, TOGGLE:2 };
 var popt = { CLOSE:-1, PERSIST:0 };
-var visBorder = 10;
+//jksx var visTBorder = 10;
+var visRBorder = 15;
 var visIcon = 24;
 
 var readme_color = 'blueViolet';
@@ -634,7 +636,8 @@ var news_color = '#ff00bf';
 
 function init_panels()
 {
-	init_panel_toggle(ptype.TOGGLE, 'id-control', false, popt.PERSIST);
+   var type = kiwi_isPhone()? ptype.POPUP : ptype.TOGGLE;
+	init_panel_toggle(type, 'id-control', false, popt.PERSIST);
 
    var v = kiwi_storeRead('readme');
 	var readme_firsttime = (v == null || v != 'seen2');
@@ -664,32 +667,55 @@ function init_panel_toggle(type, panel, scrollable, timeo, color)
 	//console.log('init_panel_toggle '+ panel +' ptype='+ divPanel.ptype +' '+ type);
 	var divVis = w3_el(panel +'-vis');
 	divPanel.scrollable = (scrollable == true)? true:false;
-	var visHoffset = (divPanel.scrollable)? -kiwi_scrollbar_width() : visBorder;
+	var visHoffset = (divPanel.scrollable)? -kiwi_scrollbar_width() : visRBorder;
 	var rightSide = (divPanel.getAttribute('data-panel-pos') == "right");
    divPanel.panelShown = 1;
 	
 	if (type == ptype.TOGGLE) {
 		var hide = rightSide? 'right':'left';
 		var show = rightSide? 'left':'right';
+		/*
 		divVis.innerHTML =
-			'<a id="'+panel+'-hide" onclick="toggle_panel('+ sq(panel) +');"><img src="icons/hide'+ hide +'.24.png" width="24" height="24" /></a>' +
-			'<a id="'+panel+'-show" class="class-vis-show" onclick="toggle_panel('+ sq(panel) +');"><img src="icons/hide'+ show +'.24.png" width="24" height="24" /></a>';
+			'<a id="'+ panel +'-hide" onclick="toggle_panel('+ sq(panel) +');"><img src="icons/hide'+ hide +'.24.png" width="24" height="24" />'</a>' +
+			'<a id="'+ panel +'-show" class="class-vis-show" onclick="toggle_panel('+ sq(panel) +');"><img src="icons/hide'+ show +'.24.png" width="24" height="24" /></a>';
+		*/
+
+		var icon = function(name) {
+         return w3_img('', 'icons/hide'+ name +'.24.png', 24, 24);
+      };
+		divVis.innerHTML =
+		   w3_link(panel +'-hide', '', icon(hide), '', 'toggle_panel_icon', panel) +
+		   w3_link(panel +'-show class-vis-show', '', icon(show), '', 'toggle_panel_icon', panel);
 	} else {		// ptype.POPUP or ptype:HIDE
+	   /*
 		divVis.innerHTML =
-			'<a id="'+panel+'-close" onclick="toggle_panel('+ sq(panel) +');">' +
+			'<a id="'+ panel +'-close">' +
 			   w3_img(panel +'-close-img', 'icons/close.24.png', 24, 24) +
 			'</a>';
+		*/
+		var icon = w3_img(panel +'-close-img', 'icons/close.24.png', 24, 24);
+		divVis.innerHTML = w3_link(panel +'-close', '', icon);
 	}
 
 	var visOffset = (divPanel.activeWidth || 0) - visIcon;
 	//console.log("init_panel_toggle "+panel+" right="+rightSide+" off="+visOffset);
 	if (rightSide) {
-		divVis.style.right = px(0);
+		divVis.style.right = kiwi_isPhone()? '5px' : 0;
 		//console.log("RS2");
 	} else {
 		divVis.style.left = px(visOffset + visHoffset);
 	}
-	divVis.style.top = px(visBorder);
+
+	if (panel == 'id-control' && kiwi_isMobile()) {
+	   w3_add(divVis, 'w3-hide');
+	   w3_append_innerHTML(panel,
+         w3_div('id-control-help cl-ext-help w3-hide|right:45px',
+            w3_button('id-control-help-btn w3-green w3-small w3-padding-small w3-disabled||onclick="ext_help_click()"', 'help')
+         )
+      );
+	}
+	//jksx divVis.style.top = px(visTBorder);
+	//jksx console.log('$panel='+ panel +' visTBorder='+ visTBorder +' top='+ divVis.style.top);
 	//console.log("ARROW l="+divVis.style.left+" r="+divVis.style.right+' t='+divVis.style.top);
 
 	if (timeo != undefined) {
@@ -713,11 +739,21 @@ function init_panel_toggle(type, panel, scrollable, timeo, color)
 	divPanel.init = true;
 }
 
+function toggle_panel_icon(el, panel)
+{
+   toggle_panel(panel);
+}
+
 function toggle_panel(panel, set_val)
 {
 	var divPanel = w3_el(panel);
 	var divVis = w3_el(panel +'-vis');
 	//console.log('toggle_panel '+ panel +' ptype='+ divPanel.ptype +' panelShown='+ divPanel.panelShown);
+	
+	if (panel == 'id-control' && kiwi_isMobile()) {
+	   console.error('$mobile vis close');
+	   return;
+	}
 	
 	if (isDefined(set_val)) divPanel.panelShown = set_val ^ 1;    // ^1 because of inverted logic below
 
@@ -755,12 +791,12 @@ function toggle_panel(panel, set_val)
 	divPanel.panelShown ^= 1;
 
 	var visOffset = divPanel.activeWidth - visIcon;
-	var visHoffset = (divPanel.scrollable)? -kiwi_scrollbar_width() : visBorder;
+	var visHoffset = (divPanel.scrollable)? -kiwi_scrollbar_width() : visRBorder;
 	console.log("toggle_panel "+panel+" right="+rightSide+" shown="+divPanel.panelShown);
 	if (rightSide)
-		divVis.style.right = px(divPanel.panelShown? 0 : (visOffset + visIcon + visBorder*2));
+		divVis.style.right = px(divPanel.panelShown? 0 : (visOffset + visIcon + visRBorder*2));
 	else
-		divVis.style.left = px(visOffset + (divPanel.panelShown? visHoffset : (visIcon + visBorder*2)));
+		divVis.style.left = px(visOffset + (divPanel.panelShown? visHoffset : (visIcon + visRBorder*2)));
 	//if (panel == 'id-control') canvas_log('TogPan'+ visOffset +':'+ divPanel.style.right);
 
 	// redo scaling after show
@@ -781,7 +817,7 @@ function mdev_log_resize()
 
 function openwebrx_resize(from, delay)
 {
-   //console.log('openwebrx_resize delay='+ delay);
+   //console.info('openwebrx_resize delay='+ delay);
    if (isNumber(delay)) {
       setTimeout(function() { openwebrx_resize(from); }, delay);
       return;
@@ -790,7 +826,7 @@ function openwebrx_resize(from, delay)
    from = (isString(from) && from.startsWith('orient'))? from : 'event';
 	resize_wf_canvases();
 	resize_waterfall_container();
-   extint_environment_changed( { resize:1, passband_screen_location:1 } );
+   ext_environment_changed( { resize:1, passband_screen_location:1 } );
 	resize_scale(from);
 	position_top_bar();
 	owrx.resize_seq++;
@@ -913,6 +949,7 @@ function rx_photo_set_height(setMaxHeight)
 function init_rx_photo()
 {
    var el = w3_el('id-top-photo');
+   el.style.minWidth = px(kiwi.MIN_WIDTH_PHOTO);
    var img = w3_el('id-top-photo-img');
    img.src = w3_json_to_string('RX_PHOTO_FILE', cfg.index_html_params.RX_PHOTO_FILE);
    img.alt = img.title = w3_html_to_nl(w3_json_to_html('RX_PHOTO_DESC', cfg.index_html_params.RX_PHOTO_DESC));
@@ -1449,7 +1486,7 @@ function demodulator_default_analog(offset_frequency, subtype, locut, hicut)
       }
       if (changed != null) {
          changed.passband_screen_location = 1;
-         extint_environment_changed(changed);
+         ext_environment_changed(changed);
       }
 
 		if (muted_until_freq_set) {
@@ -1689,7 +1726,7 @@ function mkenvelopes(visible_range)    // called from mkscale etc
    
    var s = dx.db_short_s[dx.db];
    if (kiwi.mdev) s += '  '+ kiwi.mdev_s;
-   if (!phone()) s = 'database: '+ s;
+   if (!mobile.phone) s = 'database: '+ s;
    w3_innerHTML('id-dx-db', s);
    
    if (demodulators.length)
@@ -2769,8 +2806,8 @@ function init_wf_container()
    }
 
 	w3_do_when_rendered('id-spec-dB-ttip',
-	   function(el) {
-	      spec.dB_ttip = el;
+	   function() {
+	      spec.dB_ttip = w3_el('id-spec-dB-ttip');
 	   }
 	);
    // REMINDER: w3_do_when_rendered() returns immediately
@@ -3062,6 +3099,8 @@ function canvas_drag(evt, idx, x, y, clientX, clientY)
    var isMobileOptNew = mobileOptNew();
    //if (!canvas_mouse_down_or_touch) console.log('!canvas_mouse_down_or_touch');
    
+   //if (canvas_ignore_mouse_event) console.error('ignore_next_keyup_event 1');
+
 	if (canvas_mouse_down_or_touch && (!canvas_ignore_mouse_event || owrx.double_touch_start || isMobileOptNew)) {
 	   var min_drag_cnt = kiwi_isMobile()? 10 : 1;
 	   var drag_cnt_b = (owrx.drag_count > min_drag_cnt);
@@ -3263,6 +3302,9 @@ function canvas_end_drag(evt, x)
       // Don't set freq if mouseup without mousedown due to move into canvas from elsewhere.
       // Also, don't set freq if mouseup if after a spectrum tooltip operation.
       if (owrx.debug_drag) canvas_log('CMDT'+ (canvas_mouse_down_or_touch? 1:0) +' TL'+ owrx.tuning_locked);
+      
+      //if (canvas_ignore_mouse_event) console.error('ignore_next_keyup_event 2');
+      
       if (canvas_mouse_down_or_touch && !canvas_ignore_mouse_event && !tooltip_complete) {
          if (owrx.debug_drag && owrx.tuning_locked) canvas_log('TLOCK='+ owrx.tuning_locked);
          if (owrx.tuning_locked) {
@@ -3577,53 +3619,48 @@ function wheel_param_cb(path, val, first, a_cb)
 function wheel_help()
 {
    var s = 
-      w3_text('w3-medium w3-bold w3-text-aqua', 'Mouse wheel / trackpad help') +
-      w3_div('w3-margin-T-8 w3-scroll-y|height:90%',
-         w3_div('w3-margin-R-8 w3-margin-bottom',
-            'The mouse wheel (or trackpad emulation thereof) can control ' +
-            'frequency tuning or waterfall zooming as set by an option in ' +
-            'the right-click menu. Depressing the mouse wheel button while ' +
-            'moving the wheel will temporarily select the opposite action, ' +
-            'e.g. zooming if the wheel is set for tuning. ' +
-            '<br><br>' +
+      'The mouse wheel (or trackpad emulation thereof) can control ' +
+      'frequency tuning or waterfall zooming as set by an option in ' +
+      'the right-click menu. Depressing the mouse wheel button while ' +
+      'moving the wheel will temporarily select the opposite action, ' +
+      'e.g. zooming if the wheel is set for tuning. ' +
+      '<br><br>' +
 
-            'Frequency tuning step size: When wheel tuning the same ' +
-            'modifier keys work as with the tuning shortcut keys ' +
-            '(i.e. <x1>j</x1>, <x1>i</x1>, left-arrow, right-arrow). ' +
-            'Namely, of the three tuning rates as shown by hovering over the ' +
-            '<x1>- - - + + +</x1> buttons the slowest rate (typically 10 Hz) ' +
-            'is selected by using no modifier key. ' +
-            'The middle rate with the shift key and the fastest rate using the ' +
-            'control or alt/option key.' +
-            '<br><br>' +
-        
-            'In lieu of the modifier keys there is also a simplistic two-speed detection ' +
-            'of the wheel velocity. ' +
-            'If the wheel is moved quickly enough it "locks" into moving at the fastest rate. ' +
-            'It continues at that rate, even if the wheel is moved more slowly, until ' +
-            'some time after the wheel stops. The passband color turns orange until the ' +
-            'fast rate unlocks. ' +
-            'If "snap to nearest" from the right-click menu is enabled then the ' +
-            'fastest tuning rate is always used. ' +
-            '<br><br>' +
+      'Frequency tuning step size: When wheel tuning the same ' +
+      'modifier keys work as with the tuning shortcut keys ' +
+      '(i.e. <x1>j</x1>, <x1>i</x1>, left-arrow, right-arrow). ' +
+      'Namely, of the three tuning rates as shown by hovering over the ' +
+      '<x1>- - - + + +</x1> buttons the slowest rate (typically 10 Hz) ' +
+      'is selected by using no modifier key. ' +
+      'The middle rate with the shift key and the fastest rate using the ' +
+      'control or alt/option key.' +
+      '<br><br>' +
+  
+      'In lieu of the modifier keys there is also a simplistic two-speed detection ' +
+      'of the wheel velocity. ' +
+      'If the wheel is moved quickly enough it "locks" into moving at the fastest rate. ' +
+      'It continues at that rate, even if the wheel is moved more slowly, until ' +
+      'some time after the wheel stops. The passband color turns orange until the ' +
+      'fast rate unlocks. ' +
+      'If "snap to nearest" from the right-click menu is enabled then the ' +
+      'fastest tuning rate is always used. ' +
+      '<br><br>' +
 
-            'The Javascript code running in the browser cannot detect ' +
-            'the characteristics of the mouse or trackpad being used. ' +
-            'Things like DPI and sensitivity. From the <x1>device preset</x1> ' +
-            'menu you can choose whether a wheel mouse or trackpad is being used. ' +
-            'The <x1>custom</x1> entry allows the specific ' +
-            'parameters to be tuned for your mouse or trackpad. ' +
-            'These settings are saved in browser storage. ' +
-            '<br>' +
-            
-            '<ul><li><x1>Poll (msec)</x1> How often device is polled for input. ' +
-            'Determines tracking speed. </li>' +
-            '<li><x1>Fast threshold</x1> Velocity at which switch to fast tuning rate occurs.</li>' +
-            '<li><x1>Unlock (msec)</x1> How long after movement stops before fast tuning unlocks.</li></ul>'
-         )
-      );
-   confirmation_show_content(s, 600, 410);
-   w3_el('id-confirmation-container').style.height = '100%';   // to get the w3-scroll-y above to work
+      'The Javascript code running in the browser cannot detect ' +
+      'the characteristics of the mouse or trackpad being used. ' +
+      'Things like DPI and sensitivity. From the <x1>device preset</x1> ' +
+      'menu you can choose whether a wheel mouse or trackpad is being used. ' +
+      'The <x1>custom</x1> entry allows the specific ' +
+      'parameters to be tuned for your mouse or trackpad. ' +
+      'These settings are saved in browser storage. ' +
+      '<br>' +
+      
+      '<ul><li><x1>Poll (msec)</x1> How often device is polled for input. ' +
+      'Determines tracking speed. </li>' +
+      '<li><x1>Fast threshold</x1> Velocity at which switch to fast tuning rate occurs.</li>' +
+      '<li><x1>Unlock (msec)</x1> How long after movement stops before fast tuning unlocks.</li></ul>'
+
+   confirmation_show_scrolling_content('Mouse wheel / trackpad help', s, 600, 410);
 }
 
 
@@ -3660,6 +3697,7 @@ function right_click_menu_init()
 
    m.push('🟢⚪ mouse wheel zooms'); owrx.rcm_wheel = i; i++;
 
+   m.push('undo/redo last freq change'); owrx.rcm_last_freq = i; i++;
    m.push('🔒 lock tuning'); owrx.rcm_lock = i; i++;
    m.push('restore passband'); owrx.rcm_pb = i; i++;
    m.push('save waterfall as JPG'); owrx.rcm_save = i; i++;
@@ -3776,6 +3814,10 @@ function right_click_menu_cb(idx, x, cbp)
       freqset_update_ui(owrx.FSET_NOP);
       owrx.right_click_menu_content[owrx.rcm_freq_dsp] = (owrx.freq_dsp_1Hz? '⚪🟢 10' : '🟢⚪ 1') +' Hz frequency display';
       break;
+   
+   case owrx.rcm_last_freq:
+      freqset_last();
+      break;
       
    case owrx.rcm_lock:  // tuning lock
       owrx.tuning_locked ^= 1;
@@ -3846,7 +3888,7 @@ function right_click_menu_snap(show_alert)
 {
    var snap_sel = ['snap to nearest', 'tune to carrier', 'tune to passband center'];
    if (show_alert)
-      w3_alert('rcm_snap', '', snap_sel[owrx.rcm_snap_sel], null, {width:'max-content', fadeout:1000});
+      w3_alert('rcm_snap', '', snap_sel[owrx.rcm_snap_sel], null, {fadeout:1000});
    owrx.rcm_snap_sel = (owrx.rcm_snap_sel + 1) % 3;
    wf_snap(owrx.rcm_snap_sel == owrx.RCM_SNAP);
    console.log('SNAP rcm_snap_sel='+ owrx.rcm_snap_sel +' wf_snap='+ owrx.wf_snap);
@@ -4022,7 +4064,7 @@ function zoom_finally()
 	wf_gnd_value = wf_gnd_value_base - zoomCorrection();
 	zoom_span_Hz = bandwidth / (1 << zoom_level);
 	update_wf_stats();
-   extint_environment_changed( { zoom:1, passband_screen_location:1 } );
+   ext_environment_changed( { zoom:1, passband_screen_location:1 } );
 	freqset_select();
 }
 
@@ -4329,10 +4371,12 @@ function zoom_over(evt)
 
 function mobileOpt() { return ((kiwi_isMobile() && owrx.mobile && owrx.mobile.small) || kiwi.mdev); }
 function mobileOptNew() { return (mobileOpt() && kiwi.mnew); }
-function phone() { return (kiwi_isMobile() && owrx.mobile && owrx.mobile.phone); }
-function tablet() { return (kiwi_isMobile() && owrx.mobile && owrx.mobile.tablet); }
-function iPad() { return (kiwi_isMobile() && owrx.mobile && owrx.mobile.iPad); }
-function width() { return window.innerWidth; }
+
+//jksxxx
+//function phone() { return (kiwi_isMobile() && owrx.mobile && owrx.mobile.phone); }
+//function tablet() { return (kiwi_isMobile() && owrx.mobile && owrx.mobile.tablet); }
+//function iPad() { return (kiwi_isMobile() && owrx.mobile && owrx.mobile.iPad); }
+//function width() { return window.innerWidth; }
 
 function mobile_init()
 {
@@ -4343,7 +4387,7 @@ function mobile_init()
 	// which should catch all iPhones but no iPads (iPhone X width = 414px).
 	// Also scale control panel for small-screen tablets, e.g. 7" tablets with 600px portrait width.
 
-	var mobile = owrx.mobile = ext_mobile_info();
+	mobile = ext_mobile_info();
    //console.log('$ wh='+ mobile.width +','+ mobile.height);
 	
 	// mobile optimization: remove top bar and switch control panel to "off".
@@ -4366,7 +4410,7 @@ function mobile_init()
    owrx.rescale_cnt = owrx.rescale_cnt2 = 0;
 
 	setInterval(function() {
-      mobile = owrx.mobile = ext_mobile_info(owrx.last_mobile);
+      mobile = ext_mobile_info(owrx.last_mobile);
       owrx.last_mobile = mobile;
       var el = w3_el('id-control');
 
@@ -4388,34 +4432,35 @@ function mobile_init()
       }
 
       mobile_scale_control_panel(mobile);
-      mobile_orientation_adjustments(mobile);
+      mobile_orientation_adjustments();
 	}, 500);
 }
 
-function mobile_orientation_adjustments(mobile)
+function mobile_orientation_adjustments()
 {
 	//canvas_log(TF(mobile.phone) + mobile.width);
-   w3_el('id-dx-database').style.left = mobile.phone? '0' : '16px';
+   w3_el('id-dx-database').style.left = px(mobile.phone? 4 : 16);
 }
 
-function mobile_scale_control_panel(mobile, noScale)
+function mobile_scale_control_panel(mobile_override, noScale)
 {
-   mobile = mobile || owrx.mobile;
-   if (!mobile) return;
+   var m = mobile_override || owrx.mobile;
+   if (!m) return;
    var el = w3_el('id-control');
 
-   if ((noScale == true) || el.uiWidth < mobile.width) {
+   //console.log({ t:'$mobile_scale_control_panel', uiWidth:el.uiWidth, mobile_width:m.width });
+   if ((noScale == true) || el.uiWidth < m.width) {
       el.style.transform = 'none';
-      //canvas_log2(mobile.width +':'+ mobile.height +' NORM '+ el.clientWidth +':'+ el.clientHeight);
+      //canvas_log2(m.width +':'+ m.height +' NORM '+ el.clientWidth +':'+ el.clientHeight);
    } else {
       el.style.right = '0px';
 
       // scale control panel up or down to fit width of all narrow screens
-      var scale = mobile.width / el.uiWidth * 0.95;
+      var scale = m.width / el.uiWidth * 0.95;
       el.style.transform = 'scale('+ scale.toFixed(2) +')';
       el.style.transformOrigin = 'bottom right';
       owrx.rescale_cnt2++;
-      //canvas_log2(mobile.width +':'+ mobile.height +' SCALE '+ scale.toFixed(2) +' '+ el.clientWidth +':'+ el.clientHeight);
+      //canvas_log2(m.width +':'+ m.height +' SCALE '+ scale.toFixed(2) +' '+ el.clientWidth +':'+ el.clientHeight);
    }
 }
 
@@ -4537,7 +4582,7 @@ function spectrum_set_height(h)
 {
    // don't allow size icon to leave screen
    if (h <= spec.size_icon_h || h > window.innerHeight) return;
-   console.log('spectrum_set_height '+ h);
+   //console.log('spectrum_set_height '+ h);
 
    spec.height_spectrum_canvas = h;
 	spec.colormap = spec.ctx.createImageData(1, h);
@@ -4678,17 +4723,21 @@ function spectrum_show_dB_scale()
    if (kiwi_isMobile()) {
       //console.log('dB_scale ON');
       spec.dB_scale_w = spec.dB_SCALE_WIDTH;
-      console.log('spectrum_dB_bands: MOBILE dB_scale ON redraw_dB_scale TRUE');
+      //console.log('spectrum_dB_bands: MOBILE dB_scale ON redraw_dB_scale TRUE');
 	   spec.redraw_dB_scale = spec.clear_avg = true;
-      kiwi_clearTimeout(spec.dB_scale_timer);
-      spec.dB_scale_timer = setTimeout(
-         function() {
-            //console.log('dB_scale OFF');
-            spec.dB_scale_w = 0;
-            console.log('spectrum_dB_bands: MOBILE dB_scale OFF redraw_dB_scale TRUE');
-	         spec.redraw_dB_scale = spec.clear_avg = true;
-         }, 2000
-      );
+	   
+	   /*
+	      // timed-hide of spectrum dB scale (currently disabled)
+         kiwi_clearTimeout(spec.dB_scale_timer);
+         spec.dB_scale_timer = setTimeout(
+            function() {
+               //console.log('dB_scale OFF');
+               spec.dB_scale_w = 0;
+               //console.log('spectrum_dB_bands: MOBILE dB_scale OFF redraw_dB_scale TRUE');
+               spec.redraw_dB_scale = spec.clear_avg = true;
+            }, 2000
+         );
+      */
    }
 }
 
@@ -4810,7 +4859,10 @@ function spectrum_tooltip_update(type, evt, clientX, clientY)
       spec.dB_ttip.style.width = px(140);
    }
    
-   spectrum_show_dB_scale();
+   // Needed here when timed-hide of spectrum dB scale enabled (currently disabled).
+   // But has unfortunate side effect of resetting spectrum averaging while moving tooltip.
+   //spectrum_show_dB_scale();
+
    return adj_pb;
 }
 
@@ -5194,31 +5246,40 @@ function wf_init_ready()
 	openwebrx_resize();
 	waterfall_setup_done = 1;
 	
+	// jksxx TEST
 	// add scroll marker to non-persistent scrollbars
-	if(0)
-	w3_func_by_selector('.w3-scroll-mkr',
-	   function(el,a,b,c) {
-	      console.error(el);
-	      console.log(kiwi_JSON([a,b,c]));
-	      
-	      //w3_add(el, 'w3-relative');
-	      if(0)
-	      w3_create_appendElement(el, 'div',
-            w3_icon('w3-custom-events w3-pointer w3-margin-B-1', 'fa-arrow-down', 15, 'cyan'),
+	if (0)
+      w3_func_by_selector('.w3-scroll-mkr',
+         function(el,a,b,c) {
+            console.error(el);
+            console.log(kiwi_JSON([a,b,c]));
+            
+            //w3_add(el, 'w3-relative');
+            if(0)
+            w3_create_appendElement(el, 'div',
+               w3_icon('w3-custom-events w3-pointer w3-margin-B-1', 'fa-arrow-down', 15, 'cyan'),
             'id-jks', 'w3-icon-fixed'
 	      );
 	      
 	   }, 11,22,33
 	);
-if(0){
-   w3_add('id-control', 'w3-relative');
-   w3_innerHTML('id-control-overlay',
-      w3_icon('id-jks2 w3-icon-fixed w3-custom-events|top:170px; left:360px', 'fa-arrow-up', 15, 'cyan'),
-      w3_div('w3-aqua w3-absolute|width:3px; height:119px; top:183px; left:365.5px'),
-      w3_icon('id-jks2 w3-icon-fixed w3-custom-events|top:300px; left:360px', 'fa-arrow-down', 15, 'cyan')
-   );
+   
+	// jksxx TEST
+	// different experimental scroll mkr mechanism
+   if (0) {
+      w3_add('id-control', 'w3-relative');
+      w3_innerHTML('id-control-overlay',
+         w3_icon('id-jks2 w3-icon-fixed w3-custom-events|top:170px; left:360px', 'fa-arrow-up', 15, 'cyan'),
+         w3_div('w3-aqua w3-absolute|width:3px; height:119px; top:183px; left:365.5px'),
+         w3_icon('id-jks2 w3-icon-fixed w3-custom-events|top:300px; left:360px', 'fa-arrow-down', 15, 'cyan')
+      );
+   }
 }
-}
+
+// Claude:
+var claude_opt_shift = 1;
+var claude_opt_cmap = 1;
+var claude_opt_q = 1;
 
 function add_wf_canvas()
 {
@@ -5226,11 +5287,20 @@ function add_wf_canvas()
 	new_canvas.id_seq = wf_canvas_id_seq++;
 	wf_canvas_actual_line = wf_canvas_default_height-1;
 	new_canvas.style.left = 0;
-	new_canvas.openwebrx_height = wf_canvas_default_height;	
+	new_canvas.openwebrx_height = wf_canvas_default_height;
+	
+   // initially the canvas is one line "above" the top of the container
+   new_canvas.openwebrx_top = (-wf_canvas_default_height+1);
 
-	// initially the canvas is one line "above" the top of the container
-	new_canvas.openwebrx_top = (-wf_canvas_default_height+1);	
-	new_canvas.style.top = px(new_canvas.openwebrx_top);
+	// Claude:
+   //w3_alert_once('claude_opt_shift', '', 'claude_opt_shift = '+ claude_opt_shift, null, {fadeout:1000});
+   if (claude_opt_shift) {
+      // use transform for movement (compositor-only); keep top=0 and drive via translateY
+      new_canvas.style.top = 0;
+      new_canvas.style.transform = 'translate3d(0,'+ new_canvas.openwebrx_top +'px,0)';
+   } else {
+      new_canvas.style.top = px(new_canvas.openwebrx_top);
+   }
 
 	new_canvas.oneline_image = new_canvas.ctx.createImageData(wf_fft_size, 1);
 
@@ -5245,8 +5315,17 @@ function add_wf_canvas()
 function wf_shift_canvases()
 {
 	// shift the canvases downward by increasing their individual top offsets
-	wf_canvases.forEach(function(p) {
-		p.style.top = px(p.openwebrx_top++);
+	wf_canvases.forEach(function(p,i) {
+	   // Claude:
+	   // use transform instead of top to avoid layout thrash: top is layout-triggering,
+	   // transform is composite-only (promoted via will-change in css)
+	   if (claude_opt_shift) {
+		   p.style.transform = 'translate3d(0,'+ p.openwebrx_top +'px,0)';
+		   p.openwebrx_top++;
+		   //p.style.transform = 'translate3d(0,0px,0)';
+	   } else {
+		   p.style.top = px(p.openwebrx_top++);
+		}
 	});
 	
 	// retire canvases beyond bottom of scroll-back window
@@ -5389,9 +5468,11 @@ function waterfall_add_line(line)
    
    if (line + h > c.height) {       // overlaps end of canvas
       var c2 = wf_canvases[1];
-      c2.ctx.rect(0, line - c.height + h, c2.width, h);
-      c2.ctx.fillStyle = c2.ctx.createPattern(wf.lineCanvas, 'repeat');
-      c2.ctx.fill();
+      if (c2) {
+         c2.ctx.rect(0, line - c.height + h, c2.width, h);
+         c2.ctx.fillStyle = c2.ctx.createPattern(wf.lineCanvas, 'repeat');
+         c2.ctx.fill();
+      }
    }
 }
 
@@ -5541,6 +5622,13 @@ function waterfall_add(data_raw, audioFFT)
 
    // waterfall
 	var oneline_image = canvas.oneline_image;
+	
+	// Claude:
+	var oneline_u32 = canvas.oneline_image_u32;
+	if (!oneline_u32 || oneline_u32.length != w) {
+		canvas.oneline_image_u32 = oneline_u32 = new Uint32Array(oneline_image.data.buffer);
+	}
+	var cmap_u32 = color_map_rgba_u32;
 
    for (x=0; x<w; x++) {
       z = color_index(wf_gnd? wf_gnd_value : data[x], wf.sqrt);
@@ -5595,11 +5683,16 @@ function waterfall_add(data_raw, audioFFT)
          oneline_image.data[x*4+2] = 0;
       } else {
       */
-         oneline_image.data[x*4  ] = color_map_r[z];
-         oneline_image.data[x*4+1] = color_map_g[z];
-         oneline_image.data[x*4+2] = color_map_b[z];
-      //}
-      oneline_image.data[x*4+3] = 0xff;
+      
+      // Claude:
+      if (claude_opt_cmap && cmap_u32) {
+            oneline_u32[x] = cmap_u32[z];
+         } else {
+            oneline_image.data[x*4  ] = color_map_r[z];
+            oneline_image.data[x*4+1] = color_map_g[z];
+            oneline_image.data[x*4+2] = color_map_b[z];
+            oneline_image.data[x*4+3] = 0xff;
+         }
    }
    
    if (clear_wfavg) clear_wfavg = false;
@@ -5828,7 +5921,7 @@ function waterfall_pan_canvases(bins)
 	mkscale();
 	need_clear_wf_sp_avg = true;
 	dx_schedule_update();
-   extint_environment_changed( { waterfall_pan:1, passband_screen_location:1 } );
+   ext_environment_changed( { waterfall_pan:1, passband_screen_location:1 } );
 
 	// reset "select band" menu if freq is no longer inside band
 	//console.log('page_scroll PBV='+ (passband_visible().visible) +' freq_car_Hz='+ freq_car_Hz);
@@ -5976,7 +6069,7 @@ function waterfall_height()
 	var non_waterfall_height = w3_el("id-non-waterfall-container").clientHeight;
 	var scale_height = w3_el("id-scale-container").clientHeight;
 	owrx.scale_offsetY = top_height + non_waterfall_height - scale_height;
-	//console.log(owrx.scale_offsetY +'='+ top_height +'+'+ non_waterfall_height +'-'+ scale_height);
+	//console.log('## waterfall_height: '+ owrx.scale_offsetY +'='+ top_height +'+'+ non_waterfall_height +'-'+ scale_height);
 
 	var wf_height = window.innerHeight - top_height - non_waterfall_height;
 	//console.log('## waterfall_height: wf_height='+ wf_height +' winh='+ window.innerHeight +' th='+ top_height +' nh='+ non_waterfall_height);
@@ -5990,6 +6083,7 @@ function waterfall_height()
 
 function resize_waterfall_container(no_check_init)
 {
+   //console.error('resize_waterfall_container no_check_init='+ no_check_init +' return='+ (!no_check_init && !waterfall_setup_done));
 	if (!no_check_init && !waterfall_setup_done) return;
 
 	var wf_height = waterfall_height();
@@ -5998,6 +6092,7 @@ function resize_waterfall_container(no_check_init)
 	
 	   // canvas_annotation has to track wf_container height so as not to generate undesired mouseout events
 		canvas_annotation.style.height = wf_container.style.height = px(wf_height);
+		//console.info('resize_waterfall_container height='+ wf_container.style.height);
 		canvas_annotation.height = wf_height;
 		waterfall_scrollable_height = wf_height * wf.scroll_multiple;
 	} else {
@@ -6056,6 +6151,14 @@ var wf_dq_onesec = 0;
 
 function waterfall_dequeue()
 {
+   // Claude:
+   // if queue grew large (e.g. after background throttling or GC pause), drop stale lines
+	if (claude_opt_q && waterfall_queue.length > wf_fps_max*2) {
+		var _keep = wf_fps_max;
+		waterfall_queue.splice(0, waterfall_queue.length - _keep);
+		if (kiwi_gc_wf) { /* gc */ }
+	}
+	
 	/*
       wf_dq_onesec += waterfall_ms;
       if (wf_dq_onesec >= 1000) {
@@ -6119,6 +6222,10 @@ var color_map_transparent = new Uint32Array(256);
 var color_map_r = new Uint8Array(256);
 var color_map_g = new Uint8Array(256);
 var color_map_b = new Uint8Array(256);
+
+// Claude:
+// precomputed little-endian RGBA for fast ImageData Uint32 store: r | g<<8 | b<<16 | 0xff<<24
+var color_map_rgba_u32 = new Uint32Array(256);
 
 function mkcolormap()
 {
@@ -6281,6 +6388,10 @@ function mkcolormap()
 		color_map_r[i] = r;
 		color_map_g[i] = g;
 		color_map_b[i] = b;
+		
+		// Claude:
+		// little-endian RGBA u32 for ImageData: bytes are r,g,b,a in memory order
+		color_map_rgba_u32[i] = r | (g<<8) | (b<<16) | (0xff<<24);
 	}
 }
 
@@ -6968,13 +7079,20 @@ function popup_keyboard_touchstart(event)
 
 function freqset_select()
 {
-   //console.log('$freqset_select');
+   //console.error('$freqset_select');
 	w3_field_select('id-freq-input', {mobile:1, log:1, scanning:1});
 }
 
 function freqset_select_mobile()
 {
+   //console.log('$freqset_select_mobile isMobile='+ kiwi_isMobile());
    if (kiwi_isMobile()) {
+   
+      // This is for the benefit of mobile debug mode on desktop
+      // where the SWIPE_USER control panel needs to come back into view
+      // when frequency entry keys are used.
+      if (kiwi_isPhone()) swipe_select_panel(kiwi.SWIPE_USER);
+      
       w3_field_select('id-freq-input', {focus_select:1, log:1, scanning:1});
       return true;
    } else {
@@ -7198,7 +7316,19 @@ function freqset_complete(from, ev)
 	}
 }
 
-var ignore_next_keyup_event = false;
+function freqset_touch(ev)
+{
+   console.error('freqset_touch');
+}
+
+function freqset_last()
+{
+   var f_kHz = owrx.prev_freq_kHz[1] / 1000;
+   //console.log('freqset_last: FLIP '+ f_kHz);
+   //console.log(owrx.prev_freq_kHz);
+   if (f_kHz != 0) tune(f_kHz);
+   freqset_update_ui(owrx.FSET_NOP);
+}
 
 // freqset_keyup() is called on each key-up while the frequency box is selected so that if a numeric
 // entry is made, without a terminating <return> key, a setTimeout(freqset_complete()) can be done to
@@ -7214,7 +7344,7 @@ var ignore_next_keyup_event = false;
 
 function freqset_keyup(obj, evt)
 {
-	//console.log("FKU obj="+ typeof(obj) +" val="+ obj.value +' ignore_next_keyup_event='+ ignore_next_keyup_event);
+	//console.log("FKU obj="+ typeof(obj) +" val="+ obj.value +' ignore_next_keyup_event='+ owrx.ignore_next_keyup_event);
 	//console.log(obj); console.log(evt);
 	kiwi_clearTimeout(freqset_tout);
 	
@@ -7241,22 +7371,19 @@ function freqset_keyup(obj, evt)
 				freqset_update_ui(owrx.FSET_NOP);
 			}
 	
+	      // restore last freq on shift-return / shift-enter
 			if (evt.key == 'Enter' && evt.shiftKey) {
-			   var f_kHz = owrx.prev_freq_kHz[1] / 1000;
-			   //console.log('prev_freq_kHz FLIP '+ f_kHz);
-			   //console.log(owrx.prev_freq_kHz);
-			   if (f_kHz != 0) tune(f_kHz);
-			   freqset_update_ui(owrx.FSET_NOP);
+			   freqset_last();
 			}
 			
-			//console.log('FKU IGNORE ign='+ ignore_next_keyup_event +' klen='+ klen);
-			ignore_next_keyup_event = false;
+			//console.log('FKU IGNORE ign='+ owrx.ignore_next_keyup_event +' klen='+ klen);
+			owrx.ignore_next_keyup_event = false;
 			return;
 		}
 	}
 	
-	if (ignore_next_keyup_event) {
-      ignore_next_keyup_event = false;
+	if (owrx.ignore_next_keyup_event) {
+      owrx.ignore_next_keyup_event = false;
       return;
    }
    
@@ -7513,7 +7640,6 @@ function freq_memory_init()
 
    kiwi.fmem_help =
       w3_div('',
-         w3_inline_percent('w3-padding-tiny w3-bold w3-text-aqua', 'Frequency memory help'),
          w3_inline_percent('w3-padding-tiny',
             'The current frequency is saved in the memory list in two different ways ' +
             'depending on the <x1>auto save</x1> setting:<br>' +
@@ -7588,6 +7714,7 @@ function freq_memory_menu_open(shortcut_key)
       fmem_copy.unshift('save '+ s);
       fmem_copy.unshift('enable auto save');
    }
+   fmem_copy.unshift('undo/redo freq');
    
    // add to menu bottom
    fmem_copy.push('<hr>');
@@ -7684,23 +7811,27 @@ function freq_memory_menu_item_cb(idx, x, cb_param, ev)
    if (idx == -1) return rv;
    var f_m = null;
 
-   var TOP = 3;
+   var TOP = 4;
    var BOT = TOP + kiwi.freq_memory.length;
    switch (idx) {
    
       case 0:
+         freqset_last();
+         break;
+
+      case 1:
          kiwi.fmem_auto_save ^= 1;
          kiwi_storeWrite('fmem_auto_save', kiwi.fmem_auto_save);
          break;
       
-      case 1:
+      case 2:
          if (!kiwi.fmem_auto_save) {
             //console.log('SAVE');
             freq_memory_add(freq_displayed_kHz_str_with_freq_offset);
          }
          break;
       
-      case 2:     // <hr>
+      case 3:     // <hr>
          break;
       
       default:
@@ -7756,7 +7887,7 @@ function freq_memory_recall(idx)
 
 function freq_memory_help()
 {
-   confirmation_show_content(kiwi.fmem_help, 575, 400);
+   confirmation_show_scrolling_content('Frequency memory help', kiwi.fmem_help, 575, 420);
 }
 
 
@@ -8020,8 +8151,8 @@ function dx_cfg_db()
    var db = (dx.db == dx.DB_COMMUNITY)? dxcomm_cfg : dxcfg;
    //console.log('dx_cfg_db dx.db='+ dx.db);
    if (db == null) {
-      console.log('dx_cfg_db DANGER db=null dxcfg='+ dxcfg +' dxcomm_cfg='+ dxcomm_cfg);
-      console.log('dx_cfg_db DANGER dx.db('+ dx.db +')='+ ((dx.db == dx.DB_COMMUNITY)? 'DB_COMMUNITY' : 'DB_STORED'));
+      console.error('dx_cfg_db DANGER db=null dxcfg='+ dxcfg +' dxcomm_cfg='+ dxcomm_cfg);
+      console.error('dx_cfg_db DANGER dx.db('+ dx.db +')='+ ((dx.db == dx.DB_COMMUNITY)? 'DB_COMMUNITY' : 'DB_STORED'));
    }
    return db;
 }
@@ -8032,7 +8163,7 @@ function kiwi_bands_db(init_bands)
       if (dx.db == dx.DB_STORED) kiwi.bands = []; else
       if (dx.db == dx.DB_COMMUNITY) kiwi.bands_community = [];
    }
-   //console.log('$kiwi_bands_db init_bands='+ init_bands +' dx.db='+ dx.db +' kiwi.bands_community...');
+   //console.error({ t:'kiwi_bands_db', init_bands:init_bands, db:dx.db, bands_community:kiwi.bands_community, DB_COMMUNITY:(dx.db == dx.DB_COMMUNITY) });
    //console.log(kiwi.bands_community);
    return (dx.db == dx.DB_COMMUNITY)? kiwi.bands_community : kiwi.bands;
 }
@@ -8106,7 +8237,7 @@ function mk_band_menu()
    owrx.last_selected_band = 0;
 
 	var i, j, op = 0, service = null, last_svc_name = null;
-	var obj = {};
+	var obj = kiwi_isMobile()? {"":["(cancel)"]} : {};
 	var ITU_region = cfg.init.ITU_region + 1;    // cfg.init.ITU_region = 0:R1, 1:R2, 2:R3
 
    var _dxcfg = dx_cfg_db();
@@ -8326,7 +8457,11 @@ function band_scroll(dir)
 
 function select_band_cb(path, idx)
 {
-   select_band(idx);
+   if (kiwi_isMobile() && idx == 0) {   // (cancel) menu item
+	   w3_select_value('id-select-band', -1);
+   } else {
+      select_band(idx - (kiwi_isMobile()? 1:0));
+   }
 }
 
 function select_band(v, mode_s)
@@ -8424,7 +8559,7 @@ var confirmation = {
 function confirmation_panel_init()
 {
    w3_el('id-panels-container').innerHTML +=
-      w3_div('id-confirmation class-panel|border: 1px solid white|data-panel-name="confirmation" data-panel-pos="center" data-panel-order="0" data-panel-size="600,100"');
+      w3_div('id-confirmation class-panel confirmation-panel|border: 1px solid white|data-panel-name="confirmation" data-panel-pos="center" data-panel-order="0" data-panel-size="600,100"');
 
 	w3_innerHTML('id-confirmation',
 		w3_divs('id-confirmation-container/class-panel-inner') +
@@ -8456,8 +8591,9 @@ function confirmation_panel_init2()
 
 function confirmation_show_scrolling_content(title, body, w, h, close_cb, bg_color)
 {
+   var med = title.includes('w3-')? '' : ' w3-medium';
    var s =
-      w3_text('w3-medium w3-bold w3-text-aqua', title) +
+      w3_text('w3-bold w3-text-aqua'+ med, title) +
       w3_div('w3-margin-T-8 w3-scroll-y|height:90%',
          w3_div('w3-margin-R-8', body)
       );
@@ -8497,10 +8633,16 @@ function confirmation_panel_show(w, h)
 
 function confirmation_panel_resize(w, h)
 {
+   // trim to fit on mobile devices
+	if (kiwi_isMobile()) {
+	   w = Math.min(w, mobile.width-20);
+	   h = Math.min(h, mobile.height-50);
+	}
+	
 	var el = w3_el('id-confirmation');
-	panel_set_width_height('id-confirmation', w, h);
-   el.style.left = px(window.innerWidth/2 - el.activeWidth/2);
-   el.style.bottom = px(window.innerHeight/2 - el.uiHeight/2);
+	panel_set_width_height('id-confirmation', w, h, /* inset from close circle-X */ -45);
+   el.style.left = px(window.innerWidth/2 - w/2);
+   el.style.bottom = px(window.innerHeight/2 - h/2);
 }
 
 function confirmation_panel_close()
@@ -8526,9 +8668,9 @@ function set_freq_offset_dialog()
 {
 	var s =
 		w3_col_percent('/w3-text-aqua',
-			w3_input_get('w3-margin-T-6', 'Frequency scale offset (kHz, 1 Hz resolution)', 'cfg.freq_offset', 'w3_float_set_cfg_cb|3'), 80
+			w3_input_get('w3-margin-T-8', 'Frequency scale offset (kHz, 1 Hz resolution)', 'cfg.freq_offset', 'w3_float_set_cfg_cb|3'), 80
 		);
-   confirmation_show_content(s, 525, 80);
+   confirmation_show_content(s, 525, 0);
 
 	// put the cursor in (i.e. select) the field
 	w3_field_select('id-cfg.freq_offset', {mobile:1});
@@ -8545,10 +8687,9 @@ function cal_adc_dialog(new_adj, clk_diff, r1k, ppm)
    var s;
    var gps_correcting = (cfg.ADC_clk2_corr != kiwi.ADC_CLK_CORR_DISABLED && ext_adc_gps_clock_corr() > 3)? 1:0;
    if (gps_correcting) {
-      s = w3_col_percent('/w3-valign',
-            w3_div('w3-show-inline-block', 'GPS is automatically correcting ADC clock. <br> No manual calibration available.') +
-            w3_button('w3-red w3-margin-left', 'Close', 'confirmation_panel_close'),
-            80
+      s = w3_div('/w3-valign',
+            w3_div('', 'GPS is automatically correcting ADC clock. <br> No manual calibration available.') +
+            w3_button('w3-red w3-margin-T-8', 'Close', 'confirmation_panel_close')
          );
    } else {
       cal_adc_new_adj = new_adj;
@@ -8557,24 +8698,24 @@ function cal_adc_dialog(new_adj, clk_diff, r1k, ppm)
       
       if (new_adj < -hz_limit || new_adj > hz_limit) {
          console.log('cal ADC clock: ADJ TOO LARGE');
-         s = w3_col_percent('/w3-valign',
-               w3_div('w3-show-inline-block', 'ADC clock adjustment too large: '+ clk_diff +' Hz<br>' +
-                  '(ADC clock '+ ppm.toFixed(1) +' ppm, limit is +/- '+ adc_clock_ppm_limit +' ppm)') +
-               w3_button('w3-red w3-margin-left', 'Close', 'confirmation_panel_close'),
-               80
+         s = w3_div('/w3-valign',
+               w3_div('', 'ADC clock adjustment too large: '+ clk_diff +' Hz<br>' +
+                  '(ADC clock '+ ppm.toFixed(1) +' ppm, limit is +/- '+ adc_clock_ppm_limit +' ppm)'),
+               w3_button('w3-red w3-margin-T-8', 'Close', 'confirmation_panel_close')
             );
       } else {
-         s = w3_col_percent('/w3-valign',
-               w3_div('w3-show-inline-block', 'ADC clock will be adjusted by<br>'+ clk_diff +' Hz to '+ r1k +' kHz<br>' +
-                  '(ADC clock '+ ppm.toFixed(1) +' ppm)') +
-               w3_button('w3-green w3-margin-left', 'Confirm', 'cal_adc_confirm') +
-               w3_button('w3-red w3-margin-left', 'Cancel', 'confirmation_panel_close'),
-               80
+         s = w3_div('/w3-valign',
+               w3_div('', 'ADC clock will be adjusted by '+ clk_diff +' Hz to '+ r1k +' kHz<br>' +
+                  '(ADC clock '+ ppm.toFixed(1) +' ppm)'),
+               w3_div('w3-margin-T-8',
+                  w3_button('w3-green', 'Confirm', 'cal_adc_confirm'),
+                  w3_button('w3-red w3-margin-left', 'Cancel', 'confirmation_panel_close')
+               )
             );
       }
    }
    
-   confirmation_show_content(s, 525, 70);
+   confirmation_show_content(s, 450, 0);
 }
 
 function cal_adc_confirm()
@@ -8606,9 +8747,9 @@ function admin_pwd_cb(badp, isAdmin_true_cb)
 
 	var s =
 		w3_col_percent('/w3-text-aqua',
-			w3_input('kiwi-pw', 'Admin password', 'admin.pwd', '', 'admin_pwd_cb2'), 80
+			w3_input('kiwi-pw w3-margin-T-8', 'Admin password', 'admin.pwd', '', 'admin_pwd_cb2'), 80
 		);
-   confirmation_show_content(s, 525, 80);
+   confirmation_show_content(s, 525, 0);
 
 	// put the cursor in (i.e. select) the password field
 	w3_field_select('id-admin.pwd', {mobile:1});
@@ -9105,7 +9246,7 @@ function dx_label_render_cb(arr)
 	}
 	
 	// update community category counts
-	if (community && isDefined(hdr.tc)) for (i = 0; i <= dx.DX_N_COMM; i++) {
+	if (community && isDefined(hdr.tc)) for (i = 0; i < dx.DX_N_COMM; i++) {
 	   if (isDefined(hdr.tc[i]))
 	      w3_innerHTML('id-dxcomm'+ i +'-label', dxcomm_cfg.dx_type[i].name +' ('+ hdr.tc[i] +')');
 	}
@@ -9513,7 +9654,7 @@ function dx_filter(shift_plus_ctl_alt)
          )
       );
 
-   confirmation_show_content(s, 450, 140, dx_filter_panel_close);
+   confirmation_show_content(s, 450, 0, dx_filter_panel_close);
    w3_field_select('id-dx-filter-ident', {mobile:1});    // initially select the ident field
 }
 
@@ -9685,24 +9826,27 @@ function dx_show_edit_panel(ev, gid, from_shortcut)
             if (badp != kiwi.BADP_OK) {
                // show pwd entry panel
                // , 'dx_admin_pwd_cb')
-               extint_panel_hide();    // committed to displaying edit panel, so remove any ext panel
+               if (!kiwi_isMobile())
+                  extint_panel_hide();    // committed to displaying edit panel, so remove any ext panel
                var s =
-                  w3_inline('',
-                     w3_div('w3-medium w3-text-aqua w3-bold', 'DX labels'),
-                     w3_select('w3-margin-L-32/w3-label-inline w3-text-white /w3-text-red', 'database:', '', 'dx.db', dx.db, dx.db_s, 'dx_database_cb', 0)
-                  ) +
-                  w3_div('w3-margin-T-16',
-                     w3_checkbox('/w3-label-inline w3-label-not-bold w3-text-white/',
-                        'filter by time/day-of-week', dx.DB_STORED.toString() +'-filter-tod', dx.filter_tod[dx.DB_STORED], 'dx_time_dow_cb'),
-                     w3_text('id-dxcfg-err w3-block')
-                  ) +
-                  w3_div('w3-margin-T-16',
-			            w3_input('//w3-margin-T-8 w3-padding-small|width:80%', 'Admin password', 'dx.pwd', '', 'dx_admin_pwd_cb'),
-			            w3_text('w3-margin-T-4', 'editing the stored DX labels of this Kiwi requires admin privileges')
-			         );
+                  w3_div('id-dx-label-pwd',
+                     w3_inline('',
+                        w3_div('w3-medium w3-text-aqua w3-bold', 'DX labels'),
+                        w3_select('w3-margin-L-32/w3-label-inline w3-text-white /w3-text-red', 'database:', '', 'dx.db', dx.db, dx.db_s, 'dx_database_cb', 0)
+                     ) +
+                     w3_div('w3-margin-T-16',
+                        w3_checkbox('/w3-label-inline w3-label-not-bold w3-text-white/',
+                           'filter by time/day-of-week', dx.DB_STORED.toString() +'-filter-tod', dx.filter_tod[dx.DB_STORED], 'dx_time_dow_cb'),
+                        w3_text('id-dxcfg-err w3-block')
+                     ) +
+                     w3_div('w3-margin-T-16',
+                        w3_input('//w3-margin-T-8 w3-padding-small|width:80%', 'Admin password', 'dx.pwd', '', 'dx_admin_pwd_cb'),
+                        w3_text('w3-margin-T-4', 'editing the stored DX labels of this Kiwi requires admin privileges')
+                     )
+               );
 	            ext_panel_set_name('dx');
-               ext_panel_show(s, null, null, null, true);   // true: show help button
-               ext_set_controls_width_height(550, 290);
+               ext_panel_show(s, null, {help:1});
+               ext_set_controls_width_height(550, 600);
                // put the cursor in (i.e. select) the password field
                if (from_shortcut != true)
                   w3_field_select('id-dx.pwd', {mobile:1});
@@ -9797,7 +9941,9 @@ function dx_show_edit_panel2()
 
    // Committed to displaying edit panel, so remove any extension panel that might be showing (and clear ext menu).
    // Important to do this here. Couldn't figure out reasonable way to do this in extint_panel_show()
-	extint_panel_hide();		
+   if (!kiwi_isMobile())
+	   extint_panel_hide();
+	show_band_bar();
 	
 	var s1 =
 	   w3_inline('',
@@ -9961,13 +10107,20 @@ function dx_show_edit_panel2()
 	
 	// can't do this as initial val passed to w3_input above when string contains quoting
 	ext_panel_set_name('dx');
-	ext_panel_show(s1 + s2, null,
-	   function() {      //show func
+	ext_panel_show(
+	   w3_div('',   // controls_html
+	      w3_div('w3-padding-B-8|width:'+ px(kiwi.WIDTH_DX_PANEL), s1 + s2)
+	   ),
+	   null,    // data_html
+	   { help:1 },    // opt
+	   function() {      // show func
          if (dx.db == dx.DB_STORED) {
             var el = w3_el('dx.o.i');
-            el.value = dx.o.i;
-            w3_el('dx.o.n').value = dx.o.n;
-            w3_el('dx.o.p').value = dx.o.p;
+            if (isDefined(el)) {
+               el.value = dx.o.i;
+               w3_el('dx.o.n').value = dx.o.n;
+               w3_el('dx.o.p').value = dx.o.p;
+            }
       
             // change focus to input field
             // FIXME: why doesn't field select work?
@@ -9979,9 +10132,8 @@ function dx_show_edit_panel2()
                w3_color('eibi-cbox'+ i +'-label', 'black', dx.eibi_colors[i]);
             }
          } else {    // DB_COMMUNITY
-            for (i = 0; i <= dx.DX_N_COMM; i++) {
+            for (i = 0; i < dx.DX_N_COMM; i++) {
                w3_color('id-dxcomm'+ i +'-label', 'black', dx.stored_colors[i]);
-               //console.log('dxcomm'+ i +' '+ dx.stored_colors[i]);
             }
          }
          if (dx.help) {
@@ -9991,13 +10143,12 @@ function dx_show_edit_panel2()
             dx.help = false;
          }
       },
-	   function() {
+	   function() {   // hide_func
 	      //console.log('dx_show_edit_panel2 HIDE_FUNC');
-	   },
-	   true     // show help button
+	   }
    );
    
-	ext_set_controls_width_height(550, 290);
+	ext_set_controls_width_height(550, 275);
 	dx_check_corrupt();
 }
 
@@ -10018,13 +10169,15 @@ function dx_database_cb(path, idx, first, opt, from_shortcut)
    if (w3_opt(opt, 'toggle')) {
       dx.filter_tod[dx.db] ^= 1;
       dx_time_dow_cb(dx.db.toString() +'-filter-tod', dx.filter_tod[dx.db]);
+      bands_init();
    } else {
       dx.db = +idx;
+      bands_init();     // NB: needs to be done before the dx_show_edit_panel() below
       if (w3_opt(opt, 'open')) {
          dx_show_edit_panel(null, -1, from_shortcut);
       } else {
          var displayed = ext_panel_displayed('dx');
-         if (!opt.menu && displayed) {
+         if (!kiwi_isMobile() && !opt.menu && displayed) {
             console.log('opt.menu 1');
             dx_close_edit_panel();
          }
@@ -10037,7 +10190,7 @@ function dx_database_cb(path, idx, first, opt, from_shortcut)
    
    //console.log('last_db SAVE-select '+ dx.db);
    kiwi_storeWrite('last_db', dx.db);
-   bands_init();
+   show_band_bar();     // make sure band bar showing whenever dx database changed
    mkscale();
    mk_band_menu();
 	dx_schedule_update();
@@ -10402,102 +10555,95 @@ function dx_help(show)
 {
    if (show) {
       var s = 
-         w3_text('w3-medium w3-bold w3-text-aqua', 'DX label help') +
-         w3_div('w3-margin-T-8 w3-scroll-y|height:90%',
-            w3_div('w3-margin-R-8',
-               'There are three types of DX labels seen in the area above the frequency scale: <br>' +
-               '1) Labels from a stored database, editable by the Kiwi owner/admin. <br>'+
-               '2) Labels from a read-only copy of the <a href="http://www.eibispace.de" target="_blank">EiBi database</a> that cannot be modified. <br>' +
-               '3) Labels from a downloaded, read-only, community database aggregated from contributions made on the Kiwi forum. <br>' +
-               '<br>' +
-               
-               'The DX label control panel has a <i>database</i> menu to select between these three. ' +
-               'Similarly, there are selection entries in the right-click menu (double-finger tap on mobile devices). ' +
-               'The keyboard shortcut keys "\\" and "|" also switch between the databases with the later also opening the control panel.' +
-               '<br><br>' +
-               
-               'When zoomed out the number of labels shown is limited to prevent overwhelming the display. ' +
-               'This is why some labels will only appear as you zoom in. The same is true if too many EiBi categories ' +
-               'are selected enabling a large number of labels.' +
-               '<br><br>' +
-               
-               'Information about using the controls for editing the stored labels can be found ' +
-               '<a href="http://kiwisdr.com/info#id-user-marker" target="_blank">here</a>.' +
-               '<br><br>' +
-               
-               'Because there are so many EiBi labels (about 6000) they are organized into 12 categories with visibility ' +
-               'selected by checkboxes on the control panel.' +
-               '<br><br>' +
-               
-               'Labels from any of the databases can be filtered by their schedule (UTC time & day-of-week) ' +
-               'specified in the database. If filtering is disabled labels outside their scheduled time appear with a lighter category color and a dashed border. ' +
-               'When filtering is enabled the label display will refresh every 5 minutes so it reflects the current schedule.' +
-               '<br><br>' +
-               
-               'When a label is moused-over a popup is shown with additional information. ' +
-               'On Safari and Chrome the popups take a few seconds to appear. EiBi information includes the station\'s home country, transmission schedule, ' +
-               'language and target area (if any). ' +
-               'Information about the EiBi database, including descriptions of the language and target codes seen in the mouse-over popups, ' +
-               '<a href="http://kiwisdr.com/files/EiBi/README.txt" target="_blank">can be found here.</a>' +
-               '<br><br>' +
+         'There are three types of DX labels seen in the area above the frequency scale: <br>' +
+         '1) Labels from a stored database, editable by the Kiwi owner/admin. <br>'+
+         '2) Labels from a read-only copy of the <a href="http://www.eibispace.de" target="_blank">EiBi database</a> that cannot be modified. <br>' +
+         '3) Labels from a downloaded, read-only, community database aggregated from contributions made on the Kiwi forum. <br>' +
+         '<br>' +
          
-               'Labels that have an extension specified have a black bar on the right part of the label. <br>' +
-               'This is for consistency between the desktop and mobile interfaces. <br>' +
-               'Click-hold a label (or Touch-hold on mobile) to open a menu for the label. ' +
-               'Use menu "open ext" to open label extension (if any) or select frequency of labels with the same name.' +
-               '<br>Other behavior is device specific: <br><br>' +
+         'The DX label control panel has a <i>database</i> menu to select between these three. ' +
+         'Similarly, there are selection entries in the right-click menu (double-finger tap on mobile devices). ' +
+         'The keyboard shortcut keys "\\" and "|" also switch between the databases with the later also opening the control panel.' +
+         '<br><br>' +
+         
+         'When zoomed out the number of labels shown is limited to prevent overwhelming the display. ' +
+         'This is why some labels will only appear as you zoom in. The same is true if too many EiBi categories ' +
+         'are selected enabling a large number of labels.' +
+         '<br><br>' +
+         
+         'Information about using the controls for editing the stored labels can be found ' +
+         '<a href="http://kiwisdr.com/info#id-user-marker" target="_blank">here</a>.' +
+         '<br><br>' +
+         
+         'Because there are so many EiBi labels (about 6000) they are organized into 12 categories with visibility ' +
+         'selected by checkboxes on the control panel.' +
+         '<br><br>' +
+         
+         'Labels from any of the databases can be filtered by their schedule (UTC time & day-of-week) ' +
+         'specified in the database. If filtering is disabled labels outside their scheduled time appear with a lighter category color and a dashed border. ' +
+         'When filtering is enabled the label display will refresh every 5 minutes so it reflects the current schedule.' +
+         '<br><br>' +
+         
+         'When a label is moused-over a popup is shown with additional information. ' +
+         'On Safari and Chrome the popups take a few seconds to appear. EiBi information includes the station\'s home country, transmission schedule, ' +
+         'language and target area (if any). ' +
+         'Information about the EiBi database, including descriptions of the language and target codes seen in the mouse-over popups, ' +
+         '<a href="http://kiwisdr.com/files/EiBi/README.txt" target="_blank">can be found here.</a>' +
+         '<br><br>' +
+   
+         'Labels that have an extension specified have a black bar on the right part of the label. <br>' +
+         'This is for consistency between the desktop and mobile interfaces. <br>' +
+         'Click-hold a label (or Touch-hold on mobile) to open a menu for the label. ' +
+         'Use menu "open ext" to open label extension (if any) or select frequency of labels with the same name.' +
+         '<br>Other behavior is device specific: <br><br>' +
 
-               'Desktop:' +
-                  '<ul>' +
-                     '<li>Extension labels are magenta when moused-over as opposed to the usual yellow.</li>' +
-                     '<li>Labels outside their scheduled time (if any) will mouse-over grey.</li>' +
-                     '<li>Clicking the label sets the freq/mode and opens the extension (if any).</li>' +
-                     '<li>Shift-clicking opens the DX labels panel.</li>' +
-                     '<li>PC</li><ul>' +
-                        '<li>Alt-click sets the freq/mode without opening the extension.</li>' +
-                        '<li>Shift-alt-click to toggle the label active (admin only).</li>' +
-                     '</ul>' +
-                     '<li>Mac</li><ul>' +
-                        '<li>Alt/option-click sets the freq/mode without opening the extension.</li>' +
-                        '<li>Shift-alt/option-click to toggle the label active (admin only).</li>' +
-                        '<li>On Mac the control key can be used in place of alt/option.</li>' +
-                     '</ul>' +
-                  '</ul>' +
-               'Mobile:' +
-                  '<ul>' +
-                     '<li>Touching a label sets the freq/mode.</li>' +
-                     '<li>After touching a label use the right-click menu to open edit panel for that label.</li>' +
-                  '</ul>' +
+         'Desktop:' +
+            '<ul>' +
+               '<li>Extension labels are magenta when moused-over as opposed to the usual yellow.</li>' +
+               '<li>Labels outside their scheduled time (if any) will mouse-over grey.</li>' +
+               '<li>Clicking the label sets the freq/mode and opens the extension (if any).</li>' +
+               '<li>Shift-clicking opens the DX labels panel.</li>' +
+               '<li>PC</li><ul>' +
+                  '<li>Alt-click sets the freq/mode without opening the extension.</li>' +
+                  '<li>Shift-alt-click to toggle the label active (admin only).</li>' +
+               '</ul>' +
+               '<li>Mac</li><ul>' +
+                  '<li>Alt/option-click sets the freq/mode without opening the extension.</li>' +
+                  '<li>Shift-alt/option-click to toggle the label active (admin only).</li>' +
+                  '<li>On Mac the control key can be used in place of alt/option.</li>' +
+               '</ul>' +
+            '</ul>' +
+         'Mobile:' +
+            '<ul>' +
+               '<li>Touching a label sets the freq/mode.</li>' +
+               '<li>After touching a label use the right-click menu to open edit panel for that label.</li>' +
+            '</ul>' +
 
-               'For stored labels the extension is set per-label in the DX labels panel and the extension opened when the label is clicked. ' +
-               'For EiBi labels an extension is automatically assumed for many of the categories, ' +
-               'but is only opened if the label is shift-clicked (note difference from stored label behavior, ' +
-               'a non-shift click simply selects the frequency/mode).' +
-               '<br><br>' +
-               
-               'URL parameters: (use "dx=<i>comma separated parameters</i>" in the browser URL)<br>' +
-               'Select database: ' + w3_text('|color:orange', '[012] <i>or</i> stored eibi community') + '<br>' +
-               'All: ' + w3_text('|color:orange', 'open filter[:0] <br>') +
-               '<br> EiBi: ' + w3_text('|color:orange', 'none bcast utility time ale hfdl milcom cw fsk fax aero marine spy <br>') + '<br>' +
-               'An optional first digit specifies the database to display (EiBi "1" is the default). Or use the database name. ' +
-               'Specify <i>open</i> to also open the DX labels panel. ' +
-               'For EiBi: By default all the category checkboxes and "<i>filter by time/day-of-week</i>" are checked. ' +
-               'Specifying <i>none</i> will uncheck all the categories. Specifying the individual category names will then toggle the checkbox state.' +
-               '<br><br>' +
+         'For stored labels the extension is set per-label in the DX labels panel and the extension opened when the label is clicked. ' +
+         'For EiBi labels an extension is automatically assumed for many of the categories, ' +
+         'but is only opened if the label is shift-clicked (note difference from stored label behavior, ' +
+         'a non-shift click simply selects the frequency/mode).' +
+         '<br><br>' +
+         
+         'URL parameters: (use "dx=<i>comma separated parameters</i>" in the browser URL)<br>' +
+         'Select database: ' + w3_text('|color:orange', '[012] <i>or</i> stored eibi community') + '<br>' +
+         'All: ' + w3_text('|color:orange', 'open filter[:0] <br>') +
+         '<br> EiBi: ' + w3_text('|color:orange', 'none bcast utility time ale hfdl milcom cw fsk fax aero marine spy <br>') + '<br>' +
+         'An optional first digit specifies the database to display (EiBi "1" is the default). Or use the database name. ' +
+         'Specify <i>open</i> to also open the DX labels panel. ' +
+         'For EiBi: By default all the category checkboxes and "<i>filter by time/day-of-week</i>" are checked. ' +
+         'Specifying <i>none</i> will uncheck all the categories. Specifying the individual category names will then toggle the checkbox state.' +
+         '<br><br>' +
 
-               'For example, to select only the EiBi ALE and FAX categories: <i>dx=none,ale,fax</i> <br>' +
-               'To select all except the CW and Time categories: <i>dx=cw,time</i> <br>' +
-               'To just select the EiBi database: <i>dx</i> (e.g. <i>my_kiwi:8073/?dx</i>)<br>' +
-               'To also bring up the EiBi control panel: <i>dx=op</i> (e.g. <i>my_kiwi:8073/?dx=op</i>)<br>' +
-               'Keywords are case-insensitive and can be abbreviated. For example: <br>' +
-               '<i>dx=n,bc,f:0</i> (show only broadcast stations without time/day filtering) <br>' +
-               'To select the stored label database: <i>dx=0</i> or <i>dx=sto</i><br>' +
-               ''
-            )
-         );
+         'For example, to select only the EiBi ALE and FAX categories: <i>dx=none,ale,fax</i> <br>' +
+         'To select all except the CW and Time categories: <i>dx=cw,time</i> <br>' +
+         'To just select the EiBi database: <i>dx</i> (e.g. <i>my_kiwi:8073/?dx</i>)<br>' +
+         'To also bring up the EiBi control panel: <i>dx=op</i> (e.g. <i>my_kiwi:8073/?dx=op</i>)<br>' +
+         'Keywords are case-insensitive and can be abbreviated. For example: <br>' +
+         '<i>dx=n,bc,f:0</i> (show only broadcast stations without time/day filtering) <br>' +
+         'To select the stored label database: <i>dx=0</i> or <i>dx=sto</i><br>';
 
-      confirmation_show_content(s, 650, 375);
-      w3_el('id-confirmation-container').style.height = '100%';   // to get the w3-scroll-y above to work
+      confirmation_show_scrolling_content('DX label help', s, 650, 375);
    }
    return true;
 }
@@ -10546,13 +10692,14 @@ function smeter_init(force_no_agc_thresh_smeter)
 
 	var sMeter_canvas = w3_el('id-smeter-scale');
 
-   var width = divControl? divControl.activeWidth : 350;
+   var width = divControl? (divControl.activeWidth - /* inset padding */ 20) : kiwi.IWIDTH_MAIN_CPANEL;
    var canvas_LR_border_pad = html_LR_border_pad(sMeter_canvas);
 	smeter_width = width - SMETER_RHS - canvas_LR_border_pad;   // less our own border/padding
 	
 	var w = smeter_width, h = SMETER_SCALE_HEIGHT, y=h-8;
 	var tw = w + SMETER_RHS;
 	smeter_control.style.width = px(tw + canvas_LR_border_pad);
+	//console.log({ t:'$smeter_init', width:(tw + canvas_LR_border_pad), tw:tw, w:w, canvas_LR_border_pad:canvas_LR_border_pad, aw:divControl.activeWidth });
 	
 	sMeter_ctx = sMeter_canvas.getContext("2d");
 	sMeter_ctx.canvas.width = tw;
@@ -10744,7 +10891,7 @@ function ident_keyup(el, evt, which)
 	
 	// Ignore modifier keys used with mouse events that also appear here.
 	// Also keeps ident_complete timeout from being set after return key.
-	//if (ignore_next_keyup_event) {
+	//if (owrx.ignore_next_keyup_event) {
 	var key;
 	if (kiwi_isOld_iOS()) {
 	   // this doesn't really help because old iOS imposes a delay before the enter event occurs
@@ -10763,7 +10910,7 @@ function ident_keyup(el, evt, which)
 			   ident_complete('Enter', which);
 			}
          //console.log("ignore shift-key ident_keyup");
-         //ignore_next_keyup_event = false;
+         //owrx.ignore_next_keyup_event = false;
          return;
       }
 	}
@@ -10780,14 +10927,17 @@ function ident_keyup(el, evt, which)
 // #shortcuts (keyboard)
 ////////////////////////////////
 
-// letters avail: F G K L O Q tT U X Y
+// letters avail: F G K L O Q t T U X Y
+//    syms avail: `           [ ] ; '
+//                  * ( ) _ + { }   "
+//                :tab:
 
-// abcdefghijklmnopqrstuvwxyz `~!@#$%^&*()-_=+[]{}\|;:'"<>? 0123456789.,/kM
-// ..........F........ ......  ...F..     F .     .. F  ... FFFFFFFFFFFFFFF
-// .. ..  ...  F. . ..  ..  .                               F: frequency entry keys
-// ABCDEFGHIJKLMNOPQRSTUVWXYZ
-// :space: :tab: :arrow-UDLR:
-//    .              .
+// ..........F...............   FFFFFFFFFFF.  .  FFF  F: frequency entry keys
+// abcdefghijklmnopqrstuvwxyz  `1234567890-=[]\;',./  
+// ABCDEFGHIJKLMNOPQRSTUVWXYZ  ~!@#$%^&*()_+{}|:"<>?
+// .. ..  ...  F. . ..  ..  .  ...F....       .F ...
+// :space: :tab: :del: :UDLR:
+//      .           F      .
 
 var shortcut = {
    nav_off: 0,
@@ -10825,46 +10975,43 @@ function keyboard_shortcut_init()
    if (kiwi_isFirefox() < 47 || kiwi_isChrome() <= 49 || kiwi_isOpera() <= 36) return;
    
    shortcut.help =
-      w3_inline_percent('w3-padding-tiny w3-bold w3-text-aqua', 'Shortcut keys', 25, 'Function' + w3_link('w3-margin-L-64', 'kiwisdr.com/info', 'KiwiSDR Operating Information')) +
-      w3_div('w3-margin-T-8 w3-scroll-y|height:96%',
-         w3_div('',
-            w3_inline_percent('w3-padding-tiny', 'g =', 25, 'select frequency entry field'),
-            w3_inline_percent('w3-padding-tiny', 'j i LR-arrow-keys', 25, 'frequency step down/up, add shift or alt for faster,<br>shift plus alt to step to next/prev DX label'),
-            w3_inline_percent('w3-padding-tiny', 'm n N', 25, 'toggle frequency memory menu, VFO A/B, VFO A=B'),
-            w3_inline_percent('w3-padding-tiny', 'b B', 25, 'scroll band menu'),
-            w3_inline_percent('w3-padding-tiny', 'e E', 25, 'scroll extension menu'),
-            w3_inline_percent('w3-padding-tiny', 'a A d l u c f q', 25, 'toggle modes: AM SAM DRM LSB USB CW NBFM IQ,<br>add alt to toggle backwards (e.g. SAM modes)'),
-            w3_inline_percent('w3-padding-tiny', 'p P /', 25, 'passband narrow/widen, restore default'),
-            w3_inline_percent('w3-padding-tiny', 'UD-arrow-keys', 25, 'passband adjust both, right(shift), left(alt) edges'),
-            w3_inline_percent('w3-padding-tiny', 'r', 25, 'toggle audio recording'),
-            w3_inline_percent('w3-padding-tiny', 'R', 25, 'switch to the RF tab'),
-            w3_inline_percent('w3-padding-tiny', 'z Z', 25, 'zoom in/out, add alt for max in/out'),
-            w3_inline_percent('w3-padding-tiny', '< >', 25, 'waterfall page down/up'),
-            w3_inline_percent('w3-padding-tiny', 'w W', 25, 'waterfall min dB slider -/+ 1 dB, add alt for -/+ 10 dB'),
-            w3_inline_percent('w3-padding-tiny', 'S D', 25, 'waterfall auto-scale, spectrum color mode'),
-            w3_inline_percent('w3-padding-tiny', 's alt-s', 25, 'spectrum RF/AF/off toggle, add alt to toggle backwards'),
-            w3_inline_percent('w3-padding-tiny', 'v V space', 25, 'volume less/more, mute'),
-            w3_inline_percent('w3-padding-tiny', 'o', 25, 'toggle between option bar <x1>off</x1> <x1>user</x1> and <x1>stats</x1> mode,<br>others selected by related shortcut key'),
-            w3_inline_percent('w3-padding-tiny', '!', 25, 'toggle aperture manual/auto menu'),
-            w3_inline_percent('w3-padding-tiny', '$', 25, 'toggle 1 Hz frequency readout'),
-            w3_inline_percent('w3-padding-tiny', '%', 25, 'toggle tuning lock'),
-            w3_inline_percent('w3-padding-tiny', '^', 25, 'toggle mouse wheel tune/zoom'),
-            w3_inline_percent('w3-padding-tiny', '&', 25, 'toggle snap to nearest, tune to carrier / passband center'),
-            w3_inline_percent('w3-padding-tiny', '@ alt-@', 25, 'open DX label filter, quick clear'),
-            w3_inline_percent('w3-padding-tiny', '\\ |', 25, 'toggle (& open) DX stored/EiBi/community database,<br>alt to toggle <x1>filter by time/day-of-week</x1> checkbox'),
-            w3_inline_percent('w3-padding-tiny', 'x y', 25, 'toggle visibility of control panels, top bar'),
-            w3_inline_percent('w3-padding-tiny', '~', 25, 'open admin page in new tab'),
-            w3_inline_percent('w3-padding-tiny', 'esc', 25, 'close/cancel action'),
-            w3_inline_percent('w3-padding-tiny', '? h', 25, 'toggle this help list'),
-            w3_inline_percent('w3-padding-tiny', 'H', 25, 'toggle additional help information (extension etc)'),
-            w3_inline_percent('w3-padding-tiny w3-bold w3-text-aqua', '', 25, 'Windows, Linux: use alt key, not control key'),
-            w3_inline_percent('w3-padding-tiny w3-bold w3-text-aqua', '', 25, 'Mac: use alt/option or control key')
-         )
-      );
+      w3_div('',
+         w3_inline_percent('w3-padding-tiny', 'g =', 25, 'select frequency entry field'),
+         w3_inline_percent('w3-padding-tiny', 'j i LR-arrow-keys', 25, 'frequency step down/up, add shift or alt for faster,<br>shift plus alt to step to next/prev DX label'),
+         w3_inline_percent('w3-padding-tiny', 'm n N', 25, 'toggle frequency memory menu, VFO A/B, VFO A=B'),
+         w3_inline_percent('w3-padding-tiny', 'b B', 25, 'scroll band menu'),
+         w3_inline_percent('w3-padding-tiny', 'e E', 25, 'scroll extension menu'),
+         w3_inline_percent('w3-padding-tiny', 'a A d l u c f q', 25, 'toggle modes: AM SAM DRM LSB USB CW NBFM IQ,<br>add alt to toggle backwards (e.g. SAM modes)'),
+         w3_inline_percent('w3-padding-tiny', 'p P /', 25, 'passband narrow/widen, restore default'),
+         w3_inline_percent('w3-padding-tiny', 'UD-arrow-keys', 25, 'passband adjust both, right(shift), left(alt) edges'),
+         w3_inline_percent('w3-padding-tiny', 'r', 25, 'toggle audio recording'),
+         w3_inline_percent('w3-padding-tiny', 'R', 25, 'switch to the RF tab'),
+         w3_inline_percent('w3-padding-tiny', 'z Z', 25, 'zoom in/out, add alt for max in/out'),
+         w3_inline_percent('w3-padding-tiny', '< >', 25, 'waterfall page down/up'),
+         w3_inline_percent('w3-padding-tiny', 'w W', 25, 'waterfall min dB slider -/+ 1 dB, add alt for -/+ 10 dB'),
+         w3_inline_percent('w3-padding-tiny', 'S D', 25, 'waterfall auto-scale, spectrum color mode'),
+         w3_inline_percent('w3-padding-tiny', 's alt-s', 25, 'spectrum RF/AF/off toggle, add alt to toggle backwards'),
+         w3_inline_percent('w3-padding-tiny', 'v V space', 25, 'volume less/more, mute'),
+         w3_inline_percent('w3-padding-tiny', 't', 25, 'toggle autonotch'),
+         w3_inline_percent('w3-padding-tiny', 'o', 25, 'toggle between option bar <x1>off</x1> <x1>user</x1> and <x1>stats</x1> mode,<br>others selected by related shortcut key'),
+         w3_inline_percent('w3-padding-tiny', '!', 25, 'toggle aperture manual/auto menu'),
+         w3_inline_percent('w3-padding-tiny', '$', 25, 'toggle 1 Hz frequency readout'),
+         w3_inline_percent('w3-padding-tiny', '%', 25, 'toggle tuning lock'),
+         w3_inline_percent('w3-padding-tiny', '^', 25, 'toggle mouse wheel tune/zoom'),
+         w3_inline_percent('w3-padding-tiny', '&', 25, 'toggle snap to nearest, tune to carrier / passband center'),
+         w3_inline_percent('w3-padding-tiny', '@ alt-@', 25, 'open DX label filter, quick clear'),
+         w3_inline_percent('w3-padding-tiny', '\\ |', 25, 'toggle (& open) DX stored/EiBi/community database,<br>alt to toggle <x1>filter by time/day-of-week</x1> checkbox'),
+         w3_inline_percent('w3-padding-tiny', 'x y', 25, 'toggle visibility of control panels, top bar'),
+         w3_inline_percent('w3-padding-tiny', '~', 25, 'open admin page in new tab'),
+         w3_inline_percent('w3-padding-tiny', 'esc', 25, 'close/cancel action'),
+         w3_inline_percent('w3-padding-tiny', '? h', 25, 'toggle this help list'),
+         w3_inline_percent('w3-padding-tiny', 'H', 25, 'toggle additional help information (extension etc)'),
+         w3_inline_percent('w3-padding-tiny w3-bold w3-text-aqua', '', 25, 'Windows, Linux: use alt key, not control key'),
+         w3_inline_percent('w3-padding-tiny w3-bold w3-text-aqua', '', 25, 'Mac: use alt/option or control key')
+      )
    
    shortcut.freq_help =
       w3_div('',
-         w3_inline_percent('w3-padding-tiny w3-bold w3-text-aqua', 'Frequency entry field options'),
          w3_inline_percent('w3-padding-tiny', '<i>freq</i>', 15, 'set rx frequency in kHz or MHz using <x1>M</x1> suffix<br>e.g. <x1>7020</x1> or <x1>10M</x1>'),
          w3_inline_percent('w3-padding-tiny', '<i>pb</i>', 15, 'set passband (described below) without changing frequency'),
          w3_inline_percent('w3-padding-tiny', '<i>freq pb</i>', 15, 'set frequency and passband together, e.g. <x1>7020/2k</x1>'),
@@ -10877,7 +11024,7 @@ function keyboard_shortcut_init()
             'Passband values below are in Hz or kHz if followed by <x1>k</x1> <br>' +
             'Positive values are above the carrier, negative below. <br>' +
             'So a <i>low,high</i> of <x1>300,3k</x1> describes a USB passband <br>' +
-            'and <x1>-2.7k,300</x1> a LSB passband.'
+            'and <x1>-2.7k,-300</x1> a LSB passband.'
          ),
          w3_inline_percent('w3-padding-tiny', '/<i>low,high</i>', 15, 'set passband low and high values'),
          w3_inline_percent('w3-padding-tiny', '/<i>width</i>', 15, 'set width about current passband center'),
@@ -10897,19 +11044,29 @@ function keyboard_shortcut_init()
 
 function keyboard_shortcut_help()
 {
-   confirmation_show_content(shortcut.help, 550, 760);   // height +15 or 20 per added line
-   w3_el('id-confirmation-container').style.height = '100%';   // to get the w3-scroll-y above to work
+   // height +15 or 20 per added line
+   var title =
+      w3_inline_percent('w3-padding-tiny w3-bold w3-text-aqua',
+         'Shortcut keys', 25,
+         w3_div('w3-margin-L-12', 'Function' + w3_link('w3-margin-L-64', 'kiwisdr.com/info', 'KiwiSDR Operating Information'))
+      );
+   confirmation_show_scrolling_content(title, shortcut.help, 550, 700);
 }
 
 function freq_input_help()
 {
-   confirmation_show_content(shortcut.freq_help, 585, 475);
+   confirmation_show_scrolling_content('Frequency entry field options', shortcut.freq_help, 585, 475);
 }
 
 // FIXME: animate (light up) control panel icons?
 
 function keyboard_shortcut_nav(nav)
 {
+   // This is for the benefit of mobile debug mode on desktop
+   // where the SWIPE_USER control panel needs to come back into view
+   // when frequency entry keys are used.
+   if (kiwi_isPhone()) swipe_select_panel(kiwi.SWIPE_USER);
+
    // bypass the "repeated click of OFF" calls toggle_or_set_hide_bars() behavior
    nav = nav.toLowerCase();
    kiwi.virt_optbar_click = true;
@@ -10944,9 +11101,10 @@ function keyboard_shortcut(key, key_mod, ctlAlt, evt)
       if (id == 'id-dx-container') inDX = true;
    }
    
-   if (shortcut.ext_key[key] && key_mod != shortcut.NO_MODIFIER) {
-      w3_call(shortcut.ext_key[key]);
-      ignore_next_keyup_event = true;     // don't trigger e.g. freqset_keyup()/freqset_complete()
+   var ext_key = shortcut.ext_key[key];
+   if (ext_key && ext_key.length == 1 && key_mod != shortcut.NO_MODIFIER) {
+      w3_call(ext_key);
+      owrx.ignore_next_keyup_event = true;   // don't trigger e.g. freqset_keyup()/freqset_complete()
       return false;
    }
 
@@ -11044,7 +11202,6 @@ function keyboard_shortcut(key, key_mod, ctlAlt, evt)
    case '!': keyboard_shortcut_nav('wf'); wf_aper_cb('wf.aper', wf.aper ^ 1, false); break;
 
    // misc
-   //case '#': if (dbgUs) extint_open('prefs'); break;
    case 'o':
       var nav = ['off', 'user', 'stat'][shortcut.nav_off];
       keyboard_shortcut_nav(nav);
@@ -11063,6 +11220,11 @@ function keyboard_shortcut(key, key_mod, ctlAlt, evt)
    case '~': admin_page_cb(); break;
    case '^': canvas_mouse_wheel_set(owrx.wheel_tunes ^ 1); break;
    case '&': right_click_menu_snap(true); break;
+   case 't': keyboard_shortcut_nav('audio'); toggle_or_set_autonotch(); break;
+   
+   case '[': case ']':     // for benefit of desktop mobile debugging
+      if (kiwi_isMobile()) swipe_click_arrows(null, (key == '[')? -1:1);
+      break;
 
    case '?': case 'h':
       //console.log('inFreqIn='+ TF(inFreqIn) +' inFreqMenu='+ TF(inFreqMenu) +' inDX='+ TF(inDX));
@@ -11114,7 +11276,7 @@ function keyboard_shortcut(key, key_mod, ctlAlt, evt)
    
    }
    
-   ignore_next_keyup_event = true;     // don't trigger e.g. freqset_keyup()/freqset_complete()
+   owrx.ignore_next_keyup_event = true;      // don't trigger e.g. freqset_keyup()/freqset_complete()
    return false;
 }
 
@@ -11188,7 +11350,9 @@ function keyboard_shortcut_event(evt)
    // mobile: if a field input key and the freq input field is not selected, then select it
    // before processing the key.
    if (field_input_key && kiwi_isMobile() && no_other_input_elements_have_focus) {
-      if (ae != 'id-freq-input') {
+   
+      // "!meta" => don't interfere with MacOS cmd-0 (zero) browser screen zoom 100% reset
+      if (ae != 'id-freq-input' && !meta) {
          //console.log('KEY MOBILE KYBD SELECT');
          freqset_select_mobile();
       }
@@ -11220,8 +11384,9 @@ function keyboard_shortcut_event(evt)
       
       //console.log('keyboard_shortcut key=<'+ k +'> keyCode='+ evt.keyCode +' key_mod='+ key_mod +' ctlAlt='+ ctlAlt +' alt='+ alt);
       //if (k.startsWith('Arrow')) event_dump(evt, 'Arrow', true);
-      if (keyboard_shortcut(k, key_mod, ctlAlt, evt))
+      if (keyboard_shortcut(k, key_mod, ctlAlt, evt)) {
          return;     // don't cancel event
+      }
       
       /*
       if (k != 'Shift' && k != 'Control' && evt.key != 'Alt') {
@@ -11262,15 +11427,18 @@ function extension_scroll(dir)
    //console.log(ext_menu);
    var menu;
 
-   // ext_menu[i: 1..n+1] for value = "0".."n"
+   // !mobile: -1 0(ale) 1 2 ...
+   //  mobile: -1 0(cancel) 1(ale) 2 3 ...
    // value = "-1" when menu has no selection
    var i = (+el.value)+1;
+   var fp1 = kiwi_isMobile()? 2:1;     // first plus 1
+   if (i == 0) i = fp1-1;     // mobile: skips over (cancel)
    console.log('extension_scroll initial i='+ i);
 
    do {
       i += dir;
-      if (i < 1) i = ext_menu.length - 1;
-      if (i >= ext_menu.length) i = 1;
+      if (i < fp1) i = ext_menu.length - 1;
+      if (i >= ext_menu.length) i = fp1;
       menu = ext_menu[i];
    } while (menu.disabled);
    
@@ -11325,7 +11493,7 @@ function test_audio_suspended()
 
    if (cfg.require_id && ident_illegal(ident)) {
       snd_send('SET require_id=1');
-      s1 = w3_input('w3-valign-center//w3-custom-events w3-margin-T-10 w3-font-18px w3-normal w3-padding-1'+
+      s1 = w3_input('w3-valign-center w3-flex-col//w3-custom-events w3-margin-T-10 w3-font-18px w3-normal w3-padding-1'+
          '|width:300px|size=20'+
          ' onchange="ident_complete(\'el\', 3)" onkeyup="ident_keyup(this, event, 3)"',
          'Enter your name or callsign <br> to start KiwiSDR', 'ident-input3');
@@ -11333,7 +11501,7 @@ function test_audio_suspended()
       input = true;
    } else
    if (ac_play_button.state != "running" || m_old) {
-      s1 = (kiwi_isMobile()? 'Tap to':'Click to') +' start KiwiSDR';
+      s1 = (kiwi_isMobile()? 'Touch' : 'Click') +' to start KiwiSDR';
       if (0 && (kiwi_isMobile() || m_old))
          s1 += '<br><br>' + w3_button('w3-round-xlarge w3-aqua', 'Try new<br>mobile features', 'try_mobile_cb');
          //s1 += '<br><br>' + w3_button('w3-round-xlarge w3-aqua', 'Don\'t use new<br>mobile features', 'try_mobile_cb');
@@ -11341,6 +11509,7 @@ function test_audio_suspended()
    }
 
    if (onclick != null) {
+      kiwi.play_button_active = true;
       var s2 =
          w3_div('id-play-button-container class-overlay-container w3-valign w3-halign-center||'+ onclick,
             w3_inline('id-play-button w3-relative w3-flex-col/',
@@ -11359,6 +11528,8 @@ function test_audio_suspended()
       el = w3_el('id-play-button');
       //el.style.top = px(w3_center_in_window(el, 'PB'));
       //alert('state '+ ac_play_button.state);
+   } else {
+      kiwi.play_button_active = false;
    }
 }
 
@@ -11389,7 +11560,7 @@ function play_button_click_cb()
 
    // CSS is setup so opacity fades
 	w3_opacity('id-play-button-container', 0);
-	setTimeout(function() { w3_hide('id-play-button-container'); }, 1100);
+	setTimeout(function() { w3_hide('id-play-button-container'); kiwi.play_button_active = false; }, 1100);
 	audio_reset();    // handle possible audio overflow condition during wait for button click
    freqset_select();
 }
@@ -11434,7 +11605,8 @@ function panels_setup()
             '<form id="id-freq-form" name="form_freq" action="#" onsubmit="freqset_complete(0, event); return false;">' +
                w3_input('w3-custom-events w3-font-16px|margin: 2px 0 0 2px; padding:0 4px; width:'+ freq_field_width() +
                '|type="text" title="type h or ? for help"' + mobile +
-               ' onchange="freqset_complete(1, event)" onkeyup="freqset_keyup(this, event)"', '', 'id-freq-input') +
+               ' onchange="freqset_complete(1, event)" onkeyup="freqset_keyup(this, event)"' +
+               ' ontouch="freqset_touch(event)"', '', 'id-freq-input') +
             '</form>'
          ) +
 
@@ -11642,12 +11814,12 @@ function panels_setup()
    //console.log('INIT rf_attn='+ rf_attn +' kiwi.model='+ kiwi.model +' rf_attn_alt='+ cfg.rf_attn_alt);
    kiwi.rf_attn = rf_attn;
 	w3_innerHTML('id-optbar-rf',
-	   w3_div('',
+      w3_div('id-rf-attn-touch',
          w3_col_percent('w3-valign/class-slider',
-            w3_text('w3-text-css-orange', 'RF attn'), 19,
+            w3_text('w3-text-css-orange w3-bold', 'RF attn'), 19,
             w3_slider('id-rf-attn id-rf-attn-disable w3-wheel-shift', '', '', kiwi.rf_attn, 0, 31.5, 0.5, 'rf_attn_cb'), 60,
             w3_div('id-field-rf-attn class-slider'), 19
-         ) +
+         ),
          w3_col_percent('',
             '&nbsp', 19,
             w3_inline('',
@@ -11659,7 +11831,7 @@ function panels_setup()
             )
          )
       ) +
-      
+   
       w3_hr('cl-cpanel-hr') +
       w3_div('id-optbar-rf-antsw')
    );
@@ -11682,6 +11854,15 @@ function panels_setup()
       else
          title = '';
       w3_title_multi('id-rf-attn-disable', title);
+      
+      if (kiwi_isTouch()) {
+         w3_innerHTML('id-rf-attn-touch',
+            w3_div('w3-margin-T-8',
+               w3_text('w3-text-css-orange w3-bold', 'RF attn'),
+               w3_text('w3-text-white w3-margin-L-10', capitalize(title))
+            )
+         );
+      }
    }
 
 
@@ -11749,13 +11930,19 @@ function panels_setup()
 	kiwi.pan = kiwi_storeRead('last_pan', 0);
 
    s =
-		w3_inline_percent('w3-valign/w3-last-halign-end',
-			w3_text('w3-text-css-orange cl-closer-spaced-label-text', 'Noise'), 17,
-         w3_select('w3-text-red||title="noise blanker selection"', '', 'blanker', 'nb_algo', 0, noise_blank.menu_s, 'nb_algo_cb', 'm'), 24,
-		   w3_div('w3-hcenter', w3_button('class-button w3-text-orange||title="noise blanker parameters"', 'More', 'noise_blank_view')), 19,
-         w3_div('w3-hcenter ', w3_select('w3-text-red||title="noise filter selection"', '', 'filter', 'nr_algo', 0, noise_filter.menu_s, 'nr_algo_cb', 'm')), 27,
-		   w3_button('class-button w3-text-orange||title="noise filter parameters"', 'More', 'noise_filter_view')
-		) +
+		w3_inline('w3-valign w3-halign-space-between/w3-last-halign-end',
+		   w3_inline('/w3-margin-between-4 w3-valign',
+            w3_text('w3-text-css-orange cl-closer-spaced-label-text', 'Noise'),
+            w3_select('w3-text-red||title="noise blanker selection"', '', 'blanker', 'nb_algo', W3_SELECT_SHOW_TITLE, noise_blank.menu_s, 'nb_algo_cb', 'm'),
+            w3_select('w3-text-red||title="noise filter selection"', '', 'filter', 'nr_algo', W3_SELECT_SHOW_TITLE, noise_filter.menu_s, 'nr_algo_cb', 'm'),
+            w3_inline('',
+               w3_span('id-nb-de w3-ext-blk||title="denoiser active"', 'D'),
+               w3_span('id-nf-de w3-ext-blk w3-margin-L-2||title="autonotch active"', 'A')
+            )
+         ),
+		   w3_button('id-button-autonotch class-button||title="toggle LMS autonotch"', 'Autonotch', 'toggle_or_set_autonotch')
+		)
+		+
 		w3_inline_percent('id-vol w3-valign w3-margin-T-2 w3-hide/class-slider w3-last-halign-end',
 			w3_text('w3-text-css-orange', 'Volume'), 17,
          w3_slider('id-input-volume w3-wheel-shift', '', '', kiwi.volume, 0, 200, 1, 'setvolume_cb'), 50,
@@ -11836,17 +12023,28 @@ function panels_setup()
          );
 
 	w3_innerHTML('id-optbar-audio',
-	   w3_div('id-audio-content w3-margin-R-6', s + s1) +
-      w3_hr('cl-cpanel-hr') +
-      w3_div('id-nblank-more') +
-      w3_hr('cl-cpanel-hr') +
-      w3_div('id-nfilter-more') +
-      w3_hr('cl-cpanel-hr') +
-      w3_div('id-ntest-more')
+	   w3_div('id-audio-container',
+         w3_div('id-audio-content w3-margin-R-6', s + s1),
+         w3_hr('cl-cpanel-hr'),
+         w3_div('id-nblank-more'),
+         w3_hr('cl-cpanel-hr'),
+         w3_div('id-nfilter-more'),
+         w3_hr('cl-cpanel-hr'),
+         w3_div('id-ntest-more')
+      )
    );
       
    noise_blank_init();
    noise_filter_init();
+   toggle_or_set_autonotch(toggle_e.FROM_COOKIE | toggle_e.SET, 0);
+	
+	var s =
+	   w3_sbc(' & ', noise_blank.algo? 'blanker':'',
+	      owrx.autonotch? 'autonotch' : noise_filter.algo? 'filter':'');
+	if (noise_blank.algo || noise_filter.algo) {
+	   w3_alert('noise_filter_init', '', 'note: noise '+ s + ' active',
+	      null, {fadeout:4000});
+	}
 
    //toggle_or_set_test(0);
    //w3_show('id-button-test', dbgUs);
@@ -12042,6 +12240,9 @@ function optbar_focus(next_id, cb_arg)
    kiwi.virt_optbar_click = false;
    w3_el('id-control').style.height = '';    // undo spec in index.html
    kiwi.cur_optbar = next_id;
+
+   // resize because control panels can be of varying height
+   control_resize(kiwi.SWIPE_USER, cb_arg == 'init');
    freqset_select();
 }
 
@@ -12907,6 +13108,21 @@ function setpb_cb(path, val, done, first, which)
    }
 }
 
+function toggle_or_set_hide_bars_finally()
+{
+   var data_container_or_spec = (extint.using_data_container || spec.source != spec.NONE);
+   var bottom = (!data_container_or_spec && (owrx.hide_bars == owrx.HIDE_BANDBAR || owrx.hide_bars == owrx.HIDE_ALLBARS));
+   w3_remove_then_add_cond_by_selector('.cl-tooltip-text', bottom, 'cl-tooltip-bottom cl-tooltip-up', 'cl-tooltip-down');
+   openwebrx_resize();
+}
+
+function show_band_bar()
+{
+   //console.log('show_band_bar');
+   owrx.hide_bars &= ~owrx.HIDE_BANDBAR;
+   w3_set_props('id-band-container', 'w3-panel-override-hide', false);
+   toggle_or_set_hide_bars_finally();
+}
 
 function toggle_or_set_hide_bars(set)
 {
@@ -12923,9 +13139,7 @@ function toggle_or_set_hide_bars(set)
    //console.log('toggle_or_set_hide_bars set='+ set +' hide_bars='+ owrx.hide_bars);
    w3_set_props('id-top-container', 'w3-panel-override-hide', owrx.hide_bars & owrx.HIDE_TOPBAR);
    w3_set_props('id-band-container', 'w3-panel-override-hide', owrx.hide_bars & owrx.HIDE_BANDBAR);
-   var bottom = (!data_container_or_spec && (owrx.hide_bars == owrx.HIDE_BANDBAR || owrx.hide_bars == owrx.HIDE_ALLBARS));
-   w3_remove_then_add_cond_by_selector('.cl-tooltip-text', bottom, 'cl-tooltip-bottom cl-tooltip-up', 'cl-tooltip-down');
-   openwebrx_resize();
+   toggle_or_set_hide_bars_finally();
 }
 
 var hide_panels = 0;
@@ -13271,6 +13485,31 @@ function toggle_or_set_compression(set, val)
 	snd_send('SET compression='+ btn_compression.toFixed(0));
 }
 
+function toggle_or_set_autonotch(set, val)
+{
+	//console.log('toggle_or_set_autonotch set='+ set +' val='+ val);
+	var init = false;
+	if (isNumber(set)) {
+		owrx.autonotch = kiwi_toggle(set, val, owrx.autonotch, 'last_autonotch');
+		init = true;
+	} else {
+		owrx.autonotch ^= 1;
+	}
+
+   w3_els('id-button-autonotch',
+      function(el) {
+         el.style.color = owrx.autonotch? 'lime':'white';
+         el.style.visibility = 'visible';
+         freqset_select();
+      });
+   
+	var opt = isNumber(set)? set : 0;
+   if (!(opt & toggle_e.NO_WRITE_COOKIE))
+	   kiwi_storeWrite('last_autonotch', owrx.autonotch.toString());
+	//console.log('SET autonotch='+ owrx.autonotch);
+	noise_filter_autonotch(owrx.autonotch, init);
+}
+
 
 ////////////////////////////////
 // #AGC
@@ -13464,14 +13703,8 @@ function setDecay_wheel_cb()
 function agc_help()
 {
    var s = 
-      w3_text('w3-medium w3-bold w3-text-aqua', 'AGC help') +
-      w3_div('w3-margin-T-8 w3-scroll-y|height:90%',
-         w3_div('w3-margin-R-8 w3-margin-bottom',
-            'To be supplied...'
-         )
-      );
-   confirmation_show_content(s, 600, 300);
-   w3_el('id-confirmation-container').style.height = '100%';   // to get the w3-scroll-y above to work
+      'To be supplied...';
+   confirmation_show_scrolling_content('AGC help', s, 600, 100);
 }
 
 
@@ -13491,30 +13724,34 @@ function users_setup()
          );
 	}
 
-   var mobile1 = kiwi_isMobile()? ' w3-font-16px' : '';
-   var mobile2 = ' ontouchstart="popup_keyboard_touchstart(event)"';
 	s +=
 		w3_inline('w3-valign w3-margin-R-8/1:w3-ialign-right 1:w3-ialign-bottom 1:w3-margin-B-4',
-         w3_input('w3-margin-TB-4/w3-label-not-bold/w3-custom-events w3-padding-1' + mobile1 +
-            '||size=100 onchange="ident_complete(\'el\', 2)" onkeyup="ident_keyup(this, event, 2)"'+ mobile2,
+         w3_input('w3-margin-TB-4/w3-label-not-bold/w3-custom-events w3-padding-1' +
+            '||size=100 onchange="ident_complete(\'el\', 2)" onkeyup="ident_keyup(this, event, 2)"' +
+            ' ontouchstart="popup_keyboard_touchstart(event)"',
             'Your name or callsign:', 'ident-input2'),
          w3_button('id-admin-page-btn w3-aqua w3-small w3-padding-small w3-margin-L-16', 'admin page', 'admin_page_cb')
          
       ) +
 
-      w3_hr('cl-cpanel-hr') +
-      w3_div('',
-         w3_div('w3-text-aqua', '<b>Mouse wheel / trackpad setup</b>'),
-         w3_inline('w3-margin-T-8 w3-margin-R-8/',
-            w3_select('id-wheel-dev w3-text-red||title=""', '', 'device preset', 'owrx.wheel_dev', owrx.wheel_dev, owrx.wheel_dev_s, 'wheel_dev_cb'),
-            w3_select('id-wheel-dir w3-text-red w3-margin-L-8||title=""', '', 'direction', 'owrx.wheel_dir', owrx.wheel_dir, owrx.wheel_dir_s, 'wheel_dir_cb'),
-            w3_button('w3-green w3-small w3-padding-small w3-margin-R-4 w3-btn-right', 'help', 'wheel_help')
-         ),
-         w3_inline('w3-margin-T-8 w3-margin-B-8 w3-margin-R-8/w3-margin-between-8',
-            w3_input('//id-wheel-field id-wheel-poll w3-padding-tiny w3-white', 'Poll (msec)', 'wheel_poll', 0, 'wheel_param_cb|0'),
-            w3_input('//id-wheel-field id-wheel-fast w3-padding-tiny w3-white', 'Fast threshold', 'wheel_fast', 0, 'wheel_param_cb|1'),
-            w3_input('//id-wheel-field id-wheel-unlock w3-padding-tiny w3-white', 'Unlock (msec)', 'wheel_unlock', 0, 'wheel_param_cb|2')
-         )
+      (
+         !kiwi_isTouch()?
+            w3_hr('cl-cpanel-hr') +
+            w3_div('',
+               w3_div('w3-text-aqua', '<b>Mouse wheel / trackpad setup</b>'),
+               w3_inline('w3-margin-T-8 w3-margin-R-8/',
+                  w3_select('id-wheel-dev w3-text-red||title=""', '', 'device preset', 'owrx.wheel_dev', owrx.wheel_dev, owrx.wheel_dev_s, 'wheel_dev_cb'),
+                  w3_select('id-wheel-dir w3-text-red w3-margin-L-8||title=""', '', 'direction', 'owrx.wheel_dir', owrx.wheel_dir, owrx.wheel_dir_s, 'wheel_dir_cb'),
+                  w3_button('w3-green w3-small w3-padding-small w3-margin-R-4 w3-btn-right', 'help', 'wheel_help')
+               ),
+               w3_inline('w3-margin-T-8 w3-margin-B-8 w3-margin-R-8/w3-margin-between-8',
+                  w3_input('//id-wheel-field id-wheel-poll w3-padding-tiny w3-white', 'Poll (msec)', 'wheel_poll', 0, 'wheel_param_cb|0'),
+                  w3_input('//id-wheel-field id-wheel-fast w3-padding-tiny w3-white', 'Fast threshold', 'wheel_fast', 0, 'wheel_param_cb|1'),
+                  w3_input('//id-wheel-field id-wheel-unlock w3-padding-tiny w3-white', 'Unlock (msec)', 'wheel_unlock', 0, 'wheel_param_cb|2')
+               )
+            )
+         :
+            w3_div('w3-margin-B-8')
       );
 
 	w3_innerHTML('id-optbar-user', w3_div('w3-nowrap', s));
@@ -13732,6 +13969,134 @@ function button_9_10(set)
    freqset_select();
 }
 
+function control_ext_height(target_h)
+{
+   var h = Math.min(kiwi.IHEIGHT_MAX_EXT_CPANEL, target_h);
+   console.info({t:'control_ext_height', target_h:target_h, IHEIGHT_MAX_EXT_CPANEL:kiwi.IHEIGHT_MAX_EXT_CPANEL, h:h});
+   return h;
+}
+
+function control_resize(which, first)
+{
+   //var bbox = w3_boundingBox_children('id-control-main');
+   //var bbox_h = bbox.h;
+   //if (first) bbox_h += 17;   //jksx FIXME what's missing that this belongs to?
+   //if (first) kiwi_trace('control_resize');
+   
+   var el, h, ext = false;
+   if (kiwi_isMobile()) {
+      switch (which) {
+         case kiwi.SWIPE_EMPTY:
+            el = w3_el('id-control-snap-empty');
+            h = 32;
+            break;
+            
+         case kiwi.SWIPE_USER:
+            el = w3_el('id-control-snap-user');
+            h = (kiwi.cur_optbar == 'optbar-off')? kiwi.HEIGHT_OFF_CPANEL : kiwi.HEIGHT_MAIN_CPANEL;
+            break;
+            
+         case kiwi.SWIPE_EXT:
+            h = control_ext_height(extint.control_h);
+            console.info({t:'control_resize SWIPE_EXT', h:h, control_h:extint.control_h, max:kiwi.IHEIGHT_MAX_EXT_CPANEL});
+            w3_el('id-control-ext-overlay').style.height = px(h);
+            h += kiwi_scrollbar_height();
+            el = w3_el('id-control-snap-ext');
+            ext = true;
+            break;
+      }
+      if (el) el.style.height = px(h);
+   } else {
+      h = (kiwi.cur_optbar == 'optbar-off')? kiwi.HEIGHT_OFF_CPANEL : kiwi.HEIGHT_MAIN_CPANEL;
+   }
+
+   el = w3_el('id-control-snap');
+   h += kiwi.scroll_instant? 10:20;    // gives space underneath control panel
+   kiwi.control_h = h;
+   el.style.height = px(h);
+   //console.error({ t:'$control_resize', which:which, first:first, bbox_h:bbox_h, control_h:kiwi.control_h, h:h });
+   if (ext)
+      console.error({ t:'control_resize', e:ext_get_name(), first:first, extint_control_h:kiwi.control_h, n:'id-control-snap-ext', kiwi_control_h:h, n2:'id-control-snap'});
+
+   swipe_place_arrows();
+}
+
+// called indirectly by a w3_call()
+function control_panel_setup(el)
+{
+   //console.log({ t:'$control_panel_setup' });
+   //kiwi_trace('control_panel_setup');
+	divControl = el;
+	el.style.marginBottom = '0';
+	
+	// to make the positioning of the w3-scroll-mkr work
+	// the div needs to have the height of its enclosing div
+	var scroll_mkr = ' w3-hide w3-scroll-y w3-relative w3-scroll-mkr|height:'+ px(kiwi.OPTBAR_CONTENT_HEIGHT);
+
+   var el2 = w3_el('id-control-inner');
+   var wpx = '|width:'+ px(kiwi.IWIDTH_MAIN_CPANEL);
+   var epx = '; height:'+ px(kiwi.IHEIGHT_MAX_EXT_CPANEL);
+   var s;
+   if (kiwi_isPhone()) {
+      var tpx = '|width:'+ px(kiwi.TWIDTH_MAIN_CPANEL);
+      //console.error(wpx);
+      s =
+         w3_inline('id-control-snap w3-scroll-snap-container' +
+            '/0:id-control-snap-empty 1:id-control-snap-user 2:id-control-snap-ext scroll-snap-item w3-scroll-snap-item',
+            w3_div('id-control-empty'+ wpx),
+            w3_div('id-control-main'+ wpx),
+            w3_div('id-control-ext w3-scroll'+ wpx + epx) +    // w3-scroll for wide/tall ext control panels
+            w3_div('id-control-ext-overlay'+ tpx)
+         );
+      el2.style.right = px(Math.min(Math.floor((window.innerWidth - kiwi.TWIDTH_MAIN_CPANEL)/2), kiwi_scrollbar_width()));
+   } else {
+      s =
+         w3_inline('id-control-snap w3-scroll-snap-container-off' +
+            '/0:id-control-snap-user scroll-snap-item w3-scroll-snap-item-off',
+            w3_div('id-control-main'+ wpx)
+         );
+   }
+   w3_innerHTML(el2, s);
+   
+   var el3 = w3_el('id-control-main');
+   w3_add(el3, 'w3-no-copy-popup');    // so mobile popup won't appear when touching anywhere in the panel
+	el3.innerHTML =
+      w3_div('id-control-top',
+         w3_div('id-control-freq1'),
+         w3_div('id-control-freq2'),
+         w3_div('id-control-mode w3-margin-T-6'),
+         w3_div('id-control-zoom w3-margin-T-6'),
+         w3_div('id-optbar w3-margin-T-4')
+      ) +
+      
+      // 
+	   w3_div('id-optbar-content w3-margin-T-6 w3-scroll-y|height:'+ px(kiwi.OPTBAR_CONTENT_HEIGHT),
+	      w3_div('id-optbar-rf'+ scroll_mkr),
+	      w3_div('id-optbar-wf'+ scroll_mkr),
+	      w3_div('id-optbar-audio'+ scroll_mkr),
+	      w3_div('id-optbar-agc w3-hide'),
+	      w3_div('id-optbar-user w3-hide w3-scroll-x'),
+	      w3_div('id-optbar-stat w3-hide')
+	   ) +
+
+	   w3_div('id-control-smeter');
+
+	// make first line of controls full width less vis button
+	w3_el('id-control-freq1').style.width = px(el.activeWidth - /* inset padding */ 20 - visIcon - 6);
+	
+   w3_show_hide('id-mute-no', !kiwi.muted);
+   w3_show_hide('id-mute-yes', kiwi.muted);
+
+   swipe_setup();
+}
+
+
+////////////////////////////////
+// #panel setup
+////////////////////////////////
+
+var divControl;
+
 function pop_bottommost_panel(from)
 {
 	min_order=parseInt(from[0].getAttribute('data-panel-order'));
@@ -13767,7 +14132,6 @@ function place_panels()
 			c.idName = c.id.replace('id-', '');
 			c.style.width = newSize[0]+"px";
 			c.style.height = newSize[1]+"px";
-			c.style.margin = px(panel_margin);
 			c.uiWidth = parseInt(newSize[0]);
 			c.uiHeight = parseInt(newSize[1]);
 			c.defaultWidth = parseInt(newSize[0]);
@@ -13803,7 +14167,8 @@ function place_panels()
 		p.style.bottom = px(y);
 		p.style.visibility = "visible";
 		y += p.uiHeight+3*panel_margin;
-		w3_call('panel_setup_'+ p.idName, p);
+		w3_call(p.idName +'_panel_setup', p);
+	   //console.log(p);
 	}
 	
 	y=0;
@@ -13813,55 +14178,9 @@ function place_panels()
 		p.style.bottom = px(y);
 		p.style.visibility = "visible";
 		y += p.uiHeight+3*panel_margin;
-		w3_call('panel_setup_'+ p.idName, p);
+		w3_call(p.idName +'_panel_setup', p);
+	   //console.log(p);
 	}
-}
-
-
-////////////////////////////////
-// #panel setup
-////////////////////////////////
-
-var divControl;
-
-// called indirectly by a w3_call()
-function panel_setup_control(el)
-{
-	divControl = el;
-	el.style.marginBottom = '0';
-	
-	// to make the positioning of the w3-scroll-mkr work
-	// the div needs to have the height of its enclosing div
-	var scroll_mkr = ' w3-hide w3-scroll-y w3-relative w3-scroll-mkr|height:'+ px(kiwi.OPTBAR_CONTENT_HEIGHT);
-
-   var el2 = w3_el('id-control-inner');
-   w3_add(el2, 'w3-no-copy-popup');    // so popup won't appear when touching anywhere in the panel
-	el2.innerHTML =
-      w3_div('id-control-top',
-         w3_div('id-control-freq1'),
-         w3_div('id-control-freq2'),
-         w3_div('id-control-mode w3-margin-T-6'),
-         w3_div('id-control-zoom w3-margin-T-6'),
-         w3_div('id-optbar w3-margin-T-4')
-      ) +
-      
-      // 
-	   w3_div('id-optbar-content w3-margin-T-6 w3-scroll-y|height:'+ px(kiwi.OPTBAR_CONTENT_HEIGHT),
-	      w3_div('id-optbar-rf'+ scroll_mkr),
-	      w3_div('id-optbar-wf'+ scroll_mkr),
-	      w3_div('id-optbar-audio'+ scroll_mkr),
-	      w3_div('id-optbar-agc w3-hide'),
-	      w3_div('id-optbar-user w3-hide w3-scroll-x'),
-	      w3_div('id-optbar-stat w3-hide')
-	   ) +
-
-	   w3_div('id-control-smeter');
-
-	// make first line of controls full width less vis button
-	w3_el('id-control-freq1').style.width = px(el.activeWidth - visIcon - 6);
-	
-   w3_show_hide('id-mute-no', !kiwi.muted);
-   w3_show_hide('id-mute-yes', kiwi.muted);
 }
 
 function panel_set_vis_button(id)
@@ -13869,28 +14188,34 @@ function panel_set_vis_button(id)
 	var el = w3_el(id);
 	var vis = w3_el(id +'-vis');
 	var visOffset = el.activeWidth - visIcon;
-	//console.log('left='+ visOffset +' id='+ (id +'-vis') +' '+ el.activeWidth +' '+ visIcon +' '+ visBorder);
-	vis.style.left = px(visOffset + visBorder);
+	//console.log('left='+ visOffset +' id='+ (id +'-vis') +' '+ el.activeWidth +' '+ visIcon +' '+ visRBorder);
+	vis.style.left = px(visOffset + visRBorder);
 }
 
-function panel_set_width_height(id, width, height)
+function panel_set_width_height(id, width, height, inset)
 {
 	var panel = w3_el(id);
 
    //console.log('panel_set_width_height '+ id +' w='+ width +' '+ panel.defaultWidth +' h='+ height +' '+ panel.defaultHeight);
-	if (width == undefined)
-		width = panel.defaultWidth;
+	if (width == undefined) width = panel.defaultWidth;
 	panel.style.width = px(width);
 	panel.uiWidth = width;
+	
+	if (isNumber(inset)) {
+	   var el = w3_el(id +'-container');
+	   if (el) el.style.width = px(width + inset);
+	}
 
-	if (height == undefined)
-		height = panel.defaultHeight;
-	panel.style.height = px(height);
+	if (height == undefined) height = panel.defaultHeight;
+	panel.style.height = height? px(height) : 'auto';     // fit content
 	panel.uiHeight = height;
 
 	var border_pad = html_LR_border_pad(panel);
 	panel.activeWidth = panel.uiWidth - border_pad;
 	panel_set_vis_button(id);
+	
+	if (!isAdmin())
+      openwebrx_resize('panel_set_width_height');
 }
 
 ////////////////////////////////

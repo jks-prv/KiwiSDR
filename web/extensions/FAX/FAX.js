@@ -1,4 +1,4 @@
-// Copyright (c) 2017 John Seamons, ZL4VO/KF6VO
+// Copyright (c) 2017-2026 John Seamons, ZL4VO/KF6VO
 
 var fax = {
    ext_name: 'FAX',     // NB: must match fax.c:fax_ext.name
@@ -7,11 +7,15 @@ var fax = {
    url_params: null,
    
    // visible window (scroll-back buffer is larger)
-   w:          1024,
-   h:          2048,
+   dataH: 0,               // set in fax_controls_setup()
    dataH_desktop: 400,
    dataH_phone:  250,
-   dataT:      1024 + 15,  // scrollbar width
+   canvasH: 2048,
+   dataW: 1024,
+   dataT: 1024 + 15,       // incl scrollbar width
+   ctrlW: 550,
+   ctrlH: 210,
+   
    image_y:    0,
    
    freqs: null,
@@ -55,7 +59,7 @@ function fax_clear_display()
 {
    var ct = fax.data_canvas.ctx;
    ct.fillStyle = 'lightCyan';
-   ct.fillRect(0,0, fax.w,fax.h);
+   ct.fillRect(0,0, fax.dataW,fax.canvasH);
    fax.image_y = 0;
 }
 
@@ -79,7 +83,7 @@ function fax_recv(data)
       
       if (cmd == fax_cmd.DRAW) {
          var imd = canvas.imd;
-         for (i = 0; i < fax.w; i++) {
+         for (i = 0; i < fax.dataW; i++) {
             /*
             if (i == 0) {
                imd.data[i*4+0] = 255;
@@ -90,12 +94,12 @@ function fax_recv(data)
             
             /**/
             // for shift testing: yellow/blue stripe at center
-            if (i >= 500 && i < 510) {
+            if (dbgUs && i >= 500 && i < 510) {
                imd.data[i*4+0] = 255;
                imd.data[i*4+1] = 255;
                imd.data[i*4+2] = 0;
             } else
-            if (i >= 510 && i < 520) {
+            if (dbgUs && i >= 510 && i < 520) {
                imd.data[i*4+0] = 0;
                imd.data[i*4+1] = 0;
                imd.data[i*4+2] = 255;
@@ -103,7 +107,7 @@ function fax_recv(data)
             /**/
             
             /*
-            if (i == fax.w-1) {
+            if (i == fax.dataW-1) {
                imd.data[i*4+0] = 0;
                imd.data[i*4+1] = 255;
                imd.data[i*4+2] = 0;
@@ -131,11 +135,11 @@ function fax_recv(data)
             //console.log('Y='+ fax.image_y +' st='+ s_topT +'/'+ s_topB +' NO-TRACK');
          }
 
-         if (fax.image_y < fax.h) {
+         if (fax.image_y < fax.canvasH) {
             fax.image_y++;
          } else {
-            var w = fax.w;
-            ct.drawImage(canvas, 0,1,w,fax.h-1, 0,0,w,fax.h-1);   // scroll up
+            var w = fax.dataW;
+            ct.drawImage(canvas, 0,1,w,fax.canvasH-1, 0,0,w,fax.canvasH-1);   // scroll up
          }
          ct.putImageData(imd, 0, fax.image_y-1);
       }
@@ -193,7 +197,7 @@ function fax_recv(data)
 
 function fax_controls_setup()
 {
-   fax.debug= 0;
+   fax.debug = 0;
    fax.dataH = kiwi_isPhone()? fax.dataH_phone : fax.dataH_desktop;
 
    // URL params that need to be setup before controls instantiated
@@ -223,10 +227,10 @@ function fax_controls_setup()
    var data_html =
       time_display_html('fax') +
 
-      w3_div('id-fax-data|left:0; width:'+ px(fax.dataT) +'; height:'+ px(fax.dataH) +
-         '; background-color:black; position:relative; overflow-y:scroll; overflow-x:hidden',
-   		'<canvas id="id-fax-data-canvas" width='+ dq(fax.dataT)+' style="left:'+ px(0) +'; position:absolute;"></canvas>',
-   		'<canvas id="id-fax-copy-canvas" width='+ dq(fax.dataT)+' style="left:'+ px(0) +'; position:absolute;z-index:-1;"></canvas>'
+      w3_div(sprintf('id-fax-data w3-data-panel|left:0; width:%dpx; height:%dpx; '+
+         'background-color:black; overflow-y:scroll', fax.dataT, fax.dataH),
+   		sprintf('<canvas id="id-fax-data-canvas" width="%d" style="left:0; position:absolute;"></canvas>', fax.dataT),
+   		sprintf('<canvas id="id-fax-copy-canvas" width="%d" style="left:0; position:absolute; z-index:-1"></canvas>', fax.dataT)
       );
 
 	var controls_html =
@@ -283,24 +287,22 @@ function fax_controls_setup()
 	fax.copy_canvas = w3_el('id-fax-copy-canvas');
 	fax.data_canvas.ctx = fax.data_canvas.getContext("2d");
 	fax.copy_canvas.ctx = fax.copy_canvas.getContext("2d");
-	fax.data_canvas.imd = fax.data_canvas.ctx.createImageData(fax.w, 1);
+	fax.data_canvas.imd = fax.data_canvas.ctx.createImageData(fax.dataW, 1);
 	fax.data_canvas.addEventListener("mousedown", fax_mousedown, w3.BUBBLING);
 	if (kiwi_isTouch()) {
 		fax.data_canvas.addEventListener('touchstart', fax_touchstart, w3.BUBBLING);
 		fax.data_canvas.addEventListener('touchend', fax_touchend, w3.BUBBLING);
 	}
 
-   fax.data_canvas.height = fax.h.toString();
-   fax.copy_canvas.height = fax.h.toString();
-   ext_set_data_height(fax.dataH);
+   fax.data_canvas.height = fax.canvasH.toString();
+   fax.copy_canvas.height = fax.canvasH.toString();
    ext_set_data_width(fax.dataT);
+   ext_set_data_height(fax.dataH);
    w3_scrollTop('id-fax-data');
    fax_clear_display();
 	w3_attribute(fax.data_canvas, 'title', 'shift-click/touch to align horizontally');
    
-   // no dynamic resize used because id-fax-data uses left:0 and the canvas begins at the window left edge
-
-   ext_set_controls_width_height(550, 210);
+   ext_set_controls_width_height(fax.ctrlW, fax.ctrlH);
 	fax.saved_setup = ext_save_setup();
 	ext_set_mode('usb');
    
@@ -429,18 +431,6 @@ function FAX_environment_changed(changed)
 
    if (changed.resize) {
       ext_set_data_left('id-fax-data', fax.dataT);
-      /*
-      var el = w3_el('id-fax-data');
-      if (!el) return;
-      // NB: For large displays this causes the desired effect of data panel centering.
-      // The time display remains on the right side because left is applied to id-fax-data only.
-      var width = fax.dataT + kiwi.time_display_width;
-      ext_set_data_width(width);
-      var left = Math.max(0, (window.innerWidth - width) / 2);
-      console.log('FAX resize left='+ left);
-      el.style.left = px(left);
-      fax.startx = Math.round(left);
-      */
    }
 }
 
@@ -472,8 +462,8 @@ function fax_shift(evt, requireShiftKey)
 	var xy = w3_canvas_event_xy(evt, fax.data_canvas);
 	var offset = xy.x;
 	//if (!requireShiftKey) alert('off='+ offset +' dataT='+ fax.dataT);
-	if ((requireShiftKey && !evt.shiftKey) || offset < 0 || offset >= fax.w) return;
-	var norm = (offset / fax.w).toFixed(6);     // normalize
+	if ((requireShiftKey && !evt.shiftKey) || offset < 0 || offset >= fax.dataW) return;
+	var norm = (offset / fax.dataW).toFixed(6);     // normalize
 	console.log('FAX offset='+ offset +' shift='+ norm);
 
    // shift existing part of image
@@ -481,8 +471,8 @@ function fax_shift(evt, requireShiftKey)
    var copy_canvas = fax.copy_canvas;
    var dct = data_canvas.ctx;
    var cct = copy_canvas.ctx;
-   var w = fax.w;
-   var h = fax.h;
+   var w = fax.dataW;
+   var h = fax.canvasH;
    var w0 = offset;
    var w1 = w - w0;
    cct.drawImage(data_canvas, w0,0,w1,h, 0,0,w1,h);

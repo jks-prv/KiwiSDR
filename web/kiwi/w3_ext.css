@@ -1,4 +1,4 @@
-/* Copyright (c) 2016 John Seamons, ZL4VO/KF6VO */
+/* Copyright (c) 2016-2026 John Seamons, ZL4VO/KF6VO */
 
 /*****************************/
 /* KiwiSDR W3.CSS extensions */
@@ -230,13 +230,14 @@ input[type=range]::-moz-range-thumb {
     pointer-events: auto;
 }
 
-.cl-control-overlay
+.id-control-ext-overlay
 {
     position: absolute;
     width: 0;
     height: 0;
     top: 10px;
     left: 0;
+    z-index: -1;
 }
 
 .w3-icon-fixed
@@ -252,6 +253,15 @@ input[type=range]::-moz-range-thumb {
 	-webkit-user-select: none;      /* w3-no-copy-popup */
 	user-select: none;
     touch-action: manipulation;     /* w3-no-dbl-tap-zoom */
+}
+
+.w3-ext-blk
+{
+    border-radius: 2px;
+    margin: 0 2px;
+    padding: 0 2px;
+    background-color: grey;
+    color: white;
 }
 
 .w3-text-output
@@ -390,6 +400,12 @@ input[type=range]::-moz-range-thumb {
 .w3-panel-override-show
 {
 	display: block !important;
+}
+
+.w3-data-panel
+{
+    position: relative;
+    overflow-x: hidden;
 }
 
 
@@ -573,6 +589,11 @@ input[type=range]::-moz-range-thumb {
     margin-left: 10px
 }
 
+.w3-margin-L-12
+{
+    margin-left: 12px
+}
+
 /* alias for w3.css w3-margin-left (without the !important) */
 .w3-margin-L-16
 {
@@ -722,6 +743,11 @@ input[type=range]::-moz-range-thumb {
 .w3-margin-TRL-10
 {
     margin: 10px 10px 0 10px
+}
+
+.w3-margin-B-0
+{
+    margin-bottom: 0
 }
 
 .w3-margin-B-2
@@ -1301,6 +1327,11 @@ input[type=range]::-moz-range-thumb {
 	overflow: hidden;
 }
 
+.w3-no-scroll-x
+{
+	overflow-x: hidden;
+}
+
 .w3-scroll-x
 {
 	overflow-x: auto;
@@ -1605,6 +1636,15 @@ input[type=range]::-moz-range-thumb {
     font-size: 18px;
 }
 
+.w3-font-monospace {
+    font-family: monospace;
+    font-size: 100%;
+}
+
+.w3-font-full {
+    font-size: 100%;
+}
+
 .w3-font-10px {
     font-size: 10px;
 }
@@ -1682,6 +1722,21 @@ input[type=range]::-moz-range-thumb {
 }
 
 
+/* #alert */
+
+.w3-alert {
+    position: fixed;
+    transform: translateX(-50%) translateY(-50%);   /* translate[XY](-50%) so e.g. top:50% left:50% are referenced to div center */
+    background: #575757;
+    color: white;
+    padding: 12px;
+    border: 1px solid white;
+    border-radius: 15px;
+    z-index: 9999;
+    font-family: sans-serif;
+}
+
+
 /* #mobile */
 
 .w3-no-copy-popup {
@@ -1691,4 +1746,85 @@ input[type=range]::-moz-range-thumb {
 
 .w3-no-dbl-tap-zoom {
     touch-action: manipulation;
+}
+
+.w3-scroll-snap-container {
+    display: flex;
+    /* jksx smooth mode
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    overflow-x: scroll;
+    */
+    overflow-x: hidden;     /* instant mode */
+    overflow-y: hidden;
+    width: 100%;
+}
+
+.w3-scroll-snap-container-off {
+    display: flex;
+    width: 100%;
+}
+
+.w3-scroll-snap-item {
+    display: flex;
+    flex: 0 0 100%;
+    position: relative;
+    width: 100%;
+    /* jksx smooth mode
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    */
+    align-items: center;
+    height: auto;
+    justify-content: center;
+}
+
+.w3-scroll-snap-item-off {
+    display: flex;
+    flex: 0 0 100%;
+    position: relative;
+    width: 100%;
+    align-items: center;
+    height: auto;
+    justify-content: center;
+}
+
+.id-control-snap-empty {
+}
+
+.id-control-snap-user {
+    border-radius: 15px;
+    background: #575757;
+}
+
+.id-control-snap-ext {
+    border-radius: 15px;
+    background: #575757;
+}
+
+.id-control-arrows {
+    position: absolute;
+    width: 100px;
+    cursor: pointer;
+    z-index: 99999;
+}
+
+.swipe-button {
+    right: 100px;
+    border-radius: 50%;
+    border: 2px solid white;
+    /*background: rgba(255,255,255,0.5);*/
+    background: rgba(127,127,127,0.7);
+    transition: all 0.3s ease;
+    cursor: pointer;
+    z-index: 99999;
+}
+
+.swipe-button:hover {
+    box-shadow: none;
+}
+
+.swipe-arrow {
+    color: rgba(255,255,255,1);
 }

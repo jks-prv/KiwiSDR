@@ -3283,7 +3283,7 @@ function gps_html()
                '<b>Scale</b> ',
                w3_select('w3-margin-L-5 w3-text-red', '', '', '_gps.pos_scale', 10-1, '1:20', 'gps_pos_scale_cb')
             ),
-            w3_div('id-gps-iq-ch w3-center w3-hide w3-small',
+            w3_div('id-gps-iq-ch w3-center w3-margin-R-16 w3-hide w3-small',
                '<b>Chan</b> ',
                w3_select('w3-margin-L-5 w3-text-red', '', '', '_gps.iq_ch', 0, '1:12', 'gps_iq_ch_cb')
             )
@@ -3442,7 +3442,7 @@ function gps_focus2(id)
 	gps_graph_cb('adm.rssi_azel_iq', adm.rssi_azel_iq, true);
 
    /*
-	if (!adm.seen_gnss_jam_alert && !w3_alert_active()) {
+	if (!adm.seen_gnss_jam_alert) {
       w3_alert('admin_gps_alert', '',
          '<yel>NEW</yel> Please consider participating in the new GNSS Integrity Monitoring Project. ' +
          'Click the circular icon and link at upper left of this page for more information.<br><br>' +
@@ -5161,63 +5161,59 @@ function admin_navkey_cb(ev) {
 function admin_show_help()
 {
    var s =
-      w3_text('w3-medium w3-bold w3-text-aqua', 'Admin interface help') +
-      w3_div('w3-margin-T-8 w3-scroll-y|height:90%',
-         w3_div('w3-margin-R-8',
-            w3_inline('w3-padding-tiny',
-               'See the ' +
-               w3_link('w3-link-darker-color w3-bold', '//kiwisdr.com/info/#id-config', 'Kiwi documentation') +
-               ' for more information. <br> Use the escape key, or click <x1>X</x1> at upper right, to dismiss this panel.'
-            ),
-            
-            w3_inline('w3-padding-tiny w3-bold w3-text-aqua  w3-margin-T-8', 'URL parameters'),
-            w3_inline('w3-padding-tiny',
-               'The URL connecting to the admin page can specify which tab to initially select. ' +
-               'And if the <x1>Extensions</x1> tab is selected a second parameter can select the  ' +
-               'entry in the extensions list. The tab names can be abbreviated.' +
-               '<br>Example:<br>' +
-               w3_text('|color:orange', 'my_kiwi:8073/admin?users &nbsp; my_kiwi:8073/admin?ext,ft8')
-            ),
-            
-            w3_inline('w3-padding-tiny w3-bold w3-text-aqua  w3-margin-T-8', 'Navigation bar shortcuts'),
-            w3_inline('w3-padding-tiny',
-               'In addition to clicking on the navigation bar tabs you can also use keyboard shortcuts. ' +
-               'Type the beginning character of a tab name to switch to it, e.g. "d" for the <x1>DX</x1> tab. ' +
-               'If more than one tab is matched they will cycle left-to-right, ' +
-               'e.g. "s" selects between <x1>Status</x1> and <x1>Security</x1>. ' +
-               'Typing a capital letter cycles right-to-left. The left/right arrow keys also work. ' +
-               'On the <x1>Extensions</x1> tab the up/down arrow keys cycle the extension menu on the left side.'
-            ),
+      w3_div('w3-margin-R-8',
+         w3_inline('w3-padding-tiny',
+            'See the ' +
+            w3_link('w3-link-darker-color w3-bold', '//kiwisdr.com/info/#id-config', 'Kiwi documentation') +
+            ' for more information. <br> Use the escape key, or click <x1>X</x1> at upper right, to close this panel.'
+         ),
+         
+         w3_inline('w3-padding-tiny w3-bold w3-text-aqua  w3-margin-T-8', 'URL parameters'),
+         w3_inline('w3-padding-tiny',
+            'The URL connecting to the admin page can specify which tab to initially select. ' +
+            'And if the <x1>Extensions</x1> tab is selected a second parameter can select the  ' +
+            'entry in the extensions list. The tab names can be abbreviated.' +
+            '<br>Example:<br>' +
+            w3_text('|color:orange', 'my_kiwi:8073/admin?users &nbsp; my_kiwi:8073/admin?ext,ft8')
+         ),
+         
+         w3_inline('w3-padding-tiny w3-bold w3-text-aqua  w3-margin-T-8', 'Navigation bar shortcuts'),
+         w3_inline('w3-padding-tiny',
+            'In addition to clicking on the navigation bar tabs you can also use keyboard shortcuts. ' +
+            'Type the beginning character of a tab name to switch to it, e.g. "d" for the <x1>DX</x1> tab. ' +
+            'If more than one tab is matched they will cycle left-to-right, ' +
+            'e.g. "s" selects between <x1>Status</x1> and <x1>Security</x1>. ' +
+            'Typing a capital letter cycles right-to-left. The left/right arrow keys also work. ' +
+            'On the <x1>Extensions</x1> tab the up/down arrow keys cycle the extension menu on the left side.'
+         ),
 
-            w3_inline('w3-padding-tiny w3-bold w3-text-aqua  w3-margin-T-8', 'Find field'),
-            w3_inline('w3-padding-tiny',
-               'Begins searching at the current tab. Matches are highlighted in green. Case insensitive. ' +
-               'Return key alone jumps to next match. Shift-return to previous. Escape key stops search. ' +
-               'Wraps to the next tab when no further matches. Use "f" shortcut key to select. ' +
-               'Does not match on configuration parameter fields. ' +
-               'But will match on text output panels like the log and console tabs, blacklist, users list etc.'
-            ),
+         w3_inline('w3-padding-tiny w3-bold w3-text-aqua  w3-margin-T-8', 'Find field'),
+         w3_inline('w3-padding-tiny',
+            'Begins searching at the current tab. Matches are highlighted in green. Case insensitive. ' +
+            'Return key alone jumps to next match. Shift-return to previous. Escape key stops search. ' +
+            'Wraps to the next tab when no further matches. Use "f" shortcut key to select. ' +
+            'Does not match on configuration parameter fields. ' +
+            'But will match on text output panels like the log and console tabs, blacklist, users list etc.'
+         ),
 
-            w3_inline('w3-padding-tiny w3-bold w3-text-aqua w3-margin-T-8', 'Console tab'),               
-            w3_inline('w3-padding-tiny',
-               'Shortcut: Instead of clicking on the <x1>Connect</x1> button use the return key.' +
-               '<br><br>' +
-               'One quirk to the navigation shortcuts is the console tab.' +
-               'When the console is not connected the shortcuts work as expected. ' +
-               'But when connected the shortcut keys don\'t function. This is because the console ' +
-               'needs to intercept every key. Consider what happens when you run a screen-based text editor ' +
-               'like "nano". It makes use of essentially all keys, including control characters and arrow keys. ' +
-               'So if the console is open and you are on another tab and cycle into <x1>Console</x1> by using "c" ' +
-               'the cycling will "lock" as soon as the console tab is hit. Because the open console now captures ' +
-               'all the keystrokes. In this case simply use the mouse to move on to another tab.'
-            ),
-            
-            w3_inline('w3-padding-tiny w3-bold w3-text-aqua w3-margin-T-8', 'Other shortcuts'),               
-            w3_inline_percent('w3-padding-tiny', '@', 15, 'Same as "Log state" button on Log tab (debugging aid)')
-         )
+         w3_inline('w3-padding-tiny w3-bold w3-text-aqua w3-margin-T-8', 'Console tab'),               
+         w3_inline('w3-padding-tiny',
+            'Shortcut: Instead of clicking on the <x1>Connect</x1> button use the return key.' +
+            '<br><br>' +
+            'One quirk to the navigation shortcuts is the console tab.' +
+            'When the console is not connected the shortcuts work as expected. ' +
+            'But when connected the shortcut keys don\'t function. This is because the console ' +
+            'needs to intercept every key. Consider what happens when you run a screen-based text editor ' +
+            'like "nano". It makes use of essentially all keys, including control characters and arrow keys. ' +
+            'So if the console is open and you are on another tab and cycle into <x1>Console</x1> by using "c" ' +
+            'the cycling will "lock" as soon as the console tab is hit. Because the open console now captures ' +
+            'all the keystrokes. In this case simply use the mouse to move on to another tab.'
+         ),
+         
+         w3_inline('w3-padding-tiny w3-bold w3-text-aqua w3-margin-T-8', 'Other shortcuts'),               
+         w3_inline_percent('w3-padding-tiny', '@', 15, 'Same as "Log state" button on Log tab (debugging aid)')
       );
-   confirmation_show_content(s, 600, 625);
-   w3_el('id-confirmation-container').style.height = '100%';   // to get the w3-scroll-y above to work
+   confirmation_show_scrolling_content('Admin interface help', s, 600, 625);
 }
 
 function admin_close()
@@ -5325,7 +5321,7 @@ function admin_set_8ch_mode_cb()
 
 function admin_rx83_mode_alert()
 {
-   if (!adm.seen_rx83_mode_alert && !w3_alert_active()) {
+   if (!adm.seen_rx83_mode_alert) {
       w3_alert('admin_rx83_mode', 'w3-font-15px',
          '<yel>NEW: 8 CHANNEL MODE -- ALL WITH WATERFALL</yel><br><br>' +
          
@@ -5369,7 +5365,7 @@ function admin_rx83_mode_alert()
             //console.log('$admin_rx83_mode_close');
             ext_set_cfg_param('adm.seen_rx83_mode_alert', true, EXT_SAVE);
          },
-         {no_cancel:1}
+         {width:'650px'}
       );
    }
 }

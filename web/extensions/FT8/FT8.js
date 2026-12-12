@@ -1,8 +1,14 @@
-// Copyright (c) 2024 John Seamons, ZL4VO/KF6VO
+// Copyright (c) 2024-2026 John Seamons, ZL4VO/KF6VO
 
 var ft8 = {
    ext_name: 'FT8',     // NB: must match FT8.cpp:ft8_ext.name
    first_time: true,
+
+   dataH: 300,
+   dataW: 1024,
+   ctrlW: 275,
+   ctrlH: 175,
+
    focus_interval: null,
    
    callsign: '',
@@ -11,6 +17,7 @@ var ft8 = {
    PASSBAND_LO: 100,
    PASSBAND_HI: 3100,
 
+   freq_kHz: 0,
    mode: 0,
    FT8: 0,
    FT4: 1,
@@ -186,8 +193,8 @@ function ft8_controls_setup()
    var data_html =
       time_display_html('ft8') +
       
-      w3_div('id-ft8-data|left:150px; width:1044px; height:300px; overflow:hidden; position:relative; background-color:mediumBlue;',
-			w3_div('id-ft8-console-msg w3-text-output w3-scroll-down w3-small w3-text-black|width:1024px; height:300px; position:absolute; overflow-x:hidden;',
+      w3_div(sprintf('id-ft8-data w3-data-panel|width:%dpx; height:%dpx; background-color:black;', ft8.dataW, ft8.dataH),
+			w3_div(sprintf('id-ft8-console-msg w3-text-output w3-scroll-down w3-small w3-text-black|width:%dpx; position:relative; overflow-x:hidden;', ft8.dataW),
 			   w3_code('id-ft8-console-msgs w3-text-output-striped/')
 			)
       );
@@ -265,8 +272,9 @@ function ft8_controls_setup()
 	ext_panel_show(controls_html, data_html);
 	time_display_setup('ft8');
 
-   ext_set_data_height(300);
-	ext_set_controls_width_height(275, 175);
+   ext_set_data_height(ft8.dataH);
+   ext_set_data_width(ft8.dataW);
+	ext_set_controls_width_height(ft8.ctrlW, ft8.ctrlH);
    ft8_clear_button_cb();
 
 	if (ext_nom_sample_rate() != 12000) {
@@ -330,14 +338,35 @@ function FT8_blur()
    kiwi_clearInterval(ft8.focus_interval);
 }
 
+function FT8_environment_changed(changed)
+{
+   //console.log(changed);
+   if (!changed.passband_screen_location) return;
+
+   // reset frequency menu when frequency etc. is changed by some other means (direct entry, WF click, etc.)
+   // but not for changed.zoom, changed.resize etc.
+   if (changed.freq || changed.mode) {
+      var dsp_freq = ext_get_freq()/1e3;
+      var mode = ext_get_mode();
+      //console.log('FT8 ENV ft8.freq_kHz='+ ft8.freq_kHz +' dsp_freq='+ dsp_freq +' mode='+ mode);
+      if (ft8.freq_kHz != dsp_freq || mode != 'usb') {
+         w3_select_value('id-ft8-freq', -1);
+      }
+   }
+
+   if (changed.resize) {
+      ext_set_data_left('id-ft8-data', ft8.dataW);
+   }
+}
+
 function ft8_freq_cb(path, idx, first)
 {
 	if (first) return;
    idx = +idx;
 	var menu_item = w3_select_get_value('id-ft8-freq', idx);
-	var freq = +(menu_item.option);
+	ft8.freq_kHz = +(menu_item.option);
 	var r = ext_get_freq_range();
-	var fo_kHz = freq - r.offset_kHz;
+	var fo_kHz = ft8.freq_kHz - r.offset_kHz;
    ext_tune(fo_kHz, 'usb', ext_zoom.ABS, ft8.auto_zoom? 11 : ext_get_zoom());
    var mode = menu_item.last_disabled;
    w3_select_value(path, idx);   // for benefit of direct callers

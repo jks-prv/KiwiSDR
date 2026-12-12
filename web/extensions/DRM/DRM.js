@@ -1,4 +1,4 @@
-// Copyright (c) 2019-2020 John Seamons, ZL4VO/KF6VO
+// Copyright (c) 2019-2026 John Seamons, ZL4VO/KF6VO
 
 var drm = {
    ext_name: 'DRM',     // NB: must match DRM.cpp:DRM_ext.name
@@ -27,12 +27,12 @@ var drm = {
    csvc: 1,       // NB: 1-based
    
    // ui
-   controls: { w:375, h:150, scroll:90 },
+   controls: { w:350, h:150, scroll:90 },
    w_multi_nom: 675,
    w_multi_min: 400,
    dataH:      300,
-   dataW:      1024,
-   dataT:      1024 + 16 + 250,     // including spacer + options
+   dataW:      508 + 675,
+   dataT:      508 + 675 + 16 + 200,    // including spacer + options
 
    status_tc: [ 'black', 'black', 'white', 'white', 'white' ],
    status_bc: [ 'lime', 'yellow', 'red', 'red', 'grey' ],
@@ -1210,7 +1210,7 @@ function drm_desktop_controls_setup(w_multi)
    var s;
    var controls_inner, data_html = null;
    var h = drm.dataH;
-   var w_lhs = 25;
+   var w_lhs = 8;
    var w_msg = 500;
    var w_msg2 = 450;
    var pad = 10;
@@ -1267,6 +1267,7 @@ function drm_desktop_controls_setup(w_multi)
 
       drm.w_sched = w_multi;
       var twidth = w_lhs + w_msg + w_multi;
+      console.info({twidth:twidth});
       var m_ss = 10;
       var w_ss = w_multi - m_ss - kiwi_scrollbar_width();
       var h_ss = drm.dataH - m_ss - kiwi_scrollbar_width();
@@ -1274,8 +1275,8 @@ function drm_desktop_controls_setup(w_multi)
       data_html =
          time_display_html('drm') +
          
-         w3_div(sprintf('id-drm-panel-0-info w3-relative w3-no-scroll|width:%dpx; height:%dpx; background-color:black;', twidth, h),
-            w3_div(sprintf('id-drm-console-msg w3-margin-T-2 w3-small w3-text-white w3-absolute|left:%dpx; width:%dpx; height:%dpx; overflow-x:hidden;',
+         w3_div(sprintf('id-drm-panel-0-info w3-data-panel w3-no-scroll|width:%dpx; height:%dpx; background-color:black;', twidth, h),
+            w3_div(sprintf('id-drm-console-msg w3-margin-L-%d w3-margin-T-2 w3-small w3-text-white w3-absolute|width:%dpx; height:%dpx; overflow-x:hidden',
                w_lhs, w_msg, h),
                w3_div('id-drm-status', sblk('IO') + sblk('Time') + sblk('Frame') + sblk('FAC') + sblk('SDC') + sblk('MSC')),
                w3_inline('w3-halign-space-between|width:250px/',
@@ -1399,7 +1400,7 @@ function drm_desktop_controls_setup(w_multi)
             w3_inline('w3-margin-T-8/w3-margin-between-16',
                //w3_select('w3-text-red', '', 'database', 'drm.database', drm.database, drm.database_s, 'drm_database_cb'),
                w3_button('id-drm-stop-button w3-padding-smaller w3-pink', 'Stop', 'drm_stop_start_cb'),
-               w3_button('id-drm-btn-monitor w3-padding-smaller w3-pink', 'Monitor IQ', 'drm_monitor_IQ_cb'),
+               w3_button('id-drm-btn-monitor w3-padding-smaller w3-pink', 'Monitor', 'drm_monitor_IQ_cb'),
                //w3_button('w3-padding-smaller w3-css-yellow', 'Reset', 'drm_reset_cb'),
                w3_button('id-drm-test1 w3-padding-smaller w3-aqua', 'Test 1', 'drm_test_cb', 1),
                w3_button('id-drm-test2 w3-padding-smaller w3-aqua', 'Test 2', 'drm_test_cb', 2),
@@ -1422,6 +1423,7 @@ function drm_desktop_controls_setup(w_multi)
 
    drm_panel_show(controls_inner, data_html);
 	ext_set_data_height(h);
+   ext_set_data_width(drm.dataT, {timeW:0});
    
 	if (drm.locked == 0) return;
 
@@ -1516,7 +1518,12 @@ function drm_controls_setup()
 	var m = ext_mobile_info();
    var w_multi = drm.w_multi_nom - (Math.max(0, 1440 - m.width));
    drm.narrow_listing = (w_multi < drm.w_multi_nom) || (drm.mobile == 2);
-   //console.log('$ whg='+ m.width +','+ m.height +','+ w_multi);
+   console.log('$ whg='+ m.width +','+ m.height +','+ w_multi);
+   
+   if (1||kiwi_isPhone()) {   //jksx
+   w_multi = 675;
+   drm.narrow_listing = false;
+   }
 	
 	//alert('mw='+ m.width +' w_multi='+ w_multi);
 	if (drm.mobile || w_multi <= drm.w_multi_min) {
@@ -1846,6 +1853,10 @@ function DRM_environment_changed(changed)
    if (drm.freq != dsp_freq || mode != 'drm') {
       drm_station('');
    }
+
+   if (changed.resize) {
+      ext_set_data_left('id-drm-panel-0-info', drm.dataT, {timeW:0});
+   }
 }
 
 function DRM_blur()
@@ -1915,7 +1926,7 @@ function DRM_help(show)
          'License: GNU General Public License version 2.0 (GPLv2) <br>' +
          '<hr>';
 
-      confirmation_show_scrolling_content('Digital Radio Mondiale (DRM30) decoder help', s, 610, 350);
+      confirmation_show_scrolling_content('Digital Radio Mondiale (DRM30)<br>decoder help', s, 610, 350);
    } else {
       if (drm.mobile) {
          return 'off';

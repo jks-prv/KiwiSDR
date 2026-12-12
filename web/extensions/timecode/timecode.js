@@ -23,10 +23,14 @@ var tc = {
    first_time: true,
    update: false,
    
-   dw: 800,
-   sh: 200,
-   th: 20,
-   oh: 150,
+   dataW: 800,
+   scopeH: 200,
+   statusH: 20,
+   outputH: 150,
+   dataTH: 0,        // calc in tc_controls_setup()
+   ctrlW: 300,
+   ctrlH: 145,
+   
    start_point: 0,
    ref: 0,
    col: 0,
@@ -178,8 +182,8 @@ function tc_info(s)
 
 function tc_stat(color, s)
 {
-   w3_color('id-tc-status', color);
-	w3_innerHTML('id-tc-status', s);
+   w3_color('id-tc-status1', color);
+	w3_innerHTML('id-tc-status1', s);
 }
 
 function tc_stat2(color, s)
@@ -530,18 +534,18 @@ function timecode_process_params(p) {
 
 function tc_controls_setup()
 {
-   tc.dh = tc.sh - (kiwi_isMobile()? 50:0) + tc.th + tc.oh;
+   tc.dataTH = tc.scopeH + tc.statusH + tc.outputH;
    var data_html =
       time_display_html('tc') +
 
-		w3_div(sprintf('id-tc-data|width:%dpx; height:%dpx; background-color:black; position:relative;', tc.dw, tc.dh),
-			sprintf('<canvas id="id-tc-scope" width="%d" height="%d" style="position:absolute"></canvas>', tc.dw, tc.sh),
-			w3_inline(sprintf('w3-absolute w3-width-full w3-font-13px w3-black|height:20.45px; top:%dpx/', tc.sh),
-				w3_div('id-tc-status w3-margin-L-8'),
+		w3_div(sprintf('id-tc-data|width:%dpx; height:%dpx; background-color:black; position:relative;', tc.dataW, tc.dataTH),
+			sprintf('<canvas id="id-tc-scope" width="%d" height="%d" style="position:absolute"></canvas>', tc.dataW, tc.scopeH),
+			w3_inline(sprintf('id-tc-status w3-absolute w3-width-full w3-font-13px w3-black|height:20.45px; top:%dpx/', tc.scopeH),
+				w3_div('id-tc-status1 w3-margin-L-8'),
 				w3_div('id-tc-status2 w3-margin-L-16')
 			),
-         w3_div(sprintf('id-tc-scroll w3-scroll w3-relative w3-font-11px w3-padding-LR-8 w3-575757-white|height:%dpx; top:%dpx', tc.oh, tc.sh + tc.th),
-            '<pre id="id-tc-dbug"></pre>'
+         w3_div(sprintf('id-tc-scroll w3-scroll-y w3-relative w3-font-11px w3-padding-LR-8 w3-575757-white|height:%dpx; top:%dpx', tc.outputH, tc.scopeH + tc.statusH),
+               '<pre id="id-tc-dbug"></pre>'
          )
 		);
 	
@@ -580,10 +584,16 @@ function tc_controls_setup()
 	if (ext_nom_sample_rate() != 12000)
 	   w3_disable('id-tc-test');
 	
-	ext_set_controls_width_height(300, 145);
-	ext_set_data_height(tc.dh);
-	ext_set_data_width(tc.dw);
+	ext_set_controls_width_height(tc.ctrlW, tc.ctrlH);
+	ext_set_data_height(tc.dataTH);
+	ext_set_data_width(tc.dataW);
 	timecode_process_params(ext_param());
+	
+	if (dbgUs && !kiwi_isMobile()) {
+	   for (var i=0; i < 256; i++) {
+	      tc_dmsg('test '+ i +'<br>');
+	   }
+	}
 }
 
 function timecode_environment_changed(changed)
@@ -596,7 +606,7 @@ function timecode_environment_changed(changed)
    }
    
    if (changed.resize) {
-      ext_set_data_left('id-tc-data', tc.dw);
+      ext_set_data_left('id-tc-data', tc.dataW);
    }
 }
 
@@ -637,7 +647,7 @@ function tc_signal_menu_cb(path, val, first)
 	ext_send('SET pll_mode=1 arg='+ (phase_mode? 2:1));   // PLL on, mode: carrier=1, BPSK=2
 	var el = w3_el('id-tc-scope');
 	opt = {
-	      width: tc.dw,
+	      width: tc.dataW,
          sec_per_sweep: 10,
          srate: tc.srate,
          single_shot: 0,

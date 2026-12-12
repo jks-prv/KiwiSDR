@@ -1,6 +1,15 @@
 /* Copyright (c) 2016-2026 John Seamons, ZL4VO/KF6VO */
 
-.id-gps-map {
+.cl-no-overscroll
+{
+	/* prevent iphone <body> scrolling animation, tested iPhone X, 13P */
+	overscroll-behavior: none;
+	overscroll-behavior-x: none;
+	overscroll-behavior-y: none;
+}
+
+.id-gps-map
+{
     border: 1px solid #ffffff;
     box-sizing: border-box;
 }
@@ -532,7 +541,13 @@ input.kiwi-pw
 }
 
 
-/* leaflet marker pin */
+/* leaflet */
+
+.leaflet-control-zoom-nom
+{
+    font-size: 2em;
+}
+
 .cl-leaflet-marker
 {
     /* small icons since satellite map resolution is currently limited */

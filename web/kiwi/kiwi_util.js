@@ -10,6 +10,8 @@ function isNull(v) { return (v === null); }
 function isNumber(v) { return (typeof(v) === 'number' && !isNaN(v)); }
 function isNumberElse(v,e) { return (isNumber(v)? v:e); }
 function isBoolean(v) { return (typeof(v) === 'boolean'); }
+function isNumOrBool(v) { return (isNumber(v) || isBoolean(v)); }
+function isNumOrBoolElse(v,e) { return (isNumOrBool(v)? v:e); }
 function isString(v) { return (typeof(v) === 'string'); }
 function isNonEmptyString(v) { return (isString(v) && v !== ''); }
 function isEmptyString(v) { return (!isString(v) || v == ''); }         // NB: !isString() ||
@@ -140,9 +142,11 @@ document.onreadystatechange = function() {
             kiwi_touch = false;
          }
       }
-      //alert('kiwi_touch='+ kiwi_touch);
+      
+      //if (!website) alert('kiwi_touch='+ kiwi_touch);
 		
 		if (!website) console.log(
+		//if (!website) alert(
 		   'MacOS='+ kiwi_MacOS +
 		   ' Linux='+ kiwi_linux +
 		   ' Windows='+ kiwi_Windows +
@@ -159,7 +163,23 @@ document.onreadystatechange = function() {
 		   kiwi_safari = null;
 		}
 
-		if (!website) console.log('Safari='+ kiwi_isSafari() + ' Firefox='+ kiwi_isFirefox() + ' Chrome='+ kiwi_isChrome() + ' Opera='+ kiwi_isOpera());
+		if (!website) console.log(
+		//if (!website) alert(
+		   'Safari='+ kiwi_isSafari() +
+		   ' Firefox='+ kiwi_isFirefox() +
+		   ' Chrome='+ kiwi_isChrome() +
+		   ' Opera='+ kiwi_isOpera());
+		
+		/*
+		if (!website) console.log({
+		//if (!website) alert(JSON.stringify({
+         innerWidth: window.innerWidth,
+         clientWidth: document.documentElement.clientWidth,
+         visualWidth: window.visualViewport?.width,
+         dpr: devicePixelRatio,
+         ua: navigator.userAgent.slice(0, 80)
+      }));
+      */
 
       // packages to load early on
       kiwi.noLocalStorage = (isUndefined(localStorage) || localStorage == null)? true:false;
@@ -211,6 +231,8 @@ function kiwi_isSmartTV() { return kiwi_smartTV; }
 function kiwi_isTouch() { return kiwi_touch; }
 
 function kiwi_isMobile() { return (kiwi.force_mobile || kiwi_isTouch() || kiwi_is_iOS() || kiwi_isAndroid() || (kiwi_isSmartTV() == 'Samsung') || kiwi_util.mobile_laptop_test); }
+function kiwi_isPhone() { return (kiwi.force_mobile || kiwi_isTouch() || kiwi_is_iOS() || kiwi_isAndroid() || (kiwi_isSmartTV() == 'Samsung') || kiwi_util.mobile_laptop_test); }
+function kiwi_forceMobile() { return kiwi.force_mobile; }
 
 // returns the version number or NaN (later of which will evaluate false in numeric comparisons)
 function kiwi_isSafari() { return (kiwi_safari? kiwi_safari[1] : NaN); }
@@ -348,6 +370,10 @@ function TF(cond)
 function plural(num, word)
 {
    if (num == 1) return word; else return word +'s';
+}
+
+function capitalize(s) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 function arrayBufferToString(buf) {
@@ -1700,6 +1726,12 @@ function kiwi_remove_protocol(url)
    return url.replace(/^http:\/\//, '').replace(/^https:\/\//, '');
 }
 
+function kiwi_remove_protocol_port(url)
+{
+   url = kiwi_remove_protocol(url).split(':');
+   return url[0];
+}
+
 function kiwi_clean_url(url)
 {
    url = kiwi_remove_protocol(url).split(':');
@@ -2449,7 +2481,9 @@ function kiwi_ajax_prim(method, data, url, callback, cb_param, timeout, progress
          }
    
 		   dbug('AJAX ORSC CALLBACK recovered id='+ id +' callback='+ typeof(callback));
-         w3_call(callback, obj, cb_param);
+		   
+		   // pass the response URL which has the result of any re-directions
+         w3_call(callback, obj, cb_param, ajax.responseURL);
       } else {
 		   dbug('AJAX ORSC TIMED_OUT recovered id='+ id);
       }
@@ -2487,6 +2521,13 @@ function kiwi_remove_cjson_comments(s)
 function kiwi_scrollbar_width()
 {
 	//if (kiwi_isMacOS()) return 10;		// MacOS/iOS browser scrollbars are all narrower
+	if (kiwi_isFirefox()) return 12;
+	if (kiwi_is_iOS()) return 10;		// iOS browser scrollbars are narrower
+	return 15;
+}
+
+function kiwi_scrollbar_height()
+{
 	if (kiwi_is_iOS()) return 10;		// iOS browser scrollbars are narrower
 	return 15;
 }
@@ -2680,6 +2721,8 @@ function msg_send(s)
    return -1;
 }
 
+// NB: ws:// won't handle http 307 redirections correctly.
+// So e.g. a proxy url must take that into account (i.e. specify proxy2 instead of proxy).
 function open_websocket(stream, open_cb, open_cb_param, msg_cb, recv_cb, error_cb, close_cb, opt)
 {
 	if (!("WebSocket" in window) || !("CLOSING" in WebSocket)) {
@@ -2691,11 +2734,6 @@ function open_websocket(stream, open_cb, open_cb_param, msg_cb, recv_cb, error_c
 	// replace http:// with ws:// on the URL that includes the port number
 	var opt_url = w3_opt(opt, 'url');
 	var ws_url = isNonEmptyString(opt_url)? opt_url : kiwi_url_origin().split("://")[1];
-	
-   // CAUTION: follow matching change in services.cpp::proxy_frpc_setup()
-	if (w3_opt(opt, 'proxy2') && ws_url.match(/21\d\d\d.proxy.kiwisdr.com/)) {
-	   ws_url = ws_url.replace(/proxy/, 'proxy2');
-	}
 	
 	// evaluate ws protocol
 	var ws_protocol = 'ws://';
@@ -2767,6 +2805,8 @@ function open_websocket(stream, open_cb, open_cb_param, msg_cb, recv_cb, error_c
 	ws.binaryType = "arraybuffer";
 
 	ws.onerror = function(evt) {
+		//console.log('WS-ERROR: '+ ws.stream);
+		//console.log(evt);
 		if (ws.error_cb) {
 	      try {
 			   ws.error_cb(evt, ws);

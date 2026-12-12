@@ -1,4 +1,4 @@
-// Copyright (c) 2021-2023 John Seamons, ZL4VO/KF6VO
+// Copyright (c) 2021-2026 John Seamons, ZL4VO/KF6VO
 
 var prefs = {
    ext_name: 'prefs',    // NB: must match prefs.cpp:prefs_ext.name
@@ -248,14 +248,8 @@ function prefs_help(show)
 {
    if (show) {
       var s = 
-         w3_text('w3-medium w3-bold w3-text-aqua', 'User preferences help') +
-         w3_div('w3-margin-T-8 w3-scroll-y|height:90%',
-            w3_div('w3-margin-R-8',
-               '...'
-            )
-         );
-      confirmation_show_content(s, 610, 350);
-      w3_el('id-confirmation-container').style.height = '100%';   // to get the w3-scroll-y above to work
+         'To be supplied...';
+      confirmation_show_scrolling_content('User preferences help', s, 600, 100);
    }
    return true;
 }

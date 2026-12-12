@@ -212,7 +212,8 @@ var w3 = {
 
 var w3int = {
    btn_grp_uniq: 0,
-   alert: {},
+   alert: [],
+   alert_once: new Set(),
    alert_seq: 0,
    
    menu_cur_id: null,
@@ -667,7 +668,7 @@ function w3_copy_to_clipboard_el(id, func) {
    
    w3_copy_to_clipboard(s);
    //w3_select_all_visual(el);
-   w3_alert('w3_copy_to_clipboard_alert', '', 'copied to clipboard', null, {width:'180px', fadeout:1000});
+   w3_alert('w3_copy_to_clipboard_alert', '', 'copied to clipboard', null, {fadeout:1000});
 }
 
 function w3_copy_to_clipboard_deep_el(id, func) {
@@ -684,7 +685,7 @@ function w3_copy_to_clipboard_deep_el(id, func) {
    
    w3_copy_to_clipboard(s);
    //w3_select_all_visual(el);
-   w3_alert('w3_copy_to_clipboard_deep_alert', '', 'copied to clipboard', null, {width:'180px', fadeout:1000});
+   w3_alert('w3_copy_to_clipboard_deep_alert', '', 'copied to clipboard', null, {fadeout:1000});
 }
 
 function w3_copy_to_clipboard(s)
@@ -3263,12 +3264,16 @@ function w3_input(psa, label, path, val, cb, placeholder)
 	var id = w3_add_id(path);
 	cb = cb || '';
 	var phold = placeholder? ('placeholder="'+ placeholder +'"') : '';
+	
 	var custom = psa.includes('w3-custom-events');
-	var onchange = ' onchange="w3int_input_change(event, '+ sq(path) +', '+ sq(cb) +', '+ sq('ev') +')"';
-	var oninput = psa.includes('w3-input-evt')? (' oninput="w3int_input_change(event, '+ sq(path) +', '+ sq(cb) +', '+ sq('in') +')"') : '';
-	var onkeydown = ' onkeydown="w3int_input_keydown(event, '+ sq(path) +', '+ sq(cb) +')"';
-	var onkeyup = ' onkeyup="w3int_input_keyup(event, '+ sq(path) +', '+ sq(cb) +')"';
-	var events = (path && !custom)? (onchange + oninput + onkeydown + onkeyup) : '';
+   var ev_cb = function(evn, evr, cbp) { return sprintf(' %s="%s(event, %s, %s, %s)"', evn, evr, sq(path), sq(cb), sq(cbp)); };
+   var onchange = ev_cb('onchange', 'w3int_input_change', 'ev');
+   var oninput = psa.includes('w3-input-evt')? ev_cb('oninput', 'w3int_input_change', 'in') : '';
+   var onkeydown = ev_cb('onkeydown', 'w3int_input_keydown', '');
+   var onkeyup = ev_cb('onkeyup', 'w3int_input_keyup', '');
+   var ontouch = psa.includes('w3-input-touch')? ev_cb('onclick', 'w3int_input_change', 'click') : '';
+	var events = (path && !custom)? (onchange + oninput + onkeydown + onkeyup + ontouch) : '';
+	
 	//var auto = psa.includes('w3-no-auto-anything')? ' autocomplete="off" autocorrect="off" autocapitalize="off"' : '';
 	var auto = ' autocomplete="off" autocorrect="off" autocapitalize="off"';
 	val = ' value='+ dq(w3_esc_dq(val) || '');
@@ -3295,8 +3300,9 @@ function w3_input(psa, label, path, val, cb, placeholder)
    var psa_outer = w3_psa(psa3.left, inline? 'w3-inline-flex':'');
    var psa_label = w3_psa_mix(psa3.middle, (label != '' && bold)? 'w3-bold':'');
    var style = psa.includes('w3-no-styling')? '' : 'w3-input w3-border w3-hover-shadow';
+   var iOS = kiwi_is_iOS()? ' w3-font-16px' : '';     // prevent iOS auto zoom on field entry
 	var type = psa3.right.includes('type=')? '' : 'type="text"';
-	var psa_inner = w3_psa(psa3.right, w3_sb(id, style, label_spacing), '', w3_sb(type, phold));
+	var psa_inner = w3_psa(psa3.right, w3_sb(id, style, iOS, label_spacing), '', w3_sb(type, phold));
 	if (dump) console.log('O:['+ psa_outer +'] L:['+ psa_label +'] I:['+ psa_inner +']');
 	
    // NB: include id in an id= for benefit of keyboard shortcut field detection
@@ -3403,7 +3409,8 @@ function w3_textarea(psa, label, path, val, rows, cols, cb)
 	var bold = !psa.includes('w3-label-not-bold');
    var psa3 = w3_psa3(psa);
    var psa_label = w3_psa_mix(psa3.middle, (label != '' && bold)? 'w3-bold':'');
-	var psa_inner = w3_psa(psa3.right, 'w3-input w3-border w3-hover-shadow '+ id + spacing, '', 'rows='+ dq(rows) +' cols='+ dq(cols));
+   var iOS = kiwi_is_iOS()? ' w3-font-16px' : '';     // prevent iOS auto zoom on field entry
+	var psa_inner = w3_psa(psa3.right, 'w3-input w3-border w3-hover-shadow '+ id + spacing + iOS, '', 'rows='+ dq(rows) +' cols='+ dq(cols));
 	val = val || '';
 
 	var s =
@@ -3442,20 +3449,36 @@ function w3_textarea_get_param(psa, label, path, rows, cols, cb, init_val)
 ////////////////////////////////
 
 function w3_alert(id, psa, msg, close, opts) {
+
+   // display alert only after play/callsign button dialog complete
+   w3_do_when_cond(
+      function() { return (isAdmin() || kiwi.play_button_active != true); },
+      function() {
+         w3_alert_int(id, psa, msg, close, opts);
+      }
+   );
+}
+
+function w3_alert_once(id, psa, msg, close, opts) {
+   var stack = kiwi_caller();
+   var caller = stack.callerFunction +':'+ stack.line;
+   //console.log(caller);
+   if (!w3int.alert_once.has(caller)) {
+      w3int.alert_once.add(caller);
+      w3_alert(id, psa, msg, close, opts);
+   }
+}
+
+function w3_alert_int(id, psa, msg, close, opts) {
    path = 'id-alert-'+ id +'-'+ w3int.alert_seq++;
    opts = opts || {};
-   if (!opts.no_cancel) w3_alert_cancel();
-   var width = opts.width || '650px';
-   var top = opts.top || '50%';
+   if (opts.cancel_all) w3_alert_cancel_all();
+   var width = opts.width || 'max-content';
+   var top = opts.top || '55%';     // below possible simultaneous one-line confirmation_show_content() msg
    var left = opts.left || '50%';
-   // translate[XY](-50%) so e.g. top:50% left:50% are referenced to div center
-   var css = sprintf(
-      'position: fixed; top: %s; left: %s; transform: translateX(-50%%) translateY(-50%%); width: %s; ' +
-      'background: #444; color: white; padding: 15px 25px; border-radius: 8px; ' +
-      'box-shadow: 0 4px 12px rgba(0,0,0,0.3); z-index: 9999; font-family: sans-serif;',
-      top, left, width);
+   var css = sprintf('top: %s; left: %s; width: %s', top, left, width);
    var psa3 = w3_psa3(psa);
-   var psa_outer = w3_psa(psa3.middle, path, css);
+   var psa_outer = w3_psa('w3-alert '+ psa3.middle, path, css);
    var psa_inner = w3_psa(psa3.right);
    //console.info(psa_outer);
    //console.info(psa_inner);
@@ -3464,38 +3487,67 @@ function w3_alert(id, psa, msg, close, opts) {
          w3_text('w3-wrap '+ psa_inner, msg),
          opts.fadeout? '' : w3_button('w3-margin-T-16 w3-green', 'Close', 'w3int_alert_ok', path)
       );
-   var alert = w3_create_appendElement('id-kiwi-body', 'div', html, path);
-   w3int.alert = { path:path, active:true, close:close };
-   if (opts.fadeout) {
-      setTimeout(function() { w3_alert_close(); }, opts.fadeout);
+   
+   var queued = true;
+   if (!w3_alert_active()) {
+      queued = false;
+      w3_create_appendElement('id-kiwi-body', 'div', html, path);
+      if (opts.fadeout) {
+         setTimeout(function() { w3_alert_close(); }, opts.fadeout);
+      }
    }
+   
+   w3int.alert.push({ path:path, close:close, html:html, opts:opts });
+   //console.log({t:'w3_alert PUSH', id:id, queued:queued, fadeout:opts.fadeout, msg:msg});
+   //console.log(w3int.alert);
 }
 
 function w3int_alert_ok(path, cb_param) {
-   //console.log('w3int_alert_ok: path_id='+ w3int.alert.path +' path='+ path +' cb_param='+ cb_param);
+   //console.log('w3int_alert_ok: path_id='+ w3int.alert.path +' path='+ path +' cb_param='+ cb_param +' w3_alert_active='+ w3_alert_active());
    if (!w3_alert_active()) return;
-   var alert = w3_el(cb_param);
-   alert.style.transition = 'opacity 0.5s';
-   alert.style.opacity = '0';
-   setTimeout(function() { alert.remove(); }, 500);
-   var close = w3int.alert.close;
-   w3int.alert = {};    // in case close routine does another alert
+   if (1) {
+      var alert = w3_el(cb_param);
+      alert.style.transition = 'opacity 0.5s';
+      alert.style.opacity = '0';
+      
+      setTimeout(function() {
+         alert.remove();
+         w3int.alert.shift();
+         //console.log('w3int_alert_ok POP');
+         //console.log(w3int.alert);
+
+         // if any, activate next
+         if (w3_alert_active()) {
+            alert = w3int.alert[0];
+            //console.log('w3int_alert_ok NEXT');
+            //console.log(alert);
+            w3_create_appendElement('id-kiwi-body', 'div', alert.html, alert.path);
+            if (alert.opts.fadeout) {
+               setTimeout(function() { w3_alert_close(); }, alert.opts.fadeout);
+            }
+         }
+      }, 500);
+      var close = w3int.alert[0].close;
+   }
    w3_call(close);
 }
 
-function w3_alert_active() { return (w3int.alert.active == true); }
+function w3_alert_active() { return w3int.alert.length; }
 
-function w3_alert_cancel() {
+function w3_alert_close() {
+   //console.log('w3_alert_close w3_alert_active='+ w3_alert_active());
    if (w3_alert_active()) {
-      w3int.alert.close = null;
-      w3int_alert_ok(null, w3int.alert.path);
+      w3int_alert_ok(null, w3int.alert[0].path);
    }
 }
 
-function w3_alert_close() {
-   if (w3_alert_active()) {
-      w3int_alert_ok(null, w3int.alert.path);
-   }
+function w3_alert_cancel_all() {
+   //console.error('w3_alert_cancel_all w3_alert_active='+ w3_alert_active());
+   w3int.alert.foreach(function(alert) {
+      alert.close = null;
+      w3int_alert_ok(null, alert.path);
+   });
+   w3int.alert = [];
 }
 
 

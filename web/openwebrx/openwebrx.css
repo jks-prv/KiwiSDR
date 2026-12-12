@@ -17,6 +17,8 @@ This file is part of OpenWebRX.
     along with OpenWebRX. If not, see <http://www.gnu.org/licenses/>.
 */
 
+/* Copyright (c) 2015-2026 John Seamons, ZL4VO/KF6VO */
+
 /*
 	height      top pos
         67		        top bar
@@ -69,6 +71,11 @@ html, body
 	height: 100%;
 	font-family: "DejaVu Sans", Verdana, Geneva, sans-serif;
 	overflow: hidden;
+	
+	/* prevent iphone <body> scrolling animation, tested iPhone X, 13P */
+	overscroll-behavior: none;
+	overscroll-behavior-x: none;
+	overscroll-behavior-y: none;
 }
 
 
@@ -239,6 +246,13 @@ html, body
 	background-color: white;
 }
 
+#id-top-photo-scroll
+{
+	overflow-x: auto;
+	overflow-y: hidden;
+	background: black;      /* allow over-scrolling, extend default bkg color */
+}
+
 #id-top-photo
 {
 	width: 100%;
@@ -335,7 +349,7 @@ html, body
 	padding: 0;
 }
 
-#id-ext-data-container
+.id-ext-data-scroll-container
 {
 	display: flex;
 	position: relative;
@@ -344,7 +358,7 @@ html, body
 	background-color: black;
 }
 
-#id-ext-data-scroll
+.id-ext-data-scroll
 {
 	display: block;
 	position: relative;
@@ -353,6 +367,41 @@ html, body
 	width: 100%;
 	height: 200px;
 	background-color: black;
+}
+
+.ext-touch-hint {
+    position: absolute;
+    top: 0;
+    left: 0px;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.55);
+    /* background: rgba(0, 255, 0, 0.35); */
+    color: white;
+    font-size: 18px;
+    font-weight: 500;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    text-align: center;
+    padding: 50px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+}
+
+.ext-touch-hint.visible {
+  opacity: 1;
+}
+
+.ext-touch-hint-cpanel {
+    top: -10px;
+    border-radius: 15px;
+}
+
+.id-control-close-img
+{
+	background: #575757;
 }
 
 #id-spec-container
@@ -559,12 +608,19 @@ html, body
 	background-repeat: round;
 	background-color: #1e5f7f;
 	cursor: crosshair;
+	
+    /* Claude: isolate scrolling waterfall from rest of page layout */
+    contain: content;
 }
 
 #id-waterfall-container canvas
 {
 	position: absolute;
 	border-style: none;
+
+    /* Claude: promote each waterfall canvas to its own compositor layer;
+	   actual motion is driven via transform in js (no layout) */
+	will-change: transform;
 }
 
 #id-phantom-canvas
@@ -612,7 +668,7 @@ html, body
 
 #id-control
 {
-    padding-bottom: 5px;
+    padding: 0;
 	z-index: 400;
 	/*background: lightGrey;	/* debug */
 }
@@ -900,7 +956,8 @@ html, body
 	height: 34px;
 	cursor: pointer;
 	/*left: 570px;*/
-	top: 51px;
+	/*top: 51px;*/
+	top: 6px;
 	z-index: 9999;
 }
 
@@ -1074,6 +1131,11 @@ html, body
 	padding: 4px;
 	border-radius: 4px;
 	-moz-border-radius: 4px;
+}
+
+.confirmation-panel
+{
+	padding: 12px;
 }
 
 /*---- end generic .class */

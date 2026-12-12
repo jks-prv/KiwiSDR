@@ -32,6 +32,13 @@ var noise_blank = {
    impulse_samples: 7,     // must be odd
 };
 
+function noise_blank_view()
+{
+   keyboard_shortcut_nav('audio');
+   w3_do_when_clientHeight('id-optbar-audio',
+      function() { w3_el('id-nblank-more').scrollIntoView({behavior:'smooth'}); });
+}
+
 function noise_blank_controls_refresh()
 {
    var s = '';
@@ -191,7 +198,7 @@ function nb_algo_cb(path, idx, first, from)
    
    // bring blanker controls into view if menu is anything except "off"
    if (idx > 0 && from == 'm')
-      w3_el('id-nblank-more').scrollIntoView({behavior:'smooth'});
+      noise_blank_view();
 }
 
 function noise_blank_test_cb(path, idx, first)
@@ -291,12 +298,6 @@ function noise_blank_impulse_samples_cb(path, val, complete, first)
 function noise_blank_help()
 {
    var s = 
-      w3_text('w3-medium w3-bold w3-text-aqua', 'Noise blanker help') +
-      w3_div('w3-margin-T-8 w3-scroll-y|height:90%',
-         w3_div('w3-margin-R-8 w3-margin-bottom',
-            'To be supplied...'
-         )
-      );
-   confirmation_show_content(s, 600, 300);
-   w3_el('id-confirmation-container').style.height = '100%';   // to get the w3-scroll-y above to work
+      'To be supplied...';
+   confirmation_show_scrolling_content('Noise blanker help', s, 600, 100);
 }

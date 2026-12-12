@@ -1,15 +1,16 @@
 
-// Copyright (c) 2021 John Seamons, ZL4VO/KF6VO
+// Copyright (c) 2021-2026 John Seamons, ZL4VO/KF6VO
 
 var ale = {
    ext_name: 'ALE_2G',     // NB: must match ALE_2G.cpp:ale_2g_ext.name
    first_time: true,
+
    dataH_desktop: 300,
-   dataH_phone:  250,
+   dataH_phone:  240,
    dataW: 1024,
    ctrlW: 615,
-   //ctrlH: 215,
    ctrlH: 185,
+
    freq: 0,
    freq_next: 0,
    tune_ack_expecting: 0,
@@ -265,7 +266,7 @@ function ale_2g_controls_setup()
    var data_html =
       time_display_html('ale_2g') +
 
-      w3_div('id-ale_2g-data w3-display-container w3-no-scroll|width:'+ px(ale.dataW) +'; height:'+ px(ale.dataH),
+      w3_div('id-ale_2g-data w3-data-panel w3-no-scroll|width:'+ px(ale.dataW) +'; height:'+ px(ale.dataH),
          w3_div(sprintf('id-ale_2g-console-msg w3-absolute w3-no-scroll-x w3-text-output w3-scroll-down w3-small w3-text-black|width:%dpx', ale.dataW),
 			   '<pre><code id="id-ale_2g-console-msgs"></code></pre>'
 			)

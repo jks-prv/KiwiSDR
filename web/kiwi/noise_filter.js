@@ -39,6 +39,13 @@ var noise_filter = {
    active_snr: 30,
 };
 
+function noise_filter_view()
+{
+   keyboard_shortcut_nav('audio');
+   w3_do_when_clientHeight('id-optbar-audio',
+      function() { w3_el('id-nfilter-more').scrollIntoView({behavior:'smooth'}); });
+}
+
 function noise_filter_controls_html()
 {
    var s = '';
@@ -169,7 +176,11 @@ function noise_filter_init()
 	noise_filter.algo = +kiwi_storeInit('last_nr_algo', cfg.nr_algo);
 
 	// don't call if value =0 ("off") so "filter" (via W3_SELECT_SHOW_TITLE) is shown
-	if (noise_filter.algo) nr_algo_cb('nr_algo', noise_filter.algo, false, 'i');
+	if (noise_filter.algo) {
+      noise_filter.no_clr_autonotch_button = true;
+	      nr_algo_cb('nr_algo', noise_filter.algo, false, 'i');
+      noise_filter.no_clr_autonotch_button = false;
+	}
 }
 
 function noise_filter_load_defaults()
@@ -323,7 +334,7 @@ function nr_algo_cb(path, idx, first, from)
    
    // bring filter controls into view if menu is anything except "off"
    if (idx > 0 && from == 'm')
-      w3_el('id-nfilter-more').scrollIntoView({behavior:'smooth'});
+      noise_filter_view();
 }
 
 function noise_filter_cb(path, checked, first)
@@ -533,12 +544,6 @@ function noise_filter_decay_cb(path, val, complete, first)
 function noise_filter_help()
 {
    var s = 
-      w3_text('w3-medium w3-bold w3-text-aqua', 'Noise filter help') +
-      w3_div('w3-margin-T-8 w3-scroll-y|height:90%',
-         w3_div('w3-margin-R-8 w3-margin-bottom',
-            'To be supplied...'
-         )
-      );
-   confirmation_show_content(s, 600, 300);
-   w3_el('id-confirmation-container').style.height = '100%';   // to get the w3-scroll-y above to work
+      'To be supplied...';
+   confirmation_show_scrolling_content('Noise filter help', s, 600, 100);
 }

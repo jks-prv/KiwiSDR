@@ -22,7 +22,7 @@
     SOFTWARE.
 */
 
-// Copyright (c) 2016-2025 John Seamons, ZL4VO/KF6VO
+// Copyright (c) 2016-2026 John Seamons, ZL4VO/KF6VO
 
 var ant_sw = {
    
@@ -467,39 +467,32 @@ function ant_switch_showpermissions() {
 function ant_switch_help()
 {
    var s = 
-      w3_text('w3-medium w3-bold w3-text-aqua', 'Antenna switch help') +
-      w3_div('w3-margin-T-8 w3-scroll-y|height:90%',
-         w3_div('w3-margin-R-8 w3-margin-bottom',
-            'The antenna switch, formerly a Kiwi extension downloaded and installed from the web, ' +
-            'has now been integrated into the Kiwi server. Thanks to the author Kari Karvonen, ' +
-            'for agreeing to this change. This change allows antennas to be switched while another extension ' +
-            'is in use (e.g. FT8). Previously, any open extension was closed when the antenna switch ' +
-            'extension was opened.<br><br>' +
-            
-            'If you had a switch device previously setup the configuration will carryover. ' +
-            'See the <x1>Antenna Switch</x1> entry on the admin page, extensions tab ' +
-            '(same location as previously). The switch device can be selected from a menu here ' +
-            'as well as any IP address or URL the device requires.<br><br>' +
-            
-            'The antenna switch scripts are now contained in the directory <br>' +
-            '<x1>pkgs/ant_switch</x1><br><br>' +
+      'The antenna switch, formerly a Kiwi extension downloaded and installed from the web, ' +
+      'has now been integrated into the Kiwi server. Thanks to the author Kari Karvonen, ' +
+      'for agreeing to this change. This change allows antennas to be switched while another extension ' +
+      'is in use (e.g. FT8). Previously, any open extension was closed when the antenna switch ' +
+      'extension was opened.<br><br>' +
       
-            'From the browser URL the antenna(s) to select can be specified with a parameter, ' +
-            'e.g. <x1>my_kiwi:8073/?ant=6</x1> would select antenna #6 ' +
-            'and <x1>my_kiwi:8073/?ant=6,3</x1> would select antennas #6 and #3 if antenna mixing ' +
-            'is allowed.<br><br>' +
+      'If you had a switch device previously setup the configuration will carryover. ' +
+      'See the <x1>Antenna Switch</x1> entry on the admin page, extensions tab ' +
+      '(same location as previously). The switch device can be selected from a menu here ' +
+      'as well as any IP address or URL the device requires.<br><br>' +
       
-            'Instead of an antenna number a name can be specified that matches any ' +
-            'case insensitive substring of the antenna description ' +
-            'e.g. <x1>my_kiwi:8073/?ant=loop</x1> would match the description "E-W Attic Loop". ' +
-            'The first description match wins.<br><br>' +
-      
-            'The previous <x1>my_kiwi:8073/?ext=ant,...</x1> URL syntax continues to work.' +
-            ''
-         )
-      );
-   confirmation_show_content(s, 600, 300);
-   w3_el('id-confirmation-container').style.height = '100%';   // to get the w3-scroll-y above to work
+      'The antenna switch scripts are now contained in the directory <br>' +
+      '<x1>pkgs/ant_switch</x1><br><br>' +
+
+      'From the browser URL the antenna(s) to select can be specified with a parameter, ' +
+      'e.g. <x1>my_kiwi:8073/?ant=6</x1> would select antenna #6 ' +
+      'and <x1>my_kiwi:8073/?ant=6,3</x1> would select antennas #6 and #3 if antenna mixing ' +
+      'is allowed.<br><br>' +
+
+      'Instead of an antenna number a name can be specified that matches any ' +
+      'case insensitive substring of the antenna description ' +
+      'e.g. <x1>my_kiwi:8073/?ant=loop</x1> would match the description "E-W Attic Loop". ' +
+      'The first description match wins.<br><br>' +
+
+      'The previous <x1>my_kiwi:8073/?ext=ant,...</x1> URL syntax continues to work.';
+   confirmation_show_scrolling_content('Antenna switch help', s, 600, 300);
 }
 
 

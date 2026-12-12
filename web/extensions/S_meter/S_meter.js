@@ -1,8 +1,18 @@
-// Copyright (c) 2016 John Seamons, ZL4VO/KF6VO
+// Copyright (c) 2016-2026 John Seamons, ZL4VO/KF6VO
 
 var S_meter = {
    ext_name:      'S_meter',     // NB: must match S_meter.c:S_meter_ext.name
    first_time:    true,
+
+   dataW: 1044,
+   dataH: 200,
+   canvasW: 1024,
+   padding: 20,
+   canvasTW: 1024 + 20,    // incl padding
+   canvasH: 180,
+   ctrlW: 275,
+   ctrlH: 175,
+
    stop_start_state: 0,
    update_interval:  null,
 
@@ -50,11 +60,6 @@ function S_meter_main()
 		S_meter_controls_setup();
 	S_meter.first_time = false;
 }
-
-var sm_w = 1024;
-var sm_h = 180;
-var sm_padding = 10;
-var sm_tw = sm_w + sm_padding*2;
 
 function S_meter_recv(data)
 {
@@ -112,8 +117,10 @@ function S_meter_controls_setup()
    var data_html =
       time_display_html('S_meter') +
 
-      w3_div('id-S_meter-data|left:150px; width:1044px; height:200px; background-color:mediumBlue; position:relative;',
-   		'<canvas id="id-S_meter-data-canvas" width="1024" height="180" style="position:absolute; padding: 10px;"></canvas>'
+      w3_div(sprintf('id-S_meter-data w3-data-panel|width:%dpx; height:%dpx; background-color:mediumBlue',
+         S_meter.dataW, S_meter.dataH),
+   		sprintf('<canvas id="id-S_meter-data-canvas" width="%d" height="%d" style="position:absolute; padding:%dpx;"></canvas>',
+   		   S_meter.canvasW, S_meter.canvasH, S_meter.padding/2)
       );
 
 	var controls_html =
@@ -146,6 +153,9 @@ function S_meter_controls_setup()
 		);
 
 	ext_panel_show(controls_html, data_html);
+   ext_set_data_height(S_meter.dataH);
+   ext_set_data_width(S_meter.dataW);
+	ext_set_controls_width_height(S_meter.ctrlW, S_meter.ctrlH);
 	time_display_setup('S_meter');
 
 	S_meter.data = w3_el('id-S_meter-data');
@@ -165,23 +175,24 @@ function S_meter_controls_setup()
 
 function S_meter_auto_man()
 {
-	ext_set_controls_width_height(250, (S_meter.range_i == S_meter.range_AUTO)? 245 : 335);
 	graph_mode(S_meter.gr, (S_meter.range_i == S_meter.range_AUTO)? 'auto' : 'fixed', S_meter.maxdb, S_meter.mindb);
 }
 
 function S_meter_environment_changed(changed)
 {
    if (!changed.resize) return;
-   
+   ext_set_data_left('id-S_meter-data', S_meter.dataW);
+
+/*
    var w;
 	var el = w3_el('id-S_meter-data');
-	var left = (window.innerWidth - sm_tw - kiwi.time_display_width) / 2;
+	var left = (window.innerWidth - S_meter.canvasTW - kiwi.time_display_width) / 2;
 	w3_show_hide('id-S_meter-time-display', left > 0);
 
 	if (left > 0) {
-	   w = sm_w;
+	   w = S_meter.canvasW;
 	   //w3_innerHTML('id-S_meter-info', '000 '+ w);
-      S_meter.data.style.width = px(w + sm_padding*2);
+      S_meter.data.style.width = px(w + S_meter.padding);
       S_meter.data_canvas.width = w;
 	   el.style.left = px(left);
 	   graph_clear(S_meter.gr);
@@ -189,28 +200,29 @@ function S_meter_environment_changed(changed)
 	}
 
    // recalculate with time display off
-	left = (window.innerWidth - sm_tw) / 2;
+	left = (window.innerWidth - S_meter.canvasTW) / 2;
 	if (left > 0) {
-	   w = sm_w;
+	   w = S_meter.canvasW;
 	   //w3_innerHTML('id-S_meter-info', '000 (no time) '+ w);
-      S_meter.data.style.width = px(w + sm_padding*2);
+      S_meter.data.style.width = px(w + S_meter.padding);
       S_meter.data_canvas.width = w;
 	   el.style.left = px(left);
 	   graph_clear(S_meter.gr);
 	   return;
 	}
 	
-	// need to shrink canvas below sm_w
+	// need to shrink canvas below S_meter.canvasW
 	var border = 15;
 	w = window.innerWidth - border*2;
 	//w3_innerHTML('id-S_meter-info', '000 '+ w);
 	console.log('shrink to '+ w);
 	S_meter.data.style.width = px(w);
-	S_meter.data_canvas.width = w - sm_padding*2;
+	S_meter.data_canvas.width = w - S_meter.padding;
 	el.style.left = px(border);
    graph_clear(S_meter.gr);
    S_meter_update(1);
    return;
+*/
 }
 
 function S_meter_range_select_cb(path, idx, first)

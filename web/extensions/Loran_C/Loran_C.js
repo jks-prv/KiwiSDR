@@ -21,6 +21,8 @@ var loran_c = {
    first_time: true,
    setup_init: true,
    
+   dataW: 1248,   // incl left content
+   dataH: 200,
    ctrlW: 325,
    ctrlH: 275,
    padH: 20,      // id-ext-controls padding * 2
@@ -347,8 +349,10 @@ function loran_c_controls_setup()
    var data_html =
       time_display_html('loran_c') +
 
-		w3_div('id-loran_c-data|height:200px; background-color:black; position:relative;',
-			'<canvas id="id-loran_c-scope" height="200" style="position:absolute"></canvas>'
+		w3_div(sprintf('id-loran_c-data w3-data-panel|width:%dpx; height:%dpx; background-color:black',
+		   loran_c.dataW, loran_c.dataH),
+			sprintf('<canvas id="id-loran_c-scope" width="%d" height="%d" style="position:absolute"></canvas>',
+			loran_c.dataW, loran_c.dataH)
 		);
 
    var gri = [];
@@ -395,7 +399,7 @@ function loran_c_controls_setup()
 		w3_div('id-loran_c-controls w3-text-white',
 			w3_div('w3-medium w3-text-aqua', '<b>Loran-C viewer</b>'),
 			
-			w3_div('id-loran_c-scroll w3-margin-T-8 w3-scroll-y|height:'+ px(scrollH),
+			w3_div('id-loran_c-scroll w3-margin-T-8|height:'+ px(scrollH),
 				w3_divs('w3-tspace-8 w3-margin-R-10',
 					w3_input('/w3-label-not-bold/w3-padding-smaller|width:25%', s, 'loran_c.gri0', loran_c.gri0, 'loran_c_gri_cb'),
 					w3_select('w3-text-red w3-width-auto', '', 'select', 'loran_c.gri_sel0', 0, gri_s, 'loran_c_gri_select_cb'),
@@ -420,6 +424,9 @@ function loran_c_controls_setup()
 	ext_set_controls_width_height(loran_c.ctrlW, loran_c.ctrlH);
 	time_display_setup('loran_c');
 
+   ext_set_data_height(loran_c.dataH);
+   ext_set_data_width(loran_c.dataW);
+
 	loran_c.scope = w3_el('id-loran_c-scope');
 	loran_c.scope.ct = loran_c.scope.getContext("2d");
 	loran_c.scope.addEventListener("mousedown", loran_c_mousedown, w3.BUBBLING);
@@ -441,11 +448,12 @@ function loran_c_controls_setup()
 function Loran_C_environment_changed(changed)
 {
    if (!changed.resize) return;
-   
+      ext_set_data_left('id-loran_c-data', loran_c.dataW);
+
+/*
    var w;
    var margin = 16;
    var nom_w = (window.innerWidth - kiwi.time_display_width) - margin*2;
-	var el = w3_el('id-loran_c-data');
 	var left = (window.innerWidth - nom_w - kiwi.time_display_width) / 2;
 	w3_show_hide('id-loran_c-time-display', left > 0);
 
@@ -475,6 +483,7 @@ function Loran_C_environment_changed(changed)
 
    loran_c_update_gri(0, 'loran_c.gri_sel0', loran_c.gri0);
    loran_c_update_gri(1, 'loran_c.gri_sel1', loran_c.gri1);
+*/
 }
 
 function loran_c_mousedown(evt)

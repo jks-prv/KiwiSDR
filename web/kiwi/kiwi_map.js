@@ -15,6 +15,12 @@ var kmap = {
    _last_last: 0
 };
 
+function kiwi_map_once(container)
+{
+   if (!kiwi_isPhone()) return;
+   w3_append_innerHTML(container, w3_div('id-ext-data-map-overlay w3-absolute|top:0; z-index:-1'));
+}
+
 function kiwi_map_init(ext_name, init_latlon, init_zoom, mapZoom_nom)
 {
    var map_tiles;
@@ -67,16 +73,23 @@ function kiwi_map_init(ext_name, init_latlon, init_zoom, mapZoom_nom)
       }
    */
 
+   var kmap = { ext_name: ext_name };
    var tiles = map_tiles('hybrid');
-   var map = L.map('id-'+ ext_name +'-map',
+   var opt =
       {
          maxZoom: maxZoom,
          minZoom: 1,
          doubleClickZoom: false,    // don't interfere with double-click of host/ref markers
          zoomControl: false
-      }
-   ).setView(init_latlon, init_zoom);
+      };
    
+   // NB: the combination of dragging:false and leaflet v1.9.4 is what makes the mobile
+   // paradigm of one-finger-x-scroll, two-finger-map-drag work
+   if (kiwi_isPhone()) opt.dragging = false;
+
+   var map = L.map(kiwi_map_id(kmap, 'map'), opt).setView(init_latlon, init_zoom);
+   kmap.map = map;
+
    // NB: hack! jog map slightly to prevent grey, unfilled tiles after basemap change
    map.on('baselayerchange', function(e) {
       var tmap = e.target;
@@ -88,14 +101,17 @@ function kiwi_map_init(ext_name, init_latlon, init_zoom, mapZoom_nom)
    
    map.attributionControl.setPosition('bottomleft');
    
-   var kmap = { ext_name: ext_name, map: map };
-
    map.on('click', function(e, kmap) { w3_call(ext_name +'_map_click_cb', kmap, e); });
    map.on('move', function(e, kmap) { w3_call(ext_name +'_map_move_cb', kmap, e); });
    map.on('zoom', function(e, kmap) { w3_call(ext_name +'_map_zoom_cb', kmap, e); });
    map.on('mousemove', function(e, kmap) { w3_call(ext_name +'_map_mouse_move_cb', kmap, e); });
    map.on('moveend', function(e, kmap) { w3_call(ext_name +'_map_move_end_cb', kmap, e); });
    map.on('zoomend', function(e, kmap) { w3_call(ext_name +'_map_zoom_end_cb', kmap, e); });
+   
+   setTimeout(function() {    // give map time to render
+      swipe_touch_hint('id-ext-data-map-overlay',
+         'Use two fingers to<br>pan and zoom the map.<br>One finger to scroll.' /*, {testing:1} */);
+   }, 2000);
    
    L.control.zoom_Kiwi( { position: 'topleft', zoomNomText: '2', zoomNomLatLon: init_latlon } ).addTo(map);
    tiles.addTo(map);
@@ -151,6 +167,7 @@ function kiwi_map_init(ext_name, init_latlon, init_zoom, mapZoom_nom)
 function kiwi_map_blur(kmap)
 {
    kiwi_clearInterval(kmap.day_night_interval);
+   swipe_touch_hint_blur('id-ext-data-map-overlay');     // remove touch hint event interception
 }
 
 function kiwi_map_id(kmap, s) { return w3_sbc('-', 'id', kmap.ext_name, s); }
@@ -305,6 +322,41 @@ function kiwi_map_pan_zoom(kmap, latlon, zoom)
 {
    kiwi_map_int_pan_zoom(kmap.map, latlon, zoom);
 }
+
+function kiwi_map_scroll_event(left)
+{
+   var overlay = w3_el('id-ext-data-map-overlay');
+   if (!overlay) return;
+   
+   var mi = w3_call(ext_get_name() +'_get_map_info');
+   //console.error(mi);
+   if (!mi || !mi.map || mi.mapH == 0) {
+      overlay.style.height = 0;
+      //console.error('height => 0');
+      return;
+   }
+   
+   var container = w3_el('id-ext-data-scroll-container');
+   if (!container) return;
+   var sl = Math.floor(container.scrollLeft);
+   left = isNumberElse(left, 0);
+   var leftT = left + mi.left;
+   var loff = Math.max(0, leftT - sl);
+   var limW = Math.min(mi.mapW, mobile.width);
+   var vis_w = mi.mapW - sl;
+   //console.error({sl:sl, left:left, mi_left:mi.left, leftT:leftT, loff:loff});
+   //console.error({mi_mapW:mi.mapW, limW:limW, vis_w:vis_w});
+   
+   // Limit size of id-ext-data-map-overlay depending on scrolled position
+   // so touch message only occurs inside displayed map.
+   overlay.style.left = px(loff);
+   var scrollBar_adj = (!mi.split && kiwi_forceMobile() &&
+      w3_isScrollingX(container))? kiwi_scrollbar_width() : 0;
+   overlay.style.height = px(mi.mapH - scrollBar_adj);
+   overlay.style.width = px(Math.min(limW, vis_w + leftT));
+   //console.info('kiwi_map_scroll_event => LWH '+ overlay.style.left +' '+ overlay.style.width +' '+ overlay.style.height);
+}
+
 
 ////////////////////////////////
 // UI helpers
@@ -524,10 +576,11 @@ function kiwi_map_waterfall_close(kmap_or_ws)
 function kiwi_map_wf_preview(kmap, h)
 {
    //console.log(h);
-   // NB: always include port in xxx.proxy.kiwisdr.com:8073 because otherwise
-   // redirection fails with open_websocket()
+   // NB: To make open_websocket() work must use the responseURL which accounts for
+   // proxy => proxy2 resolution. Must also always add the port;
    kmap.wf_url = h.hp;
-   kmap.wf_url_full = h.h +':'+ h.p;
+   //kmap.wf_url_full = h.h +':'+ h.p;
+   kmap.wf_url_full = kiwi_remove_protocol_port(h.responseURL) +':'+ h.p;
    if (kmap.wf_opt && kmap.wf_opt.show_url) {
       kmap.wf_id = h.hp +' ('+ h.snr +')';
       kmap.wf_id2 = h.hp;

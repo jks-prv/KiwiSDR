@@ -5,13 +5,16 @@ var hfdl = {
    ext_name: 'HFDL',    // NB: must match HFDL.cpp:hfdl_ext.name
    first_time: true,
    test_flight: false,  // requires test audio file to be played
-   dataH: 445,
+
+   dataH_desktop: 445,  // value that shows entire world map at z2
+   dataH_phone: 345,
+   splitMsgH: 150,
    dataW: 1024,
    dataT: 1024 + 16 + 250,    // including spacer + options
-   ctrlW: 350,
+   ctrlW: 340,
    ctrlH_desktop: 260,
-   ctrlH_phone: 200,
-   //ctrlH_phone: 260,
+   ctrlH_phone: 195,
+
    freq: 0,
    sfmt: 'w3-text-red',
    pb: { lo: 300, hi: 2600 },
@@ -303,6 +306,8 @@ function hfdl_decoder_output_chars(c)
 
 function hfdl_controls_setup()
 {
+   hfdl.dataH = kiwi_isPhone()? hfdl.dataH_phone : hfdl.dataH_desktop;
+
    for (i = 0; i < hfdl.bf_cf.length; i++) {
       hfdl.bf[i] = Math.floor(hfdl.bf_cf[i]/1000);
    }
@@ -314,7 +319,7 @@ function hfdl_controls_setup()
    var data_html =
       time_display_html('hfdl') +
 
-      w3_div('id-hfdl-data w3-display-container'+ wh,
+      w3_div('id-hfdl-data w3-data-panel'+ wh,
 
          // re w3-hide: for map to initialize properly it must be initially selected, then it will be hidden if
          // the 'map' URL param was not given.
@@ -1073,15 +1078,26 @@ function hfdl_show_cb(path, idx, first)
 	w3_set_value(path, idx);
 	w3_hide2('id-hfdl-msgs', idx == hfdl.SHOW_MAP);
 	w3_hide2('id-hfdl-map', idx == hfdl.SHOW_MSGS);
-	var splitH = 150;
-	var split_mapH = hfdl.dataH - splitH;
+	var split_mapH = hfdl.dataH - hfdl.splitMsgH;
 	w3_el('id-hfdl-msgs').style.top = px((idx == hfdl.SHOW_SPLIT)? split_mapH : 0);
-	w3_el('id-hfdl-msgs').style.height = px((idx == hfdl.SHOW_SPLIT)? splitH : hfdl.dataH);
+	w3_el('id-hfdl-msgs').style.height = px((idx == hfdl.SHOW_SPLIT)? hfdl.splitMsgH : hfdl.dataH);
 	if (idx == hfdl.SHOW_SPLIT)
 	   w3_scrollDown('id-hfdl-console-msg');
 	
-	// adjust map overlay height when split data display
-	kiwi_map_overlay_width_height(null, (idx == hfdl.SHOW_SPLIT)? split_mapH : hfdl.dataH);
+   HFDL_environment_changed({resize:1});
+}
+
+function HFDL_get_map_info()
+{
+   var mi = {
+      map: (hfdl.show != hfdl.SHOW_MSGS)? 1:0,
+      mapW: hfdl.dataW,
+      mapH: (hfdl.show == hfdl.SHOW_MSGS)? 0 :
+            ((hfdl.show == hfdl.SHOW_MAP)? hfdl.dataH : (hfdl.dataH - hfdl.splitMsgH)),
+      split: hfdl.show == hfdl.SHOW_SPLIT,
+      left: 0
+   };
+   return mi;
 }
 
 function hfdl_display_cb(path, idx, first)

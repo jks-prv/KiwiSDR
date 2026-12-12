@@ -3,6 +3,7 @@
 var extint = {
    ws: null,
    extname: null,
+   ext_cpanel_overlay_seen: {},
    map_overlay_init: false,
    
    first_ext_load: true,
@@ -17,6 +18,7 @@ var extint = {
    conn_type: null,
    ext_names: null,
    iframe_names: [],
+   nusers_ok: true,
    
    isAdmin_cb: null,
    srate: 0,
@@ -60,7 +62,9 @@ var devl = {
 
 function ext_switch_to_client(ext_name, first_time, recv_func)
 {
-	console.error('SET ext_switch_to_client='+ ext_name +' first_time='+ first_time +' rx_chan='+ rx_chan);
+	//console.error('SET ext_switch_to_client='+ ext_name +' first_time='+ first_time +' rx_chan='+ rx_chan);
+	if (first_time)
+	   kiwi.swipe_setup_ext_control_panel_when_height_known = 0;
 	recv_websocket(extint.ws, recv_func);		// change recv callback with each ext activation
 	ext_send('SET ext_switch_to_client='+ ext_name +' first_time='+ (first_time? 1:0) +' rx_chan='+ rx_chan);
    w3_call(ext_name +'_focus');
@@ -212,42 +216,64 @@ function ext_set_data_height(height)
    w3_width_height('id-ext-data-map-overlay', mobile.width, height);
 }
 
-// ext_set_controls_width_height defaults: width=525 height=300
+// ext_set_controls_width_height desktop defaults: width=525 height=300
 function ext_set_controls_width_height(width, height)
 {
+   //console.log({t:'ext_set_controls_width_height', w:width, h:height});
    width = width || 525;
-	if (kiwi_isPhone()) {
-	   extint.control_h = isNumberElse(height, kiwi.HEIGHT_EXT_PANEL);
-	   //console.info('ext_set_controls_width_height mobile h='+ extint.control_h + (isNumber(height)? '':'(default)'));
 
-      if (kiwi.swipe_set_ext_control_panel_when_height_known) {
+	if (kiwi_isPhone()) {
+	   var h = isNumberElse(height, kiwi.IHEIGHT_MAX_EXT_CPANEL);
+	   //console.info('ext_set_controls_width_height mobile h='+ h + (isNumber(height)? '':'(default)'));
+      height = control_ext_height(h);
+      extint.control_h = height;
+	   //console.info('ext_set_controls_width_height mobile h='+ h + (isNumber(height)? '':'(default)') +' extint.control_h='+ height);
+
+	   //console.error('ext_set_controls_width_height CHECK swipe_setup_ext_control_panel_when_height_known='+
+	   //   kiwi.swipe_setup_ext_control_panel_when_height_known);
+	   
+      if (kiwi.swipe_setup_ext_control_panel_when_height_known != 0) {
          var el = w3_el('id-control-ext');
-         w3_innerHTML(el, kiwi.swipe_ext_controls_html);
+         el.style.height = px(height);
+         
+         if (kiwi.swipe_setup_ext_control_panel_when_height_known == 1)
+            w3_innerHTML(el, kiwi.swipe_ext_controls_html);
+         
+         // switch to the ext control panel
+         if (kiwi.swipe_setup_ext_control_panel_when_height_known == 1) {
+            kiwi.swipe_n = kiwi.SWIPE_N;
+            swipe_select_panel(kiwi.SWIPE_EXT);
+            if (kiwi.swipe_ext_controls_show_func) kiwi.swipe_ext_controls_show_func();
+            kiwi.swipe_setup_ext_control_panel_when_height_known = 2;
+         }
 
          // The first child here should be the id-(extension)-controls div.
          // When called from e.g. dx edit panel setup this will not be true.
          // Setup both the width & height passed from the ext so that the w3-scroll of the
          // immediately preceding id-control-ext will cause the ext control panel to scroll
          // in both x and y as required.
-         el = el.firstChild;
-         //if (el) console.error(el);
-         if (el && el.nodeName == 'DIV') {
-            el.style.width = px(width);
-            el.style.height = px(extint.control_h);
+         var el2 = el.firstChild;
+         //if (el2) console.error(el2);
+         if (el2 && el2.nodeName == 'DIV') {
+            el2.style.width = px(width);
+            //console.log('ext_set_controls_width_height mobile w='+ px(width));
+            el2.style.height = px(extint.control_h - kiwi_scrollbar_height());
             
             // if ext control panel is going to scroll show touch hint overlay
-            //console.error({t:'ext_set_controls_width_height', width:width, iwidth:kiwi.IWIDTH_MAIN_CPANEL});
-            if (width > kiwi.IWIDTH_MAIN_CPANEL) {
-               swipe_touch_hint('id-control-ext-overlay', 'Use one finger<br>to scroll left/right',
-                  {immediate:1 /*, testing:1 */});
+            var extname = ext_get_name();
+            if (!extint.ext_cpanel_overlay_seen[extname]) {
+               setTimeout(function() {
+                  var scrollingX = w3_isScrollingX(el);
+                  var scrollingY = w3_isScrollingY(el);
+                  //console.log({scrollingX:scrollingX, scrollingY:scrollingY});
+                  if (scrollingX || scrollingY) {
+                     swipe_touch_hint('id-control-ext-overlay', 'Use one finger<br>to scroll left/right<br>or up/down',
+                        {immediate:1 /*, testing:1 */});
+                  }
+               }, 500);
+               extint.ext_cpanel_overlay_seen[extname] = true;
             }
          }
-         
-         // switch to the ext control panel
-         kiwi.swipe_n = kiwi.SWIPE_N;
-         swipe_select_panel(kiwi.SWIPE_EXT);
-         if (kiwi.swipe_ext_controls_show_func) kiwi.swipe_ext_controls_show_func();
-         kiwi.swipe_set_ext_control_panel_when_height_known = false;
       }
 	} else {
 	   panel_set_width_height('ext-controls', width, height);
@@ -998,7 +1024,7 @@ function ext_help_click(delay)
 function extint_check_nusers_ok(no_throw)
 {
    if (!extint.nusers_ok) {
-	   console.error('ext_panel_show !nusers_ok');
+	   console.error('extint_check_nusers_ok !nusers_ok');
 	   if (no_throw) return false;
 	   
 	   // Because we don't want to disturb the extension API the only option to stop extension progress
@@ -1119,12 +1145,14 @@ function extint_panel_show(controls_html, data_html, opt, show_func, hide_func)
 	if (kiwi_isPhone()) {
 	   kiwi.swipe_ext_controls_html = controls_html;
 	   kiwi.swipe_ext_controls_show_func = show_func;
-	   kiwi.swipe_set_ext_control_panel_when_height_known = true;
+	   
+	   // delay setup of controls_html until width/height known
+	   kiwi.swipe_setup_ext_control_panel_when_height_known = 1;
+	   //console.log('extint_panel_show SET swipe_setup_ext_control_panel_when_height_known = 1');
 	} else {
 	   w3_innerHTML('id-ext-controls-container', controls_html);
 	   if (show_func) show_func();
 	}
-	//console.log(controls_html);
 	
 	extint.hide_func = hide_func;
 	
@@ -1282,7 +1310,7 @@ function extint_msg_cb(param, ws)
 		   var users_cur = +ap[1];
 		   var users_max = +ap[2];
 		   var local     = +ap[3];
-		   console.error('ext_client_users nusers_ok='+ nusers_ok +' users_cur='+ users_cur +' users_max='+ users_max +' local='+ local);
+		   //console.error('ext_client_users nusers_ok='+ nusers_ok +' users_cur='+ users_cur +' users_max='+ users_max +' local='+ local);
 			extint_users(nusers_ok, users_cur, users_max);
 			break;
 		
@@ -1363,7 +1391,8 @@ function extint_focus(is_locked)
       function(loaded) {
          console.info('extint_focus: PRE-LOAD '+ ext_name +' loaded='+ loaded);
          if (loaded) {
-            extint_panel_show('loading extension...', null, {help:1, off:1});
+            if (!kiwi_isPhone())
+               extint_panel_show('loading extension...', null, {help:1, off:1});
             ext_set_controls_width_height(325, 45);
             if (kiwi.is_locked)
                console.log('==== IS_LOCKED =================================================');
@@ -1417,6 +1446,7 @@ function extint_select(value)
 	//console.log('extint_select val='+ value +' name='+ name);
 	var idx = -1;
    extint_enum_names(function(i, value, id, id_en) {
+      if (idx >= 0) return;
       var enable = iframe_names.includes(id_en)? iframe_enable : ext_get_cfg_param(id_en +'.enable');
       //console.log('extint_select id_en='+ id_en +' en='+ enable);
       if (enable == null || ext_auth() == kiwi.AUTH_LOCAL) enable = true;   // enable if no cfg param or local connection
@@ -1441,7 +1471,7 @@ function extint_select(value)
       } else {
          if (idx == -1) {
             ok = false;
-            console.error('extint_select NOT ENABLED '+ name);
+            //console.error('extint_select NOT ENABLED '+ name);
          } else {
             extint_blur_prev(0);
             w3_call(extint.hide_func);
@@ -1449,7 +1479,7 @@ function extint_select(value)
             // remap the iframe virtual menu name
             var ext_name = extint.ext_names[idx];
             if (extint.iframe_names.includes(ext_name)) {
-               console.log('REMAP '+ ext_name +' => iframe');
+               //console.log('REMAP '+ ext_name +' => iframe');
                ext_name = 'iframe';
             }
             extint.current_ext_name = ext_name;

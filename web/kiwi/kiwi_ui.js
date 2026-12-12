@@ -1,3 +1,268 @@
+
+// Copyright (c) 2013-2026 John Seamons, ZL4VO/KF6VO
+
+
+////////////////////////////////
+// User control panel swipe UI
+////////////////////////////////
+
+function swipe_scrollLeft(which)
+{
+   var container = w3_el('id-control-snap');
+   var scrollLeft = container.clientWidth * which;
+   //console.info({ t:'$swipe_scrollLeft', which:which, scrollLeft:scrollLeft });
+   return scrollLeft;
+}
+
+// called from control_panel_setup()
+function swipe_setup()
+{
+   if (!kiwi_isMobile()) return;
+      
+   // must do this after a delay and resolving id-control-snap again -- don't understand why
+   setTimeout(function() {
+      // reset to showing user control panel
+      swipe_select_panel(kiwi.SWIPE_USER);
+      var container = w3_el('id-control-snap');
+      kiwi.swipe_moving = true;
+      if (!kiwi.scroll_instant)
+         container.addEventListener('scroll', swipe_scroll_event, w3.CAPTURING);
+
+      w3_el('id-ext-data-scroll-container').addEventListener('scroll', swipe_map_scroll_event, w3.CAPTURING);
+
+      w3_background_color('id-control', 'rgba(0,0,0,0)');
+   }, 10);
+   
+   var panels = w3_nodes_by_selector('.scroll-snap-item');
+   
+   // left/right arrows
+   
+   var size = 32;
+   w3_append_innerHTML('id-control',
+      w3_inline('id-control-arrows w3-halign-space-between/',
+         w3_button('id-control-arrows-left w3-no-hover swipe-button|padding: 6px 16px 6px 12px',
+            w3_icon('', 'fa-caret-left swipe-arrow', size), 'swipe_click_arrows', -1),
+         w3_button('id-control-arrows-right w3-no-hover swipe-button|padding: 6px 12px 6px 16px',
+            w3_icon('', 'fa-caret-right swipe-arrow', size), 'swipe_click_arrows', +1)
+      )
+   );
+
+   // Once again, don't understand why this is needed.
+   // Is a DOM render not being triggered by the w3_append_innerHTML() above?
+   setTimeout(function() {
+      var el = w3_el('id-control-arrows');
+      var right = w3_el('id-control-snap').clientWidth/2 - el.clientWidth/2;
+      //console.info({right:right, O:w3_el('id-control-snap').clientWidth, I:el.clientWidth});
+      el.style.right = px(right);
+   }, 10);
+   
+   // full width since no close icon present
+   w3_el('id-control-freq1').style.width = '';
+}
+
+function swipe_select_panel(newIndex) {
+   //console.error({ t:'$swipe_select_panel', newIndex:newIndex, lastCurrentIndex:kiwi.lastCurrentIndex, moving:kiwi.swipe_moving});
+   kiwi.lastCurrentIndex = newIndex;
+   kiwi.newIndex = newIndex;
+   w3_hide2('id-control-vis', newIndex != kiwi.SWIPE_EXT);
+   w3_hide2('id-control-help', newIndex != kiwi.SWIPE_EXT);
+
+   //var color = (newIndex == kiwi.SWIPE_EMPTY)? 'rgba(0,0,0,0)' : '#575757';
+   //w3_background_color('id-control', color);
+
+   var container = w3_el('id-control-snap');
+   container.scrollLeft = swipe_scrollLeft(newIndex);
+   control_resize(newIndex);
+
+   // jksxx remove: no, it's swipe_touch_hint() that's called by ext_set_controls_width_height() when control panel is overflowing
+   //if (newIndex == kiwi.SWIPE_EXT) swipe_touch_hint_immediate('id-control-ext-overlay');
+}
+
+function swipe_map_scroll_event() {
+   // need to update bounds of id-ext-data-map-overlay
+   ext_environment_changed({resize:1, passband_screen_location:1});
+}   
+   
+function swipe_scroll_event() {
+   var container = w3_el('id-control-snap');
+   var scrollPosition = container.scrollLeft;
+   var panelWidth = container.clientWidth;
+   var currentIndex = scrollPosition / panelWidth;
+   //console.log(container);
+   //console.info({ t:'$swipe_scroll_event', scrollPosition:scrollPosition, panelWidth:panelWidth, currentIndex:currentIndex, newIndex:kiwi.newIndex, lastCurrentIndex:kiwi.lastCurrentIndex, moving:kiwi.swipe_moving});
+   var frac = currentIndex % 1;
+
+   // always turn off while scrolling active
+   //if (kiwi.swipe_moving == false && frac <= 0.001 && frac >= -0.001) {
+   if (kiwi.swipe_moving == false) {
+   
+      // adjust panel size/color as soon as we start moving
+      if (1) {
+         var next_panel = kiwi.lastCurrentIndex;
+         if (currentIndex > kiwi.lastCurrentIndex) next_panel++; else next_panel--;
+         next_panel = w3_clamp(next_panel, 0, kiwi.SWIPE_N-1);
+         control_resize(next_panel);
+         console.info({ t:'MOVING', lastCurrentIndex:kiwi.lastCurrentIndex, currentIndex:currentIndex, next_panel:next_panel });
+      }
+      
+      w3_hide2('id-control-vis', true);
+      w3_hide2('id-control-help', true);
+      kiwi.swipe_moving = true;
+   }
+   
+   if (kiwi.scroll_instant && kiwi.swipe_moving) {
+      frac = 0;
+   }
+   
+   // scroll events will fire continuously
+   // don't fire panel selection until scroll completed
+   //if (frac <= 0.001 && frac >= -0.001) {
+   if (frac == 0) {
+      var which = Math.floor(currentIndex);
+      console.info({ t:'$swipe_scroll_event FIRE', which:which, currentIndex:currentIndex });
+      swipe_select_panel(which);
+      kiwi.swipe_moving = false;
+   }
+}
+
+function swipe_click_arrows(ev, adj) {
+   var which = kiwi.lastCurrentIndex + (+adj);
+   which = w3_wrap(which, 0, kiwi.swipe_n-1);
+   //which = w3_clamp(which, 0, kiwi.swipe_n-1);
+   //console.log('swipe_click_arrows adj='+ adj +' which='+ which);
+   var container = w3_el('id-control-snap');
+   if (kiwi.scroll_instant) {
+      //container.scrollTo({ left: which * container.clientWidth, behavior: 'instant' });
+      swipe_select_panel(which);
+   } else {
+      container.scrollTo({ left: which * container.clientWidth, behavior: 'smooth' });
+   }
+}
+
+// called from control_resize()
+function swipe_place_arrows()
+{
+   // place arrows at top of current control panel
+   if (!kiwi_isMobile()) return;
+   var el = w3_el('id-control-arrows');
+   el.style.bottom = px(kiwi.control_h + 10);
+}
+
+// displays overlay used on various panels to show they are able to be one-finger scrolled
+// or, in the case of maps, require two-fingers to move map
+function swipe_show_touch_hint(container_s, immediate)
+{
+   if (!isArg(kiwi.touch_hint)) return;   // not setup yet
+   if (!extint_check_nusers_ok(/* no throw */ true)) {
+      console.error('swipe_show_touch_hint ABORT2 !extint.nusers_ok'+ container_s);
+      return;
+   }
+   //console.error('swipe_show_touch_hint '+ container_s);
+   var th = kiwi.touch_hint[container_s];
+   //console.error(kiwi.touch_hint);
+   if (!th) return;
+   //console.error('immediate='+ immediate);
+   //console.info(th);
+   
+   // only trigger once
+   if (immediate == true && !th.immediate) return;
+   th.immediate = false;
+   
+   if (th.shown) return;
+   th.container.style.zIndex = 9999;
+   if (!th.persist) th.shown = true;
+   th.hint.classList.add('visible');
+   
+   // hide after 1.5 seconds
+   setTimeout(function() {
+      if (th.testing) return;
+      th.hint.classList.remove('visible');
+      //console.error('persist='+ th.persist);
+      th.container.style.zIndex = th.persist? 0 : -1;    // place below content
+      // remove the element completely after fade
+      if (!th.persist) setTimeout(function() { th.hint.remove(); }, 400);
+   }, 1500);
+}
+
+function swipe_touch_hint(container_s, msg, opt)
+{
+   if (!kiwi_isMobile()) return;    // only on touch devices
+   //console.error('swipe_touch_hint '+ container_s);
+   opt = opt || {};
+   //console.error(opt);
+   
+   var container = w3_el(container_s);
+   //console.error(container);
+   var persist = isNumOrBoolElse(opt.persist, false);
+   var testing = isNumOrBoolElse(opt.testing, false);
+   
+   var hint = w3_create_appendElement(container, 'div', msg, null, 'ext-touch-hint ext-touch-hint-cpanel');
+   if (!isArg(kiwi.touch_hint)) kiwi.touch_hint = {};
+   kiwi.touch_hint[container_s] =
+      {container:container, hint:hint, shown:false, persist:persist, immediate:opt.immediate, testing:testing};
+
+   //console.error('swipe_touch_hint CHECKING FOR ABORT1 !extint.nusers_ok'+ container_s);
+   if (opt.immediate) {
+      if (!extint_check_nusers_ok(/* no throw */ true)) {
+         console.error('swipe_touch_hint ABORT1 !extint.nusers_ok'+ container_s);
+         return;
+      }
+      setTimeout(function() { swipe_show_touch_hint(container_s, true); }, 1000);
+      return;
+   }
+   container.style.zIndex = 0;   // on top of content to allow intercept of touch
+
+   // show on the very first single-finger touch
+   container.addEventListener('touchstart',
+      function handler(e) {
+         if (e.touches.length === 1) {
+            swipe_show_touch_hint(container_s);
+            // remove the listener so it only happens once
+            if (!persist) container.removeEventListener('touchstart', handler);
+         }
+      }, { passive: true }
+   );
+   
+   // for testing
+   if (kiwi_forceMobile()) {
+      container.addEventListener('mousedown',
+         function handler(e) {
+            //console.error('FIRE mousedown');
+            //event_dump(e);
+            swipe_show_touch_hint(container_s);
+            // remove the listener so it only happens once
+            //if (!persist) container.removeEventListener('mousedown', handler);
+         }, { passive: true }
+      );
+   }
+}
+
+function swipe_touch_hint_immediate(container_s)
+{
+   console.error('swipe_touch_hint_immediate '+ container_s);
+   setTimeout(function() { swipe_show_touch_hint(container_s, true); }, 1000);
+}
+
+function swipe_touch_hint_left(left)
+{
+   if (!w3_el('id-'+ ext_get_name() +'-map')) return;
+   var el = w3_el('id-ext-data-map-overlay');
+   if (!el) return;
+}
+
+function swipe_touch_hint_blur(container_s)
+{
+   console.error('swipe_touch_hint_blur '+ container_s);
+   if (!isArg(kiwi.touch_hint)) return;   // not setup yet
+   console.error(kiwi.touch_hint);
+   delete kiwi.touch_hint[container_s];
+}
+
+
+////////////////////////////////
+// DX label UI processing (admin & user)
+////////////////////////////////
+
 /*
 	FIXME input validation issues:
 		data out-of-range
@@ -193,7 +458,9 @@ function dx_passband_cb(path, val, first)
 }
 
 
+////////////////////////////////
 // common sd backup code used by admin and mfg pages
+////////////////////////////////
 
 function sd_backup_init()
 {

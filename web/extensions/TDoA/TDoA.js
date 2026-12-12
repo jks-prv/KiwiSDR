@@ -4,6 +4,12 @@ var tdoa = {
    ext_name:   'TDoA',  // NB: must match tdoa.cpp:tdoa_ext.name
    first_time: true,
 
+   dataH:      445,
+   dataW:      1024,
+   dataT:      1024 + 16 + 300,     // including spacer + options
+   ctrlH:      270,
+   ctrlW:      650,
+   
    all_results: false,
    prev_ui:    false,
    spiderfied: false,
@@ -11,9 +17,6 @@ var tdoa = {
    orange_rect: false,
    above_snr:  12,
    ii:         0,
-   dataW:      1024,
-   dataT:      1024 + 16 + 300,     // including spacer + options
-   dataH:      445,
    
    hosts_sel: 0,
    hosts_sel_s: [ 'all', '&le;1.646', '&ge;1.653' ],
@@ -195,14 +198,14 @@ function tdoa_controls_setup()
    
    for (i = 0; i < tdoa.tfields; i++) tdoa.field[i] = {};
    
-   var wh = 'width:'+ px(tdoa.dataW) +'; height:'+ px(tdoa.dataH);
+   var wh = sprintf('width:%dpx; height:%dpx;', tdoa.dataW, tdoa.dataH);
    var cbox = '/w3-label-inline w3-label-not-bold/';
    
 	var data_html =
       time_display_html('tdoa', '25px') +
       
-      w3_div('id-tdoa-data w3-display-container|left:0px; '+ wh,
-         w3_div('|'+ wh +'|id="id-tdoa-map"' , ''),
+      w3_div('id-tdoa-data w3-data-panel|'+ wh,
+         w3_div('|'+ wh +'; z-index:0|id="id-tdoa-map"' , ''),
          w3_div('w3-hide|'+ wh +'|id="id-tdoa-map-result"', ''),
          w3_div('id-tdoa-png w3-display-topleft w3-scroll-y w3-hide|left:0px; '+ wh, '')
       ) +
@@ -285,9 +288,10 @@ function tdoa_controls_setup()
 	ext_panel_show(control_html, data_html);
 	time_display_setup('tdoa');
 
-	ext_set_controls_width_height(650, 270);
    ext_set_data_height(tdoa.dataH);
    ext_set_data_width(tdoa.dataT, {timeW:0});
+	ext_set_controls_width_height(650, 270);
+	ext_set_controls_width_height(tdoa.ctrlW, tdoa.ctrlH);
 
    // so control panels are on top of map when js console open on small-screen laptop,
    // but behind help panel
@@ -857,6 +861,11 @@ function tdoa_map_mouse_move_cb(kmap, ev)
    tdoa.spiderfied_contains_mouse = (tdoa.clusterLLB && tdoa.clusterLLB.contains(mLL));
 }
 
+function TDoA_get_map_info()
+{
+   return { map:1, mapW:tdoa.dataW, mapH:tdoa.dataH, split:0, left:0 };
+}
+
 
 ////////////////////////////////
 // hosts
@@ -1354,8 +1363,7 @@ function TDoA_environment_changed(changed)
 {
    if (changed.resize) {
       ext_set_data_left('id-tdoa-data', tdoa.dataT, {timeW:0});
-      if (zoom_center != 0.5)
-         zoom_step(ext_zoom.CUR);      // initial offset
+      if (zoom_center != 0.5) zoom_step(ext_zoom.CUR);      // initial offset
       return;
    }
    
@@ -1531,7 +1539,7 @@ function tdoa_edit_known_location_cb(path, val, first)
    tdoa_rebuild_refs();
 }
 
-function tdoa_host_click_status_cb(obj, field_idx)
+function tdoa_host_click_status_cb(obj, field_idx, responseURL)
 {
    var err, create_mkr = false, log = false;
    var tdoa_id, offline, auth, users, users_max, preempt, fixes_min;
@@ -1637,7 +1645,11 @@ function tdoa_host_click_status_cb(obj, field_idx)
                //console.log(h);
             }
 
-            if (f.host) console.log(f.host);
+            if (f.host) {
+               //console.info('responseURL='+ responseURL);
+               f.host.responseURL = responseURL;
+               //console.log(f.host);
+            }
             tdoa_rebuild_hosts();
             if (f.mkr) {
                tdoa_change_marker_style(f.mkr, 'red', 'white', 'cl-tdoa-selected-label');
@@ -1910,7 +1922,7 @@ function tdoa_sample_status_cb(status)
          error = true;
       } else {
          // if there were any errors at all can't display download links because file list is not sent
-         if (status != 0 || tdoa.response.files == '') {
+         if (status != 0 || tdoa.response.files == '' || i >= tdoa.response.files.length) {
             tdoa_set_icon('sample', field_idx, 'fa-refresh', 20, 'lime');
             stat = tdoa.SAMPLE_STATUS_BLANK;
          } else {

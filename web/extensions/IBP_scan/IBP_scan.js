@@ -4,6 +4,11 @@ var ibp = {
    ext_name: 'IBP_scan',   // NB: must match IBP_scan.c:ibp_scan_ext.name
    first_time: true,
 
+   dataW: 1024,
+   dataH: 200,
+   ctrlW: 350,
+   ctrlH: 125,
+
    SLOTS: 18,     // number of slots/stations
    ALL: 20,
    BANDS: 30,
@@ -58,8 +63,9 @@ function ibp_controls_setup()
 
    var data_html =
       time_display_html('IBP_scan') +
-      w3_div('id-IBP-report|width:1024px; height:200px; overflow:hidden; position:relative; background-color:white;',
-         '<canvas id="id-IBP-canvas" width="1024" height="200" style="position:absolute"></canvas>'
+      
+      w3_div(sprintf('id-IBP-report w3-data-panel|width:%dpx; height:%dpx; background-color:white', ibp.dataW, ibp.dataH),
+         sprintf('<canvas id="id-IBP-canvas" width="%d" height="%d" style="position:absolute"></canvas>', ibp.dataW, ibp.dataH)
       );
    
    var select = { 'IBP': { value: -2, disabled: 1, selected: 1 }, 'OFF': { value: -1 } };
@@ -90,9 +96,11 @@ function ibp_controls_setup()
    
    //console.log('ibp_controls_setup');
    ext_panel_show(controls_html, data_html);
-   ext_set_controls_width_height(350, 125);
    time_display_setup('IBP_scan');
-	IBP_environment_changed( {resize:1} );
+   ext_set_controls_width_height(ibp.ctrlW, ibp.ctrlH);
+   ext_set_data_width(ibp.dataW);
+   ext_set_data_height(ibp.dataH);
+	IBP_scan_environment_changed( {resize:1} );
    
    ibp.autosave = kiwi_storeRead('IBP_PNG_Autosave');
    if (ibp.autosave != 'true') ibp.autosave = false;
@@ -101,6 +109,7 @@ function ibp_controls_setup()
    // Or 'cycle' or 'all' for cycle mode.
    // Or band name/freq, e.g. '15m', '21'
    // e.g. kiwisdr.local:8073/?ext=ibp,4u1un (upper or lowercase)
+   var menu_preset = false;
    var p = ext_param();
 	if (p) {
       p = p.split(',');
@@ -131,6 +140,7 @@ function ibp_controls_setup()
                console.log('IBP: URL set '+ call);
                console.log('IBP URL_param='+ idx);
                IBP_menu_cb('', idx);
+               menu_preset = true;
             }
          } else {
             var r;
@@ -146,6 +156,8 @@ function ibp_controls_setup()
          }
       });
    }
+   
+   if (!menu_preset) IBP_menu_cb('', ibp.ALL);      // default
 
    w3_checkbox_set('id-IBP-annotate', ibp.annotate);
    w3_checkbox_set('id-IBP-autosave', ibp.autosave);
@@ -180,12 +192,10 @@ function ibp_controls_setup()
    ibp.run = true;
 }
 
-function IBP_environment_changed(changed)
+function IBP_scan_environment_changed(changed)
 {
    if (!changed.resize) return;
-   var el = w3_el('id-IBP-report');
-   var left = (window.innerWidth - 1024 - kiwi.time_display_width) / 2;
-   el.style.left = px(left);
+   ext_set_data_left('id-IBP-report', ibp.dataW);
 }
 
 function IBP_scan_blur()

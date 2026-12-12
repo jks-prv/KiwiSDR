@@ -1,5 +1,5 @@
 // Copyright (c) 2020-2025 Kari Karvonen, OH1KK
-// Copyright (c) 2020-2025 John Seamons, ZL4VO/KF6VO
+// Copyright (c) 2020-2026 John Seamons, ZL4VO/KF6VO
 
 var iframe = {
    ext_name: 'iframe',  // NB: must match iframe.cpp:iframe_ext.name
@@ -496,8 +496,7 @@ function iframe_html_save_cb(path)
 function iframe_help(show)
 {
    if (show) {
-      var s =  w3_text('w3-medium w3-bold w3-text-aqua', iframe.title +' help') + '<br><br>'+ iframe.helptext+ '';
-      confirmation_show_content(s, 610, 125);
+      confirmation_show_scrolling_content(iframe.title +' help', iframe.helptext, 610, 125);
    }
    return true;
 }

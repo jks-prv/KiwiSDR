@@ -1,8 +1,19 @@
-// Copyright (c) 2018 John Seamons, ZL4VO/KF6VO
+// Copyright (c) 2018-2026 John Seamons, ZL4VO/KF6VO
 
 var cw = {
    ext_name: 'CW_decoder',    // NB: must match cw_decoder.cpp:cw_decoder_ext.name
    first_time: true,
+   
+   dataW: 1044,
+   dataH_desktop: 300,
+   dataH_phone: 250,
+   canvasW: 1024,
+   canvasH_desktop: 180,
+   spacingH: 20,
+   outputH: 100,
+   ctrlW: 355,
+   ctrlH: 200,
+
    pboff: -1,
    wspace: true,
    test: 0,
@@ -146,6 +157,10 @@ function cw_decoder_output_chars(c)
 
 function cw_decoder_controls_setup()
 {
+   cw.dataH = kiwi_isPhone()? cw.dataH_phone : cw.dataH_desktop;
+   cw.canvasH = cw.canvasH_desktop;
+   if (kiwi_isPhone()) cw.canvasH -= (cw.dataH_desktop - cw.dataH_phone);
+
    var do_test = false, do_help = false;
 	var p = ext_param();
 	if (p) {
@@ -185,9 +200,13 @@ function cw_decoder_controls_setup()
    var data_html =
       time_display_html('cw') +
       
-      w3_div('id-cw-data|left:150px; width:1044px; height:300px; overflow:hidden; position:relative; background-color:mediumBlue;',
-         '<canvas id="id-cw-canvas" width="1024" height="180" style="position:absolute; padding: 10px"></canvas>',
-			w3_div('id-cw-console-msg w3-text-output w3-scroll-down w3-small w3-text-black|top:200px; width:1024px; height:100px; position:absolute; overflow-x:hidden;',
+      w3_div(sprintf('id-cw-data w3-data-panel|width:%dpx; height:%dpx; background-color:mediumBlue',
+         cw.dataW, cw.dataH),
+         sprintf('<canvas id="id-cw-canvas" width="%d" height="%d" style="position:absolute; padding: 10px"></canvas>',
+            cw.canvasW, cw.canvasH),
+			w3_div(
+			   sprintf('id-cw-console-msg w3-text-output w3-scroll-down w3-small w3-text-black|top:%dpx; width:%dpx; height:%dpx; position:absolute; overflow-x:hidden;',
+			      cw.canvasH + cw.spacingH, cw.canvasW, cw.outputH),
 			   '<pre><code id="id-cw-console-msgs"></code></pre>'
 			)
       );
@@ -220,7 +239,7 @@ function cw_decoder_controls_setup()
                   ),
                   w3_inline('',
                      w3_button('w3-margin-T-8 w3-padding-smaller', 'Clear', 'cw_clear_button_cb', 0),
-                     w3_checkbox('w3-margin-L-16 w3-margin-T-8/w3-label-inline w3-label-not-bold/', 'word space corr', 'cw.wspace', true, 'cw_decoder_wsc_cb')
+                     w3_checkbox('w3-margin-L-16 w3-margin-T-8/w3-label-inline w3-label-not-bold/', 'word space<br>correction', 'cw.wspace', true, 'cw_decoder_wsc_cb')
                   )
                )
             ),
@@ -252,6 +271,9 @@ function cw_decoder_controls_setup()
 	ext_panel_show(controls_html, data_html);
 	time_display_setup('cw');
 
+   ext_set_data_width(cw.dataW);
+   ext_set_data_height(cw.dataH);
+
 	cw.canvas = w3_el('id-cw-canvas');
 	cw.canvas.ctx = cw.canvas.getContext("2d");
 
@@ -260,8 +282,7 @@ function cw_decoder_controls_setup()
 	graph_mode(cw.gr, 'fixed', 55-10, 30+5);
 	graph_clear(cw.gr);
 
-   ext_set_data_height(300);
-	ext_set_controls_width_height(380, 200);
+	ext_set_controls_width_height(cw.ctrlW, cw.ctrlH);
 	
 	// our sample file is 12k only
 	if (ext_nom_sample_rate() != 12000)
@@ -269,7 +290,7 @@ function cw_decoder_controls_setup()
 
    ext_send('SET cw_start='+ cw.training_interval);
 	cw.pboff = -1;
-	CW_decoder_environment_changed();
+	CW_decoder_environment_changed( {resize:1} );
 
 	cw_decoder_auto_wpm_cb('', cw.is_auto_wpm);     // prevent content flash when URL "wpm:N" used
    cw_clear_button_cb();
@@ -290,6 +311,9 @@ function CW_decoder_environment_changed(changed)
 	   }
       cw.pboff = pboff;
    }
+
+   if (!changed || !changed.resize) return;
+   ext_set_data_left('id-cw-data', cw.dataW);
 }
 
 function cw_clear_button_cb(path, idx, first)

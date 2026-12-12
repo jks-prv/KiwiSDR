@@ -6,8 +6,7 @@ var nt = {
    first_time: true,
    test_location: false,
    
-   //dataH: 445,
-   dataH: 345,    //jksxx
+   dataH: 345,
    dataW: 1024,
    dataW2: 130 + 1024,
    dataT: 130 + 1024 + 16 + 250,    // including lhs, spacer + options
@@ -257,7 +256,7 @@ function navtex_controls_setup()
    var data_html =
       time_display_html('navtex') +
       
-      w3_div('id-navtex-data w3-display-container'+ wh,
+      w3_div('id-navtex-data w3-data-panel'+ wh,
 
          // re w3-hide: for map to initialize properly it must be initially selected, then it will be hidden if
          // the 'map' URL param was not given.

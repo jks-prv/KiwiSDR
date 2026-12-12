@@ -1,6 +1,6 @@
 // KiwiSDR data demodulator UI
 //
-// Copyright (c) 2024 John Seamons, ZL4VO/KF6VO
+// Copyright (c) 2024-2026 John Seamons, ZL4VO/KF6VO
 
 // TODO
 // sanity check upload data
@@ -16,12 +16,14 @@
 var wspr = {
    ext_name: 'wspr',    // NB: must match wspr.c:wspr_ext.name
    first_time: true,
+   
    dataHP:  30,      // peaks
    dataHS:  150,     // spectrum
    dataHS:  20,      // scale
-   dataH:   200,     // total
+   dataH:   205,     // total(200) + 5px slop to prevent scroll-y
    dataW:   1024,
    ctrlH:   525,
+   
    focus_interval: null,
    server_time_ms: 0,
    local_time_epoch_ms: 0,
@@ -384,7 +386,7 @@ function wspr_controls_setup()
    var data_html =
       time_display_html('wspr') +
 
-      w3_div('id-wspr-data w3-display-container|width:'+ px(wspr.dataW),
+      w3_div(sprintf('id-wspr-data w3-data-panel|width:%dpx; height:%dpx', wspr.dataW, wspr.dataH),
          w3_div('id-wspr-peaks w3-relative|width:1024px; height:30px; background-color:black',
             w3_div('id-wspr-peaks-labels w3-absolute|width:1024px; height:30px')
          ),
@@ -631,6 +633,7 @@ function wspr_environment_changed(changed)
    if (changed.resize) {
       ext_set_data_left('id-wspr-data', wspr.dataW);
 
+      // control panel optimization
       var wh = waterfall_height();
       var ch;
       if (kiwi_isPhone()) {

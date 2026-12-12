@@ -2194,7 +2194,11 @@ function dx_search_ident_cb(path, val, first, cb_a)
 {
    if (first) return;
    //console.log('dx_search_ident_cb idx='+ dx.o.last_search_idx +' val='+ val +' from='+ cb_a[1]);
-   if (cb_a[1] == 'ev') return;   // so we don't run twice
+
+   // desktop: kb1 ev | kb1 | kb1 | ...
+   //  mobile: ev | ev | ev | ...
+   if (!kiwi_isMobile() && cb_a[1] == 'ev') return;   // so we don't run twice the first time
+
    if (val == '') return;
    var idx = dx.o.last_search_idx;
    if (idx >= dx.o.len) idx = 0;

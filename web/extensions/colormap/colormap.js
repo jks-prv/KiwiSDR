@@ -1,9 +1,16 @@
-// Copyright (c) 2021 John Seamons, ZL4VO/KF6VO
+// Copyright (c) 2021-2026 John Seamons, ZL4VO/KF6VO
 
 var cmap = {
    ext_name: 'colormap',     // NB: must match colormap.cpp:colormap_ext.name
    first_time: true,
    
+   dataW: 416,
+   w: 384,
+   dataH:  240,
+   h: 128,
+   ctrlW: 440,
+   ctrlH: 200,
+
    which: 0,
    R: 0, G: 1, B: 2,
    color: [ 'red', 'green', 'blue' ],
@@ -18,8 +25,6 @@ var cmap = {
    drawing: 0,
    last_x: 0,
    mousedown: 0,
-   w: 384,
-   h: 128,
    h_ramp: 32,
    button: 0,
    gain_red: 0,
@@ -120,8 +125,26 @@ function colormap_plot()
 
 function colormap_controls_setup()
 {
+	var data_html =
+      time_display_html('cmap') +
+
+      w3_div('id-cmap-data w3-data-panel|background: #575757; width:'+ px(cmap.dataW) +'; height:'+ px(cmap.dataH),
+         w3_div('w3-margin-left w3-margin-top',
+            w3_div('|left:0px; width:'+ px(cmap.w) +'; height:'+ px(cmap.h) +'; overflow:hidden; position:relative;',
+               '<canvas id="id-cmap-transfer-canvas" width="'+ cmap.w +'" height="'+ cmap.h +'" style="position:absolute"></canvas>',
+               
+               // NB: "touch-action: none" is what keeps scrolling in parent div from interfering with touch events in this div
+               '<canvas id="id-cmap-overlay-canvas" width="'+ cmap.w +'" height="'+ cmap.h +'" style="position:absolute; touch-action: none"></canvas>'
+            )
+         ),
+         
+         w3_div('w3-margin-L-16 w3-margin-T-16|left:0px; width:'+ px(cmap.w) +'; height:'+ px(cmap.h_ramp) +'; background-color:black; overflow:hidden; position:relative;',
+            '<canvas id="id-cmap-ramp-canvas" width="'+ cmap.w +'" height="'+ cmap.h_ramp +'" style="position:absolute"></canvas>'
+         )
+      );
+
 	var controls_html =
-		w3_div('id-colormap-controls w3-text-white',
+		w3_div('id-cmap-controls w3-text-white',
 		   w3_divs('',
             w3_div('w3-medium w3-text-aqua w3-margin-B-16', '<b>Colormap control</b>'),
 
@@ -151,17 +174,6 @@ function colormap_controls_setup()
                   w3_select('w3-text-red', '', 'draw', 'cmap.draw_b', cmap.draw_b, cmap.draw_s, 'colormap_draw_mode_cb', 2), 20,
                   w3_slider('id-cmap-gain-red-slider', '', 'cmap.gain_blue', cmap.gain_blue, -1.04, 1.04, 0.01, 'colormap_color_gain_cb', 2), 40,
                   '&nbsp;', 3, w3_div('id-cmap-gain-blue-field')
-               ),
-               
-               w3_div('|border: 16px solid rgba(255,255,255,0.2); border-radius: 10px; width: 416px',
-                  w3_div('|left:0px; width:'+ px(cmap.w) +'; height:'+ px(cmap.h) +'; overflow:hidden; position:relative;',
-                     '<canvas id="id-cmap-transfer-canvas" width="'+ cmap.w +'" height="'+ cmap.h +'" style="position:absolute"></canvas>',
-                     '<canvas id="id-cmap-overlay-canvas" width="'+ cmap.w +'" height="'+ cmap.h +'" style="position:absolute"></canvas>'
-                  )
-               ),
-               
-               w3_div('w3-margin-L-16 w3-margin-T-16|left:0px; width:'+ px(cmap.w) +'; height:'+ px(cmap.h_ramp) +'; background-color:black; overflow:hidden; position:relative;',
-                  '<canvas id="id-cmap-ramp-canvas" width="'+ cmap.w +'" height="'+ cmap.h_ramp +'" style="position:absolute"></canvas>'
                )
             )
             
@@ -170,14 +182,17 @@ function colormap_controls_setup()
                w3_div('w3-text-css-orange', '<b>Colormap definition</b>'),
                w3_slider('', 'Exp', 'cmap.ef', cmap.ef, -10, 10, 0.1, 'colormap_exp_cb'),
                w3_slider('', 'Gain', 'cmap.gain', cmap.gain, 0, 2, 0.01, 'colormap_gain_cb'),
-               w3_input('id-colormap-input1||size=10')
+               w3_input('id-cmap-input1||size=10')
             )
             */
          )
 		);
 
-	ext_panel_show(controls_html);
-	ext_set_controls_width_height(440, 430);
+	ext_panel_show(controls_html, data_html);
+	ext_set_controls_width_height(cmap.ctrlW, cmap.ctrlH);
+   ext_set_data_height(cmap.dataH);
+   ext_set_data_width(cmap.dataW);
+	time_display_setup('cmap');
 	
    w3_set_highlight_color('id-cmap-btn-red', 'w3-red');
    w3_set_highlight_color('id-cmap-btn-green', 'w3-green');
@@ -201,16 +216,29 @@ function colormap_controls_setup()
       }
 	}
 	
-	var el = w3_el('id-colormap-controls');
-	el.addEventListener("mousedown", colormap_transfer_mousedown_cb, w3.BUBBLING);
-	el.addEventListener("mousemove", colormap_transfer_mousemove_cb, w3.BUBBLING);
-	el.addEventListener("mouseup", colormap_transfer_mouseup_cb, w3.BUBBLING);
+	var el = w3_el('id-cmap-overlay-canvas');
+	el.addEventListener("mousedown", colormap_transfer_down_cb, w3.BUBBLING);
+	el.addEventListener("mousemove", colormap_transfer_move_cb, w3.BUBBLING);
+	el.addEventListener("mouseup", colormap_transfer_up_cb, w3.BUBBLING);
+	if (kiwi_isMobile()) {
+		el.addEventListener('touchstart', colormap_transfer_down_cb, w3.BUBBLING);
+		el.addEventListener('touchmove', colormap_transfer_move_cb, w3.BUBBLING);
+		el.addEventListener('touchend', colormap_transfer_up_cb, w3.BUBBLING);
+	}
 
 	cmap.ramp_canvas = w3_el('id-cmap-ramp-canvas');
 	cmap.ramp_canvas.ctx = cmap.ramp_canvas.getContext("2d");
 
    colormap_select();
 	//colormap_plot();
+}
+
+// automatically called on changes in the environment
+function colormap_environment_changed(changed)
+{
+   if (changed.resize) {
+      ext_set_data_left('id-cmap-data', cmap.dataW);
+   }
 }
 
 function colormap_init()
@@ -482,21 +510,33 @@ function colormap_update_wf_colormap()
 
 function colormap_mouseXY(el, evt)
 {
+   var x, y;
+   if (kiwi_isMobile()) {
+      if (!evt.targetTouches) return false;
+      x = evt.targetTouches[0].pageX; y = evt.targetTouches[0].pageY;
+   } else {
+      x = evt.clientX; y = evt.clientY;
+   }
+
    var rect = w3_el(el).getBoundingClientRect();
-   return { x: Math.round(evt.clientX - rect.left), y: Math.round(evt.clientY - rect.top) };
+   return { x: Math.round(x - rect.left), y: Math.round(y - rect.top) };
 }
 
-function colormap_transfer_mousedown_cb(evt)
+function colormap_transfer_down_cb(evt)
 {
+   //console.log('D'+ cmap.drawing +' '+ cmap.draw_s[cmap.draw]);
+
    switch (cmap.draw) {
    
    case cmap.draw_e.points:
       cmap.mousedown = 1;
+      cmap.drawing = 1;
       break;
 
    case cmap.draw_e.lines:
       if (!cmap.drawing) {
          var xy = colormap_mouseXY('id-cmap-overlay-canvas', evt);
+         if (xy === false) return;
          if (xy.y < -16 || xy.y > (cmap.h + 16) || xy.x < -16 || xy.x > (cmap.w + 16)) return;
          cmap.xy0 = xy;
          cmap.xy1 = null;
@@ -510,21 +550,25 @@ function colormap_transfer_mousedown_cb(evt)
    }
 }
 
-function colormap_transfer_mousemove_cb(evt)
+function colormap_transfer_move_cb(evt)
 {
    var xy;
    if (cmap.which == -1) return;
+   //console.log('M'+ cmap.drawing);
+   if (!cmap.drawing) return;
    
    switch (cmap.draw) {
    
    case cmap.draw_e.points:
       xy = colormap_mouseXY('id-cmap-transfer-canvas', evt);
+      if (xy === false) return;
       //w3_innerHTML('id-owner-info', xy.x.toFixed(0) +','+ xy.y.toFixed(0) +' b='+ evt.buttons +' rgb='+ cmap.rgb);
-      if (!evt.buttons || xy.y < -16 || xy.y > (cmap.h + 16)) return;
+      if (!kiwi_isMobile() && !evt.buttons) return;
+      if (xy.y < -16 || xy.y > (cmap.h + 16)) return;    // ignore Y out-of-bounds
 
       var y_new = w3_clamp(xy.y, 0, cmap.h-1);
       var x = w3_clamp(xy.x, 0, cmap.w-1);
-      if (cmap.mousedown) { cmap.last_x = x; cmap.mousedown = 0; }
+      if (cmap.mousedown) { cmap.last_x = x; cmap.mousedown = 0; }      // capture first x value
       var xinc = (x >= cmap.last_x)? 1:-1;
    
       colormap_draw_transfer(cmap.rgb, cmap.last_x, x, xinc, y_new);
@@ -532,13 +576,13 @@ function colormap_transfer_mousemove_cb(evt)
       break;
    
    case cmap.draw_e.lines:
-      if (!cmap.drawing) return;
       var c = cmap.overlay_canvas.ctx;
       
       if (cmap.xy1)
          c.clearRect(0, 0, cmap.w, cmap.h);
       
       xy = colormap_mouseXY('id-cmap-overlay-canvas', evt);
+      if (xy === false) return;
       c.strokeStyle = 'white';
       c.beginPath();
       c.moveTo(cmap.xy0.x, cmap.xy0.y);
@@ -553,8 +597,10 @@ function colormap_transfer_mousemove_cb(evt)
    }
 }
 
-function colormap_transfer_mouseup_cb(evt, escape)
+function colormap_transfer_up_cb(evt, escape)
 {
+   //console.log('U'+ cmap.drawing);
+
    switch (cmap.draw) {
    
    case cmap.draw_e.lines:
@@ -562,6 +608,7 @@ function colormap_transfer_mouseup_cb(evt, escape)
       
       if (!cmap.xy1) {
          if (escape) cmap.drawing = 0;
+         if (kiwi_isMobile()) cmap.drawing = 0;
          //console.log('UP !MOVE');
          return;
       }
@@ -598,12 +645,13 @@ function colormap_transfer_mouseup_cb(evt, escape)
    var s = JSON.stringify(cmap.save);
    //console.log('SAVE '+ s);
    kiwi_storeWrite('colormap', s);
+   cmap.drawing = 0;
 }
 
 function colormap_escape_key_cb()
 {
    if (cmap.draw == cmap.draw_e.lines && cmap.drawing) {
-      colormap_transfer_mouseup_cb(null, true);
+      colormap_transfer_up_cb(null, true);
       return true;
    }
    
@@ -664,13 +712,12 @@ function colormap_help(show)
 {
    if (show) {
       var s = 
-         w3_text('w3-medium w3-bold w3-text-aqua', 'Colormap Help') +
-         w3_div('w3-text-white',
-            '<br>Select a custom colormap from the <x1>colormap</x1> menu (e.g. "cust1") ' +
+         w3_div('',
+            'Select a custom colormap from the <x1>colormap</x1> menu (e.g. "cust1") ' +
             'then draw by mousing-down in large box. Try the other controls to see their effect. ' +
             'Colormap changes are shown immediately in the waterfall.'
          );
-      confirmation_show_content(s, 610, 150);
+      confirmation_show_scrolling_content('Colormap Help', s, 610, 150);
    }
    return true;
 }

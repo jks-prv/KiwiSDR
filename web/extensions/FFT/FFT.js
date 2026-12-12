@@ -1,10 +1,22 @@
-// Copyright (c) 2016-2021 John Seamons, ZL4VO/KF6VO
+
+// Copyright (c) 2016-2026 John Seamons, ZL4VO/KF6VO
+// Copyright (c) 2026 Christoph Mayer, DL1CH
 
 var fft_a = { KRAS:1, NOVO:2, KHAB:3, REVD:4, SEYD:5, MULT:6 };
 
 var fft = {
    ext_name: 'FFT',     // NB: must match fft.c:fft_ext.name
    first_time: true,
+
+   dataH: 200,
+   dataW: 1024,
+   dataT_integ: 1024,
+   dataT_wf: 1024 + 300,               // including peaks table
+   ctrlW: 285,
+   ctrlW_alpha: 525,
+   ctrlH: 275,
+   ctrlH_alpha: 320,
+
    update_interval: 0,
    passband_mode_altered: false,
    
@@ -215,13 +227,13 @@ function fft_clear()
 	var right = w3_el('id-fft-controls-right');
 
 	if (fft.pre == fft.pre_ALPHA) {
-		ext_set_controls_width_height(525, 320);
+		ext_set_controls_width_height(fft.ctrlW_alpha, fft.ctrlH_alpha);
 		w3_inline_percent_set(left, 49.9);
 		w3_inline_percent_set(right, 49.9);
 		fft_alpha();
 		w3_show(left);
 	} else {
-		ext_set_controls_width_height(285, (fft.func == fft.func_e.WF)? 320:275);
+		ext_set_controls_width_height(fft.ctrlW, (fft.func == fft.func_e.WF)? fft.ctrlH_alpha : fft.ctrlH);
 		w3_inline_percent_set(left, 0);
 		w3_inline_percent_set(right, 100);
 		if (fft.func == fft.func_e.WF) {
@@ -1334,35 +1346,59 @@ function fft_hrw_frame()
 // (same approach as the main waterfall: noise = 50th percentile, signal = 95th)
 function fft_hrw_autoscale_cb(path, val)
 {
-   var h = fft.hrw;
-   if (h.init && h.hist && h.hist_n) {
-      // statistics from the histogram of recent lines (see fft_hrw_frame)
-      // rather than a single-line sort: immune to per-line fluctuation and
-      // to any individual bin (including the DC bin), and O(256) to read out
-      var k;
-      var cum = 0, noise = -255;
-      for (k = 0; k < 256; k++) {
-         cum += h.hist[k];
-         if (cum >= 0.5 * h.hist_n) { noise = k - 255; break; }   // median
+   // --- high-resolution waterfall (existing complex version) ---
+   if (fft.func == fft.func_e.WF) {
+      var h = fft.hrw;
+      if (h.init && h.hist && h.hist_n) {
+         // statistics from the histogram of recent lines (see fft_hrw_frame)
+         // rather than a single-line sort: immune to per-line fluctuation and
+         // to any individual bin (including the DC bin), and O(256) to read out
+         var k;
+         var cum = 0, noise = -255;
+         for (k = 0; k < 256; k++) {
+            cum += h.hist[k];
+            if (cum >= 0.5 * h.hist_n) { noise = k - 255; break; }   // median
+         }
+         // signal = highest level sustained by >= 1 bin per line on average:
+         // a real carrier is present every line so it qualifies, a noise
+         // excursion reaches any given level only occasionally and does not
+         var above = 0, signal = noise;
+         for (k = 255; k >= 0; k--) {
+            above += h.hist[k];
+            if (above >= h.hist_frames) { signal = k - 255; break; }
+         }
+         // floor as the main waterfall autoscale (openwebrx.js waterfall_add);
+         // ceiling follows the strongest sustained signal so carriers far above
+         // the noise (common at high resolution) don't saturate, with the old
+         // noise+30 margin as the noise-only default
+         var maxdb = w3_clamp(Math.max(signal + 5, noise + 30), -170, -10);
+         var mindb = w3_clamp(noise - 10, -190, -30);
+         if (maxdb <= mindb) maxdb = mindb + 10;
+         w3_slider_set('fft.maxdb', maxdb, 'fft_maxdb_cb');
+         w3_slider_set('fft.mindb', mindb, 'fft_mindb_cb');
       }
-      // signal = highest level sustained by >= 1 bin per line on average:
-      // a real carrier is present every line so it qualifies, a noise
-      // excursion reaches any given level only occasionally and does not
-      var above = 0, signal = noise;
-      for (k = 255; k >= 0; k--) {
-         above += h.hist[k];
-         if (above >= h.hist_frames) { signal = k - 255; break; }
-      }
-      // floor as the main waterfall autoscale (openwebrx.js waterfall_add);
-      // ceiling follows the strongest sustained signal so carriers far above
-      // the noise (common at high resolution) don't saturate, with the old
-      // noise+30 margin as the noise-only default
-      var maxdb = w3_clamp(Math.max(signal + 5, noise + 30), -170, -10);
+   } else
+   
+   // --- simple integrate-mode autoscale ---
+   if (fft.func == fft.func_e.INTEG && fft.integ_last) {
+      var data = fft.integ_last;
+      var n = data.length;
+      var sorted = new Uint8Array(n);
+      sorted.set(data);
+      sorted.sort();
+
+      // 20th percentile ≈ noise floor, 95th percentile ≈ strong signals
+      var noise  = sorted[Math.floor(n * 0.20)] - 255;
+      var signal = sorted[Math.floor(n * 0.95)] - 255;
+
+      var maxdb = w3_clamp(Math.max(signal + 5, noise + 25), -170, -10);
       var mindb = w3_clamp(noise - 10, -190, -30);
       if (maxdb <= mindb) maxdb = mindb + 10;
+
       w3_slider_set('fft.maxdb', maxdb, 'fft_maxdb_cb');
       w3_slider_set('fft.mindb', mindb, 'fft_mindb_cb');
    }
+   
 	if (path) setTimeout(function() {w3_radio_unhighlight(path);}, w3_highlight_time);
 }
 
@@ -1467,6 +1503,12 @@ function fft_recv(data_raw)
                   fft.actual_line = h - 1;
                }
 			   } else {
+               // save a copy of the current integrate line for autoscale
+               if (!fft.integ_last || fft.integ_last.length != fft.integ_w)
+                  fft.integ_last = new Uint8Array(fft.integ_w);
+               for (var x=0; x < fft.integ_w; x++)
+                  fft.integ_last[x] = ba[x+o];
+            
                for (var y=0; y < fft.integ_dbl; y++) {
                   c.putImageData(im, 0, fft.integ_yo + (bin * fft.integ_dbl + y));
                }
@@ -1525,6 +1567,7 @@ function fft_recv(data_raw)
 
 function fft_controls_setup()
 {
+   console.error('fft_controls_setup');
    var data_html =
       time_display_html('fft') +
 
@@ -1643,6 +1686,10 @@ function fft_controls_setup()
 	fft.saved_mode = ext_get_mode();
 	time_display_setup('fft');
 
+   ext_set_controls_width_height(fft.ctrlW, fft.ctrlH);
+   ext_set_data_height(fft.dataH);
+   ext_set_data_width(fft.dataT_wf);
+
 	fft.integ_canvas = w3_el('id-fft-integ-canvas');
 	fft.integ_canvas.ctx = fft.integ_canvas.getContext("2d");
 	fft.integ_canvas.im = fft.integ_canvas.ctx.createImageData(fft.integ_w, 1);
@@ -1706,16 +1753,19 @@ function FFT_environment_changed(changed)
    }
    
    if (changed.resize) {
-      var el = w3_el('id-fft-data-wrap');
-      if (!el) return;
-      var peaks_w = (fft.func == fft.func_e.WF)? (300 + 8) : 0;
+      //var el = w3_el('id-fft-data-wrap');
+      //if (!el) return;
+      //var peaks_w = (fft.func == fft.func_e.WF)? (300 + 8) : 0;
       // NB: For large displays this causes the desired effect of data panel centering.
       // The time display remains on the right side because left is applied to id-fft-data-wrap only.
-      var width = fft.integ_w + peaks_w + kiwi.time_display_width;
-      ext_set_data_width(width);
-      var left = Math.max(0, (window.innerWidth - width) / 2);
+      //var width = fft.integ_w + peaks_w + kiwi.time_display_width;
+      //ext_set_data_width(width);
+      //var left = Math.max(0, (window.innerWidth - width) / 2);
       //console.log('FFT peaks resize left='+ left);
-      el.style.left = px(left);
+      //el.style.left = px(left);
+      var dataT = (fft.func == fft.func_e.WF)? fft.dataT_wf : fft.dataT_integ;
+      ext_set_data_width(dataT);
+      ext_set_data_left('id-fft-data-wrap', dataT, {timeW:1});
    }
 }
 
