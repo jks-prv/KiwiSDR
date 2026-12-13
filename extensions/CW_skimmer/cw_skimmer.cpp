@@ -135,6 +135,7 @@ bool CW_skimmer_msgs(char *msg, int rx_chan) {
 
     if (strcmp(msg, "SET cws_stop") == 0) {
         e->skimmer->flush();
+        CW_skimmer_close(rx_chan);
         e->test = false;
         return true;
     }
@@ -175,6 +176,7 @@ bool CW_skimmer_vars() { return ext_vars(&cw_skimmer_ext, "cws"); }
 void CW_skimmer_main()
 {
     ext_register(&cw_skimmer_ext);
+    
     // const char *fn = cfg_string("CW.test_file", NULL, CFG_OPTIONAL);
     const char *fn = "CW.test.au";
     if (!fn || *fn == '\0') return;

@@ -1216,6 +1216,7 @@ function HFDL_blur()
    console.log('HFDL restore dx_db_save='+ hfdl.dx_db_save +' dx_type_save='+ hfdl.dx_type_save.toHex());
    dx.eibi_types_mask = hfdl.dx_type_save;
    dx_database_cb('', hfdl.dx_db_save);
+	ext_send('SET stop');
 }
 
 function HFDL_help(show)
@@ -1229,8 +1230,9 @@ function HFDL_help(show)
          'and saved automatically without causing a browser popup window for each download.' +
 
          '<br><br>URL parameters: <br>' +
-         w3_text('|color:orange', '(menu match) &nbsp; map|split &nbsp; display:[<i>012</i>] &nbsp; ' +
+         w3_text('w3-wrap|color:orange', '(menu match) &nbsp; map|split &nbsp; display:[<i>012</i>] &nbsp; ' +
          'log_time:<i>mins</i> &nbsp; gs:0 &nbsp; test') +
+         
          '<br><br>' +
          'The first URL parameter can be a frequency entry from the "Bands" menu (e.g. "8977") or the ' +
          'numeric part of the blue "full band" entry (e.g. "5" part of "5 MHz" entry). <br>' +
@@ -1238,6 +1240,7 @@ function HFDL_help(show)
          '<i>split</i> will show both. <br>' +
          '[012] refers to the order of selections in the corresponding menu. <br>' +
          '<i>gs:0</i> initially disables display of the ground stations.' +
+         
          '<br><br>' +
          'Keywords are case-insensitive and can be abbreviated. So for example these are valid: <br>' +
          '<i>ext=hfdl,8977</i> &nbsp;&nbsp; ' +
