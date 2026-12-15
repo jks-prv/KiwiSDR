@@ -1910,10 +1910,10 @@ function w3_psa(psa, extra_prop, extra_style, extra_attr)
 {
    var dump = psa && psa.includes('w3-dump');
    if (dump) {
-	   console.log('psa_in=['+ psa +']');
-	   console.log('extra_prop=['+ extra_prop +']');
-	   console.log('extra_style=['+ extra_style +']');
-	   console.log('extra_attr=['+ extra_attr +']');
+	   console.info('w3_psa psa_in=['+ psa +']');
+	   console.info('w3_psa extra_prop=['+ extra_prop +']');
+	   console.info('w3_psa extra_style=['+ extra_style +']');
+	   console.info('w3_psa extra_attr=['+ extra_attr +']');
 	}
 
    if (psa && psa.startsWith('class=')) {
@@ -1936,7 +1936,7 @@ function w3_psa(psa, extra_prop, extra_style, extra_attr)
 	if (extra_attr) attr = w3_sb(attr, extra_attr);
 	if (attr != '') psa = w3_sb(psa, attr);
 
-	if (dump) console.log('psa_out=['+ psa +']');
+	if (dump) console.info('w3_psa psa_out=['+ psa +']');
 	return psa;
 }
 
@@ -1948,7 +1948,8 @@ function w3_psa(psa, extra_prop, extra_style, extra_attr)
 //    { left:'...', middle:'...', right:'...', num:[0123] }
 function w3_psa3(psa3)
 {
-   //if (psa3.includes('w3-dump')) console.log('w3_psa3 in=['+ psa3 +']');
+   var dump = psa3 && psa3.includes('w3-dump');
+   if (dump) console.info('w3_psa3 in=['+ psa3 +']');
    psa3 = psa3 || '';
 
 	var a = psa3.split('||');
@@ -1956,7 +1957,7 @@ function w3_psa3(psa3)
 	   if (a[1].includes('/')) {
 	      var s = a[1].replace(/\//g, '&slash;');
 	      // e.g. ...||... title="foo/bar instead of foo&slash;bar"
-	      console.log('w3_psa3 psa='+ sq(psa3));
+	      console.error('w3_psa3 psa='+ sq(psa3));
 	      console.log('w3_psa3 DANGER: psa attribute part after "||" contained "/", replaced with "&slash;"');
 	      console.log("w3_psa3 before: '||"+ a[1] +"'");
 	      console.log("w3_psa3  after: '||"+ s +"'");
@@ -1968,18 +1969,22 @@ function w3_psa3(psa3)
    var a0 = (a[0] || '').replace(/&slash;/g, '/');
    var a1 = (a[1] || '').replace(/&slash;/g, '/');
    var a2 = (a[2] || '').replace(/&slash;/g, '/');
-   //if (psa3.includes('w3-dump')) console.log(a);
+   if (dump) console.info({t:'w3_psa3', a:a});
 
+   var rv;
    if (a.length == 1)
-      return { left:'', middle:'', right:a0, num:1 };
+      rv = { left:'', middle:'', right:a0, num:1 };
    else
    if (a.length == 2)
-      return { left:'', middle:a0, right:a1, num:2 };
+      rv = { left:'', middle:a0, right:a1, num:2 };
    else
    if (a.length == 3)
-      return { left:a0, middle:a1, right:a2, num:3 };
+      rv = { left:a0, middle:a1, right:a2, num:3 };
    else
-      return { left:'', middle:'', right:'', num:0 };
+      rv = { left:'', middle:'', right:'', num:0 };
+
+   if (dump) console.info(`w3_psa3 out=[${JSON.stringify(rv)}]`);
+   return rv;
 }
 
 // like w3_psa() except returns in original psa format (i.e. not expanded to "class=...")
@@ -1987,29 +1992,29 @@ function w3_psa3(psa3)
 function w3_psa_mix(psa, extra_prop, extra_style, extra_attr)
 {
    var dump = psa.includes('w3-dump');
-   if (dump) console.log('--- w3_psa_mix psa='+ psa);
+   if (dump) console.info(`w3_psa_mix psa=[${psa}]`);
 	var a = psa? psa.split('|') : [];
 
 	var prop = a[0] || '';
-   if (dump) console.log('prop=['+ prop +']');
-   if (dump) console.log('extra_prop=['+ extra_prop +']');
+   if (dump) console.info('w3_psa_mix prop=['+ prop +']');
+   if (dump) console.info('w3_psa_mix extra_prop=['+ extra_prop +']');
 	if (extra_prop) prop = w3_sb(prop, extra_prop);
-   if (dump) console.log('mixed prop=['+ prop +']');
+   if (dump) console.info('w3_psa_mix mixed prop=['+ prop +']');
 
 	var style = a[1] || '';
-   if (dump) console.log('style=['+ style +']');
-   if (dump) console.log('extra_style=['+ extra_style +']');
+   if (dump) console.info('w3_psa_mix style=['+ style +']');
+   if (dump) console.info('w3_psa_mix extra_style=['+ extra_style +']');
 	if (extra_style) style = w3_sbew(';', style, extra_style);
-   if (dump) console.log('mixed style=['+ style +']');
+   if (dump) console.info('w3_psa_mix mixed style=['+ style +']');
 
 	var attr = a[2] || '';     // NB: don't do &vbar; => | expansion here since output is in psa format
-   if (dump) console.log('attr=['+ attr +']');
-   if (dump) console.log('extra_attr=['+ extra_attr +']');
+   if (dump) console.info('w3_psa_mix attr=['+ attr +']');
+   if (dump) console.info('w3_psa_mix extra_attr=['+ extra_attr +']');
 	if (extra_attr) attr = w3_sb(attr, extra_attr);
-   if (dump) console.log('mixed attr=['+ attr +']');
+   if (dump) console.info('w3_psa_mix mixed attr=['+ attr +']');
 
    psa = prop +'|'+ style +'|'+ attr;
-	if (dump) console.log('mix_out=['+ psa +']');
+	if (dump) console.info('w3_psa_mix mix_out=['+ psa +']');
 	return psa;
 }
 
@@ -3470,6 +3475,7 @@ function w3_alert_once(id, psa, msg, close, opts) {
 }
 
 function w3_alert_int(id, psa, msg, close, opts) {
+   var dump = psa && psa.includes('w3-dump');
    path = 'id-alert-'+ id +'-'+ w3int.alert_seq++;
    opts = opts || {};
    if (opts.cancel_all) w3_alert_cancel_all();
@@ -3478,13 +3484,18 @@ function w3_alert_int(id, psa, msg, close, opts) {
    var left = opts.left || '50%';
    var css = sprintf('top: %s; left: %s; width: %s', top, left, width);
    var psa3 = w3_psa3(psa);
-   var psa_outer = w3_psa('w3-alert '+ psa3.middle, path, css);
-   var psa_inner = w3_psa(psa3.right);
-   //console.info(psa_outer);
-   //console.info(psa_inner);
+   var psa_outer = w3_sb('w3-alert', psa3.middle, path, '|', css);
+   var psa_inner = w3_sb(psa3.right, 'w3-wrap');
+   if (dump) {
+      console.info(`w3_alert_int psa=[${psa}]`);
+      console.info(`w3_alert_int psa3.middle=[${psa3.middle}]`);
+      console.info(`w3_alert_int psa3.right=[${psa3.right}]`);
+      console.info(`w3_alert_int psa_outer=[${psa_outer}]`);
+      console.info(`w3_alert_int psa_inner=[${psa_inner}]`);
+   }
    var html =
       w3_div(psa_outer,
-         w3_text('w3-wrap '+ psa_inner, msg),
+         w3_div(psa_inner, msg),
          opts.fadeout? '' : w3_button('w3-margin-T-16 w3-green', 'Close', 'w3int_alert_ok', path)
       );
    
@@ -5018,10 +5029,12 @@ function w3_col_percent(psa)
 // the w3-text makes it inline-block, so no surrounding w3_inline() needed
 function w3_text(psa, text)
 {
+   var dump = psa && psa.includes('w3-dump');
    var style = (psa.includes('w3-padding') || psa.includes('w3-nopad'))? '' : 'padding:0 4px 0 0';
    if (!psa.includes('w3-nobk')) style += '; background-color:inherit';
+   if (dump) console.error(`w3_text psa=[${psa}]`);
 	var s = w3_div(w3_psa_mix(psa, 'w3-text', style), text? text:' ');
-	//console.log(s);
+   if (dump) console.error(`w3_text out=[${s}]`);
 	return s;
 }
 
