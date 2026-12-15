@@ -2665,10 +2665,10 @@ function TDoA_help(show)
          '<br><br>' +
       
          'URL parameters: <br>' +
-         w3_text('|color:orange', '(samp/ref station list) lat:<i>num</i> lon:<i>num</i> z|zoom:<i>num</i> sample:<i>secs</i> <br>' +
+         w3_text('w3-wrap|color:orange', '(samp/ref station list) lat:<i>num</i> lon:<i>num</i> z|zoom:<i>num</i> sample:<i>secs</i> ' +
             'all: result_hosts: hosts: snr:<i>num</i> refs:0 refs:[1-8] submit:') +
          '<br> List of sampling stations and/or reference station IDs. Case-insensitive and can be abbreviated ' +
-         '(e.g. "dcf" matches "DCF77", "cyp2" matches "OTHR/CYP2") <br>' +
+         '(e.g. "dcf" matches "DCF77", "cyp2" matches "OTHR/CYP2") <br><br>' +
          '<span class="w3-css-yellow">New</span> Custom/private sampling hosts can be entered into the station table by using the url parameter: ' +
          w3_text('|color:orange', 'url:<i>id</i>:<i>url</i>') + 'For example <i>ext=tdoa,host1,url:my_tdoa_kiwi:my_kiwi:8073,host2</i>' +
          '<br><br>' +
@@ -2682,9 +2682,10 @@ function TDoA_help(show)
          'refs:[1-8] (cumulatively check/uncheck <i>Reference locations</i> checkboxes e.g. <i>refs:2:3</i>) <br>' +
          'submit: (start TDoA process) <br><br>' +
          
-         'Examples: <i>ext=tdoa,lat:35,lon:35,z:6,cyp2,ur5vib,kuwait,all:,refs:0:2:3,submit:</i> <br>';
+         'Examples: <i>ext=tdoa,lat:35,lon:35,z:6,cyp2,ur5vib,kuwait,<br>' +
+         '&nbsp;&nbsp; all:,refs:0:2:3,submit:</i> <br>';
 
-      confirmation_show_scrolling_content('TDoA Help', s, 625, 650);
+      confirmation_show_scrolling_content('TDoA Help', s, 625, 450);
    }
    return true;
 }

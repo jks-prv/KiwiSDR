@@ -385,8 +385,8 @@ function sig_gen_help(show)
          '<a href="http://kiwisdr.com/info#id-self-test" target="_blank">Test result images</a></li></ul>' +
                   
          'URL parameters: <br>' +
-         w3_text('|color:orange', '<i>kHz</i> or freq:<i>kHz</i>&nbsp; &nbsp; mode:[<i>0123</i>] or &nbsp; off &nbsp; rf &nbsp; af &nbsp; self <br>' +
-            'attn:<i>dB</i> &nbsp; stop:<i>kHz</i> &nbsp; ' +
+         w3_text('w3-wrap|color:orange', '<i>kHz</i> or freq:<i>kHz</i>&nbsp; &nbsp; mode:[<i>0123</i>] or &nbsp; off &nbsp; rf &nbsp; af &nbsp; self ' +
+            '&nbsp; attn:<i>dB</i> &nbsp; stop:<i>kHz</i> &nbsp; ' +
             'step:<i>kHz</i> &nbsp; dwell:<i>msecs</i> &nbsp; sweep') +
          
          '<br><br>Frequencies are in kHz and can use the <x1>k</x1> and <x1>M</x1> suffix notation (e.g. 7.1M). ' +

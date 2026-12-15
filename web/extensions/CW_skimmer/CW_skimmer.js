@@ -318,7 +318,7 @@ function CW_skimmer_help(show)
       var s = 
          'Automatically decodes multiple CW signals within the current passband.';
 
-      confirmation_show_scrolling_content('CW skimmer help', s, 600, 350);
+      confirmation_show_scrolling_content('CW skimmer help', s, 600, 100);
    }
    return true;
 }

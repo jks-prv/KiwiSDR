@@ -509,13 +509,13 @@ function IQ_display_help(show)
    if (show) {
       var s = 
          'URL parameters: <br>' +
-         w3_text('|color:orange', 'gain:<i>num</i> &nbsp; density|points &nbsp; IQ|carrier &nbsp; off|on|BPSK|QPSK|8PSK|MSK100|MSK200 <br>' +
-         'cmax:<i>num</i> &nbsp; cmin:<i>num</i> &nbsp; pll_bw:<i>num</i>') +
-         '<br> Non-numeric values are those appearing in their respective menus. <br>' +
-         'Keywords are case-insensitive and can be abbreviated. <br>' +
-         'So for example this is valid: <i>ext=iq,g:75,poi,car,q,pll:8</i> <br>';
+         w3_text('w3-wrap|color:orange', 'gain:<i>num</i> &nbsp; density|points &nbsp; IQ|carrier &nbsp; off|on|BPSK|QPSK|8PSK|MSK100|MSK200 ' +
+         '&nbsp; cmax:<i>num</i> &nbsp; cmin:<i>num</i> &nbsp; pll_bw:<i>num</i>') +
+         '<br> Non-numeric values are those appearing in their respective menus. ' +
+         'Keywords are case-insensitive and can be abbreviated. ' +
+         'So for example this is valid: <i>ext=iq,g:75,poi,car,q,pll:8</i>';
 
-      confirmation_show_scrolling_content('IQ display help', s, 610, 175);
+      confirmation_show_scrolling_content('IQ display help', s, 610, 190);
    }
    return true;
 }

@@ -2545,7 +2545,7 @@ function FreeDV_help(show)
          'Click a spot to set the decoding frequency and sideband.' +
          '<br><br>' +
 
-         w3_text('|color:orange', 'Procedure for finding a host Kiwi to listen to a FreeDV transmission:') +
+         w3_text('w3-wrap|color:orange', 'Procedure for finding a host Kiwi to listen to a FreeDV transmission:') +
          '<br>' +
          'Zoom and pan the map with the mouse or trackpad into the area with the transmissions you want to decode. ' +
          'The <x1>zoom to</x1> menu zooms to a region. The <x1>2</x1> button shows the full map. ' +
@@ -2603,7 +2603,7 @@ function FreeDV_help(show)
          '<br><br>' +
 
          'URL parameters:<br>' +
-         w3_text('|color:orange', '(freq menu match) (list of host IDs) start test hosts lat:<i>num</i> lon:<i>num</i> z|zoom:<i>num</i>') +
+         w3_text('w3-wrap|color:orange', '(freq menu match) (list of host IDs) start test hosts lat:<i>num</i> lon:<i>num</i> z|zoom:<i>num</i>') +
          '<br>The first parameter can select one of the entries in the <i>freq</i> menu<br>' +
          'e.g. <i>my_kiwi:8073/?ext=freedv,7177</i><br>' +
          '<i>start</i> and <i>test</i> act as if those buttons were initially pressed.<br>' +
@@ -2620,7 +2620,7 @@ function FreeDV_help(show)
          'Then use the current lat/lon/zoom info shown to the right of the help button as the values for the URL parameters.' +
          '<br>e.g. <i>my_kiwi:8073/?ext=freedv,14236,lat:-37.3,lon:175,z:8,ZL4VO,start</i>';
 
-      confirmation_show_scrolling_content('FreeDV decoder Help', s, 610, 650);
+      confirmation_show_scrolling_content('FreeDV decoder Help', s, 610, 450);
    }
    return true;
 }

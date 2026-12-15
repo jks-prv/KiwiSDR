@@ -605,10 +605,10 @@ function Loran_C_help(show)
          'at the location in the display you want moved to the left edge. <br><br>' +
 
          'URL parameters: <br>' +
-         'First and second parameters can optionally be GRIs. <br>' +
+         'First and second parameters can optionally be GRIs. ' +
          'Example: <i>ext=loran,8970,9960</i> <br>';
 
-      confirmation_show_scrolling_content('Loran-C viewer help', s, 500, 200);
+      confirmation_show_scrolling_content('Loran-C viewer help', s, 500, 210);
    }
    return true;
 }

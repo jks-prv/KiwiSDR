@@ -902,7 +902,7 @@ function NAVTEX_help(show)
       var s = 
          'To be supplied...';
 
-      confirmation_show_scrolling_content('Timecode decoder help', s, 610, 200);
+      confirmation_show_scrolling_content('NAVTEX/DSC/Selcall decoder help', s, 610, 200);
    }
    return true;
 }

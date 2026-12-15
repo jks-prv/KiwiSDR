@@ -1291,7 +1291,7 @@ function ALE_2G_help(show)
          'their own menus (except via URL parameters, see below) but suggestions for the downloaded menus on extension startup can be made on the Kiwi forum.' +
    
          '<br><br>URL parameters: <br>' +
-         w3_text('|color:orange', '(menu match or frequency list) &nbsp; lsb &nbsp; format:[<i>0123</i>] &nbsp; display:[<i>0123</i>] &nbsp; scan[:<i>secs</i>] &nbsp; <br>' +
+         w3_text('w3-wrap|color:orange', '(menu match or frequency list) &nbsp; lsb &nbsp; format:[<i>0123</i>] &nbsp; display:[<i>0123</i>] &nbsp; scan[:<i>secs</i>] &nbsp; ' +
          'limit_le:<i>freq</i> &nbsp; limit_ge:<i>freq</i> &nbsp; rec:[<i>0123</i>] &nbsp; rec_time:<i>secs</i> &nbsp; log_time:<i>mins</i> &nbsp; test') +
          '<br><br>' +
          'The first URL parameter can be a frequency entry from one of the menus (e.g. "3596") ' +

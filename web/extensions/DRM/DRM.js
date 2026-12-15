@@ -1882,11 +1882,10 @@ function DRM_help(show)
 {
    if (show) {
       var s = 
-         'Schedule in top panel: Click on green/pink bars to tune a station. <br>' +
-         'Use menu to sort schedule by service, time or frequency. <br>' +
-         'Gray vertical lines are spaced 1 hour apart beginning at 00:00 UTC on the left. <br>' +
-         'Red line shows current UTC time and updates while the extension is running. <br>' +
-         '<br>' +
+         'Schedule in top panel: Click on green/pink bars to tune a station. ' +
+         'Use menu to sort schedule by service, time or frequency. ' +
+         'Gray vertical lines are spaced 1 hour apart beginning at 00:00 UTC on the left. ' +
+         'Red line shows current UTC time and updates while the extension is running. <br><br>' +
       
          'With DRM selective fading can prevent even the strongest signals from being received properly. ' +
          'To see if signal fading is occurring adjust the waterfall "WF max/min" controls carefully so the ' +
@@ -1895,7 +1894,7 @@ function DRM_help(show)
          'Kiwi forum</a> for more information. ' +
          '<br><br><img src="gfx/DRM.sel.fade.png" /><br><br>' +
       
-         'Custom passbands set before invoking the DRM extension will be respected. <br>' +
+         'Custom passbands set before invoking the DRM extension will be respected. ' +
          'For example the passband field of a DX label that has mode DRM, or a passband specification in ' +
          'the URL e.g. "my_kiwi.com:8073/?pb=0,5k&ext=drm" ' +
          '<hr>' +
