@@ -36,6 +36,7 @@ Boston, MA  02110-1301, USA.
 #include "ext_int.h"
 #include "debug.h"
 #include "services.h"
+#include "ansi.h"
 
 #include <string.h>
 #include <ctype.h>
@@ -47,19 +48,19 @@ Boston, MA  02110-1301, USA.
 
 // This file is compiled twice into two different object files:
 // Once with EDATA_EMBED defined when installed as the production server in /usr/local/bin
-// Once with EDATA_DEVEL defined when compiled into the build directory during development 
+// Once with EDATA_DEVEL defined when compiled into the build directory during development
 
 //#define WEB_DBG
 #ifdef WEB_DBG
-	#define web_prf(fmt, ...) \
-	    printf(fmt,  ## __VA_ARGS__);
+    #define web_prf(fmt, ...) \
+        printf(fmt,  ## __VA_ARGS__);
 #else
-	#define web_prf(fmt, ...)
+    #define web_prf(fmt, ...)
 #endif
 
 static int bsearch_edatacomp(const void *key, const void *elem)
 {
-	embedded_files_t *ef_elem = (embedded_files_t *) elem;
+    embedded_files_t *ef_elem = (embedded_files_t *) elem;
     return strcmp((char *) key, ef_elem->name);
 }
 
@@ -99,102 +100,102 @@ int web_caching_debug;
 
 static const char* edata(const char *uri, bool cache_check, size_t *size, time_t *mtime, bool *is_file)
 {
-	const char* data = NULL;
-	bool absPath = (uri[0] == '/');
-	const char *type, *subtype, *reason;
-	
+    const char* data = NULL;
+    bool absPath = (uri[0] == '/');
+    const char *type, *subtype, *reason;
+
     type = cache_check? "cache check" : "fetch file";
     *is_file = false;
 
 #ifdef EDATA_EMBED
-	// The normal background daemon loads files from in-memory embedded data for speed.
-	// In development mode these files are always loaded from the local filesystem.
-	data = edata_lookup(edata_embed, uri, size);
-	if (data) {
-		// In production mode the only thing we have is the server binary build time.
-		// But this is okay since because that's the origin of the data and the binary is
-		// only updated when a software update occurs.
-		*mtime = timer_server_build_unix_time();
-		subtype = "edata_embed file";
-		reason = "using server build";
-	}
+    // The normal background daemon loads files from in-memory embedded data for speed.
+    // In development mode these files are always loaded from the local filesystem.
+    data = edata_lookup(edata_embed, uri, size);
+    if (data) {
+        // In production mode the only thing we have is the server binary build time.
+        // But this is okay since because that's the origin of the data and the binary is
+        // only updated when a software update occurs.
+        *mtime = timer_server_build_unix_time();
+        subtype = "edata_embed file";
+        reason = "using server build";
+    }
 #endif
 
-	// some large, seldom-changed files are always loaded from memory, even in development mode
-	if (!data) {
-		data = edata_lookup(edata_always, uri, size);
-		if (data) {
-		    subtype = "edata_always file";
+    // some large, seldom-changed files are always loaded from memory, even in development mode
+    if (!data) {
+        data = edata_lookup(edata_always, uri, size);
+        if (data) {
+            subtype = "edata_always file";
 #ifdef EDATA_EMBED
-			// In production mode the only thing we have is the server binary build time.
-			// But this is okay since because that's the origin of the data and the binary is
-			// only updated when a software update occurs.
-			*mtime = timer_server_build_unix_time();
-			reason = "using server build";
+            // In production mode the only thing we have is the server binary build time.
+            // But this is okay since because that's the origin of the data and the binary is
+            // only updated when a software update occurs.
+            *mtime = timer_server_build_unix_time();
+            reason = "using server build";
 #else
-			// In development mode this is better than the constantly-changing server binary
-			// (i.e. the obj_keep/edata_always.o file is rarely updated).
-			// NB: mtime_obj_keep_edata_always_o is only updated once per server restart.
-			*mtime = mtime_obj_keep_edata_always_o;
-			reason = "using edata_always.o";
+            // In development mode this is better than the constantly-changing server binary
+            // (i.e. the obj_keep/edata_always.o file is rarely updated).
+            // NB: mtime_obj_keep_edata_always_o is only updated once per server restart.
+            *mtime = mtime_obj_keep_edata_always_o;
+            reason = "using edata_always.o";
 #endif
-		}
-	}
+        }
+    }
 
-	if (!data) {
-		data = edata_lookup(edata_always2, uri, size);
-		if (data) {
-		    subtype = "edata_always2 file";
+    if (!data) {
+        data = edata_lookup(edata_always2, uri, size);
+        if (data) {
+            subtype = "edata_always2 file";
 #ifdef EDATA_EMBED
-			// In production mode the only thing we have is the server binary build time.
-			// But this is okay since because that's the origin of the data and the binary is
-			// only updated when a software update occurs.
-			*mtime = timer_server_build_unix_time();
-			reason = "using server build";
+            // In production mode the only thing we have is the server binary build time.
+            // But this is okay since because that's the origin of the data and the binary is
+            // only updated when a software update occurs.
+            *mtime = timer_server_build_unix_time();
+            reason = "using server build";
 #else
-			// In development mode this is better than the constantly-changing server binary
-			// (i.e. the obj_keep/edata_always2.o file is rarely updated).
-			// NB: mtime_obj_keep_edata_always2_o is only updated once per server restart.
-			*mtime = mtime_obj_keep_edata_always2_o;
-			reason = "using edata_always2.o";
+            // In development mode this is better than the constantly-changing server binary
+            // (i.e. the obj_keep/edata_always2.o file is rarely updated).
+            // NB: mtime_obj_keep_edata_always2_o is only updated once per server restart.
+            *mtime = mtime_obj_keep_edata_always2_o;
+            reason = "using edata_always2.o";
 #endif
-		}
-	}
+        }
+    }
 
     if (data)
-	    web_printf_all("%-16s %s, %s, %s: mtime=[%s] %s\n", "EDATA", type, subtype, reason, var_ctime_static(mtime), uri);
+        web_printf_all("%-16s %s, %s, %s: mtime=[%s] %s\n", "EDATA", type, subtype, reason, var_ctime_static(mtime), uri);
 
 #ifdef EDATA_EMBED
-	// only root-referenced files are opened from filesystem when in embedded (production) mode
-	if (!absPath)
-		return data;
+    // only root-referenced files are opened from filesystem when in embedded (production) mode
+    if (!absPath)
+        return data;
 #endif
 
-	// to speed edit-copy-compile-debug development, load the files from the local filesystem
-	bool free_uri2 = false;
-	char *uri2 = (char *) uri;
+    // to speed edit-copy-compile-debug development, load the files from the local filesystem
+    bool free_uri2 = false;
+    char *uri2 = (char *) uri;
 
 #ifdef EDATA_DEVEL
-	if (!absPath) {
-		asprintf(&uri2, "web/%s", uri);
+    if (!absPath) {
+        asprintf(&uri2, "web/%s", uri);
         web_prf("-> ASPRINTF edata() uri2 %p %d<%s>\n", uri2, strlen(uri2), uri2);
-		free_uri2 = true;
-	}
+        free_uri2 = true;
+    }
 #endif
 
-	// try as a local file
-	// NB: in embedded mode this can be true if loading an extension from an absolute path,
-	// so this code is not enclosed in an "#ifdef EDATA_DEVEL".
-	if (!data) {
+    // try as a local file
+    // NB: in embedded mode this can be true if loading an extension from an absolute path,
+    // so this code is not enclosed in an "#ifdef EDATA_DEVEL".
+    if (!data) {
 
         // Since the file content must be known during the cache_check pass (for "%[" substitution dirty testing)
         // keep the content buffer for the possible fetch_file pass which might happen immediately after.
-		static char *last_uri2_read;
-		static const char *last_data, *last_free;
-		static size_t last_size;
-		static time_t last_mtime;
-		struct stat st;
-		bool nofile = false;
+        static char *last_uri2_read;
+        static const char *last_data, *last_free;
+        static size_t last_size;
+        static time_t last_mtime;
+        struct stat st;
+        bool nofile = false;
 
         // NB: This is tricky. We must handle the freeing of the file buffer ourselves because it
         // cannot be done correctly by the caller. If we're holding the buffer after the cache check
@@ -202,8 +203,8 @@ static const char* edata(const char *uri, bool cache_check, size_t *size, time_t
         // caching is allowed, then the caller never has a chance to free the buffer. We must do
         // that on the delayed entry to the next cache check.
 
-		if (cache_check ||
-		    (!cache_check && (last_uri2_read == NULL || strlen(uri2) != strlen(last_uri2_read) || strcmp(uri2, last_uri2_read) != 0))) {
+        if (cache_check ||
+            (!cache_check && (last_uri2_read == NULL || strlen(uri2) != strlen(last_uri2_read) || strcmp(uri2, last_uri2_read) != 0))) {
             //printf(">CONSIDER cache_check=%d %s\n", cache_check, uri2);
             bool fail = false;
             int fd;
@@ -250,8 +251,8 @@ static const char* edata(const char *uri, bool cache_check, size_t *size, time_t
                 last_uri2_read = NULL;
                 nofile = true;
             }
-		} else {
-		    if (last_data != NULL) {
+        } else {
+            if (last_data != NULL) {
                 //printf(">USE-ONCE %p %d %s\n", last_data, last_size, uri2);
                 data = last_data;
                 *size = last_size;
@@ -262,11 +263,11 @@ static const char* edata(const char *uri, bool cache_check, size_t *size, time_t
                 last_data = NULL;
                 // but note last_free remains valid until next cache_check
             }
-		}
+        }
 
         type = cache_check? "cache check" : "fetch file";
-		char *suffix = strrchr(uri2, '.');
-		bool isJS = (suffix && strcmp(suffix, ".js") == 0);
+        char *suffix = strrchr(uri2, '.');
+        bool isJS = (suffix && strcmp(suffix, ".js") == 0);
 
         if (nofile) {
             *mtime = 0;
@@ -286,14 +287,14 @@ static const char* edata(const char *uri, bool cache_check, size_t *size, time_t
             }
         }
         web_printf_all("%-16s %s, %s: mtime=[%s] %s %s\n", "EDATA", type, reason, var_ctime_static(mtime), uri, uri2);
-	    *is_file = nofile? false:true;
-	}
+        *is_file = nofile? false:true;
+    }
 
-	if (free_uri2) {
+    if (free_uri2) {
         web_prf("-> FREE edata() uri2 %p %d<%s>\n", uri2, strlen(uri2), uri2);
-	    kiwi_asfree(uri2);
-	}
-	return data;
+        kiwi_asfree(uri2);
+    }
+    return data;
 }
 
 static char *cached_o_uri;
@@ -307,64 +308,64 @@ static bool cached_is_file;
 static const char* edata_with_file_ext(char **o_uri, bool free_o_uri, bool *free_uri, const char *prefix_list[],
     bool cache_check, size_t *size, time_t *mtime, bool *is_min, bool *is_gzip, bool *is_file)
 {
-	const char *edata_data = NULL;
-	// the ".html" is here so a URL of "mykiwi:8073/admin" will match admin.html file
-	const char *zip_suffix[] = { ".gz", "", ".html.gz", ".html" };
-	const char *no_zip_suffix[] = { "", ".html" };
+    const char *edata_data = NULL;
+    // the ".html" is here so a URL of "mykiwi:8073/admin" will match admin.html file
+    const char *zip_suffix[] = { ".gz", "", ".html.gz", ".html" };
+    const char *no_zip_suffix[] = { "", ".html" };
     char *uri, *uri2;
-	const char *no_prefix[] = { "", NULL };
-	if (prefix_list == NULL) prefix_list = no_prefix;
-	
-	web_printf_all("%-16s basename: %s prefixes: ", cache_check? "CACHE_CHECK":"REQUEST", *o_uri);
-	if (web_caching_debug & WEB_CACHING_DEBUG_ALL) {
+    const char *no_prefix[] = { "", NULL };
+    if (prefix_list == NULL) prefix_list = no_prefix;
+
+    web_printf_all("%-16s basename: %s prefixes: ", cache_check? "CACHE_CHECK":"REQUEST", *o_uri);
+    if (web_caching_debug & WEB_CACHING_DEBUG_ALL) {
         for (char **pre = (char **) prefix_list; *pre != NULL; pre++) {
             web_printf_all("%s ", (**pre == '\0')? "[./]" : *pre);
         }
     }
-	
-	// a CACHE_CHECK is very likely to be followed by a REQUEST for the same file, so cache that case
-	if (cached_edata_data != NULL && strcmp(*o_uri, cached_o_uri) == 0) {
-	    web_printf_all(" ### REQUEST_CACHE_HIT ### %p\n", cached_edata_data);
-	    *size = cached_size;
-	    *mtime = cached_mtime;
-	    *is_min = cached_is_min;
-	    *is_gzip = cached_is_gzip;
-	    *is_file = cached_is_file;
-	    return cached_edata_data;
-	}
-	
-	web_printf_all("\n");
-	
-	char *sp;
-	const char **suffix;
-	int suffix_len;
-	
+
+    // a CACHE_CHECK is very likely to be followed by a REQUEST for the same file, so cache that case
+    if (cached_edata_data != NULL && strcmp(*o_uri, cached_o_uri) == 0) {
+        web_printf_all(" ### REQUEST_CACHE_HIT ### %p\n", cached_edata_data);
+        *size = cached_size;
+        *mtime = cached_mtime;
+        *is_min = cached_is_min;
+        *is_gzip = cached_is_gzip;
+        *is_file = cached_is_file;
+        return cached_edata_data;
+    }
+
+    web_printf_all("\n");
+
+    char *sp;
+    const char **suffix;
+    int suffix_len;
+
     sp = strrchr(*o_uri, '.');
     //lprintf("sp=%p %s %s\n", sp, sp, *o_uri);
     // sp == NULL case needed to catch "mykiwi:8073/admin" case mentioned above (e.g. admin.min.html)
-	int check_for_minified = (sp == NULL || !strcmp(sp, ".js") || !strcmp(sp, ".css") || !strcmp(sp, ".html"))? 1:0;
-	if (sp == NULL) sp = (char *) "";
+    int check_for_minified = (sp == NULL || !strcmp(sp, ".js") || !strcmp(sp, ".css") || !strcmp(sp, ".html"))? 1:0;
+    if (sp == NULL) sp = (char *) "";
     //lprintf("check_for_minified=%d sp=%p %s %s\n", check_for_minified, sp, sp, *o_uri);
 
     bool check_min_first = true;    // when check_min_first == true minimization check will be overridden by check_for_minified == 0
-    
+
 #ifdef EDATA_DEVEL
-	if (!use_foptim) {
-	    // In EDATA_DEVEL mode use non-optimized file versions since re-optimization doesn't normally occur after each file edit.
-	    // "-fopt" run arg can be used to force optimized files to be used as with EDATA_EMBED mode.
+    if (!use_foptim) {
+        // In EDATA_DEVEL mode use non-optimized file versions since re-optimization doesn't normally occur after each file edit.
+        // "-fopt" run arg can be used to force optimized files to be used as with EDATA_EMBED mode.
         suffix = no_zip_suffix;
         suffix_len = ARRAY_LEN(no_zip_suffix);
         check_min_first = false;
         // NB: checks regular file first but then always goes on to check for minimized version
-	} else
+    } else
 #endif
     {
         suffix = zip_suffix;
         suffix_len = ARRAY_LEN(zip_suffix);
     }
-	
-	*free_uri = FALSE;      // don't free the first one
-	for (int cm = (check_min_first? check_for_minified:0); cm >= 0 && cm <= 1; cm = cm + (check_min_first? -1:1)) {
+
+    *free_uri = FALSE;      // don't free the first one
+    for (int cm = (check_min_first? check_for_minified:0); cm >= 0 && cm <= 1; cm = cm + (check_min_first? -1:1)) {
 
         for (char **pre = (char **) prefix_list; *pre != NULL && !edata_data; pre++) {
             for (int i = 0; i < suffix_len && !edata_data; i++) {
@@ -391,9 +392,9 @@ static const char* edata_with_file_ext(char **o_uri, bool free_o_uri, bool *free
             }
         }
     }
-    
-    web_printf_all("%-16s %p %s %s %s%s\n", edata_data? "RTN-FOUND" : "RTN-NIL",
-        edata_data, uri, cache_check? "CACHE_CHECK":"REQUEST", *is_min? "MIN ":"", *is_gzip? "GZIP":"");
+
+    web_printf_all("%-16s" NORM " %p %s %s" NORM " %s%s\n", edata_data? GREEN "RTN-FOUND" : RED "RTN-NIL",
+        edata_data, uri, cache_check? YELLOW "CACHE_CHECK" : CYAN "REQUEST", *is_min? "MIN ":"", *is_gzip? "GZIP":"");
     if (*is_gzip) uri[strlen(uri) - 3] = '\0';      // remove ".gz" suffix
 
     if (cache_check) {
@@ -423,10 +424,10 @@ static const char* edata_with_file_ext(char **o_uri, bool free_o_uri, bool *free
 
 
 typedef struct {
-	char *id, *encoded, *decoded;
+    char *id, *encoded, *decoded;
 } iparams_t;
 
-#define	N_IPARAMS	32
+#define N_IPARAMS   32
 static iparams_t iparams[N_IPARAMS];
 static int n_iparams;
 
@@ -435,18 +436,18 @@ void iparams_add(const char *id, char *encoded)
     // Save encoded in case it's a string.
     // Encoded is needed for substitution in .js files (not currently used).
     // And decoded is needed for substitution in HTML files.
-	iparams_t *ip = &iparams[n_iparams];
-	//if (n_iparams == 0) printf(RED "iparams_add: n_iparams==0 %p %p" NONL, ip->id, ip->decoded);
-	
-	// free previous before reusing
-	kiwi_asfree(ip->id);
-	kiwi_asfree(ip->encoded);
-	kiwi_ifree(ip->decoded, "iparams_add");
-	
-	// id and/or encoded can be const, so malloc a copy which is freed above if we're called again
-	ip->id = strdup((char *) id);
-	ip->encoded = strdup(encoded);
-	int n = strlen(encoded);
+    iparams_t *ip = &iparams[n_iparams];
+    //if (n_iparams == 0) printf(RED "iparams_add: n_iparams==0 %p %p" NONL, ip->id, ip->decoded);
+
+    // free previous before reusing
+    kiwi_asfree(ip->id);
+    kiwi_asfree(ip->encoded);
+    kiwi_ifree(ip->decoded, "iparams_add");
+
+    // id and/or encoded can be const, so malloc a copy which is freed above if we're called again
+    ip->id = strdup((char *) id);
+    ip->encoded = strdup(encoded);
+    int n = strlen(encoded);
     //real_printf("iparams_add: %d %s ENC:%d<%s>\n", n_iparams, ip->id, n, ip->encoded);
 
     ip->decoded = (char *) kiwi_imalloc("iparams_add", n + SPACE_FOR_NULL);
@@ -454,124 +455,148 @@ void iparams_add(const char *id, char *encoded)
     //real_printf("iparams_add: %d %s DEC1:%d<%s>\n", n_iparams, ip->id, strlen(ip->decoded), ip->decoded);
 
     bool html_head = (strcmp(id, "HTML_HEAD") == 0);
-	if (strcmp(id, "USER_LOGIN") == 0 || html_head)
-	    ip->decoded = kiwi_json_to_html(ip->decoded, /* doBR */ !html_head);
+    if (strcmp(id, "USER_LOGIN") == 0 || html_head)
+        ip->decoded = kiwi_json_to_html(ip->decoded, /* doBR */ !html_head);
     //real_printf("iparams_add: %d %s html_head=%d DEC2:%d<%s>\n", n_iparams, ip->id, html_head, strlen(ip->decoded), ip->decoded);
-	n_iparams++;
+    n_iparams++;
 }
 
 static bool index_params_cb(cfg_t *cfg, void *param1, void *param2, jsmntok_t *jt, int seq, int hit, int lvl, int rem, void **rval)
 {
-	char *json = cfg_get_json(NULL);
-	if (json == NULL || rem == 0)
-		return false;
-	
+    char *json = cfg_get_json(NULL);
+    if (json == NULL || rem == 0)
+        return false;
+
     static char *id_last;
 
-	check(n_iparams < N_IPARAMS);
-	iparams_t *ip = &iparams[n_iparams];
-	char *s = &json[jt->start];
-	int n = jt->end - jt->start;
-	if (JSMN_IS_ID(jt)) {
-		id_last = (char *) kiwi_imalloc("index_params_cb", n + SPACE_FOR_NULL);
-		mg_url_decode(s, n, id_last, n + SPACE_FOR_NULL, 0);
-		//real_printf("index_params_cb: %d %d/%d/%d/%d ID %d <%s>\n", n_iparams, seq, hit, lvl, rem, n, id_last);
-	} else {
-		char *encoded = (char *) kiwi_imalloc("index_params_cb", n + SPACE_FOR_NULL);
-		kiwi_strncpy(encoded, s, n + SPACE_FOR_NULL);
-		//real_printf("index_params_cb: %d %d/%d/%d/%d VAL %s: <%s>\n", n_iparams, seq, hit, lvl, rem, id_last, encoded);
-		iparams_add(id_last, encoded);
-		kiwi_ifree(id_last, "id_last");
-		kiwi_ifree(encoded, "encoded");
-	}
-	
-	return false;
+    check(n_iparams < N_IPARAMS);
+    iparams_t *ip = &iparams[n_iparams];
+    char *s = &json[jt->start];
+    int n = jt->end - jt->start;
+    if (JSMN_IS_ID(jt)) {
+        id_last = (char *) kiwi_imalloc("index_params_cb", n + SPACE_FOR_NULL);
+        mg_url_decode(s, n, id_last, n + SPACE_FOR_NULL, 0);
+        //real_printf("index_params_cb: %d %d/%d/%d/%d ID %d <%s>\n", n_iparams, seq, hit, lvl, rem, n, id_last);
+    } else {
+        char *encoded = (char *) kiwi_imalloc("index_params_cb", n + SPACE_FOR_NULL);
+        kiwi_strncpy(encoded, s, n + SPACE_FOR_NULL);
+        //real_printf("index_params_cb: %d %d/%d/%d/%d VAL %s: <%s>\n", n_iparams, seq, hit, lvl, rem, id_last, encoded);
+        iparams_add(id_last, encoded);
+        kiwi_ifree(id_last, "id_last");
+        kiwi_ifree(encoded, "encoded");
+    }
+
+    return false;
+}
+
+// Found that Firefox on ios 27 sometimes seems to load the .css files in different order compared
+// to our generated <link> tags. AI suggested concatenating all the .css files into one file,
+// similar to what we do for background server mode (EDATA_EMBED).
+// Do this for each request of index.html type of files so that changes during the development
+// cycle are reflected immediately.
+void iparams_build_gen_css(char *uri)
+{
+    if (bg || use_foptim) return;
+    printf(GREEN "iparams_build_gen_css %s" NONL, uri);
+
+    const char *cat_list_css[8] = {
+        // order is very important here
+        "pkgs/font-awesome-4.6.3/css/font-awesome.min.css",
+        "pkgs/text-security/text-security-disc.css",
+        "pkgs/w3.css",
+        "kiwi/w3_ext.css",
+        "openwebrx/openwebrx.css",
+        "pkgs/js/coloris/coloris.css",
+        "kiwi/kiwi.css",
+        NULL
+    };
+
+    char *sb = NULL;
+    for (int i=0; cat_list_css[i] != NULL; i++) {
+        sb = kstr_asprintf(sb, "cat web/%s %s web/kiwisdr.new.css; ", cat_list_css[i], i? ">>":">");
+    }
+    blocking_system("%s", kstr_sp(sb));
+    kstr_free(sb);
+    blocking_system("mv web/kiwisdr.new.css web/kiwisdr.cat.css");
 }
 
 void reload_index_params()
 {
-	int i;
-	char *sb, *sb2;
-	
-	n_iparams = 0;
-	//cfg_walk("index_html_params", cfg_print_tok, NULL, NULL);
-	cfg_walk("index_html_params", index_params_cb, NULL, NULL);
-	
-	
-	// To aid development, only use packages when running in embedded mode (i.e. background mode),
-	// or in development mode when "-fopt" argument is used.
-	// Otherwise javascript errors would give line numbers in the optimized files
-	// which are useless for debugging.
-	// Currently this only applies to the kiwisdr.min.{js,css} package.
-	int embed = bg? 1 : (use_foptim? 1:0);
+    int i;
+    char *sb, *sb2;
 
-	const char *gen_list_css[2][8] = {
-	    {
-	        // order is very important here
-		    "pkgs/font-awesome-4.6.3/css/font-awesome.min.css",
-		    "pkgs/text-security/text-security-disc.css",
-		    "pkgs/w3.css",
-		    "kiwi/w3_ext.css",
-		    "openwebrx/openwebrx.css",
-		    "pkgs/js/coloris/coloris.css",
-		    "kiwi/kiwi.css",
-		    NULL
-		}, {
-		    "kiwisdr.min.css",
-		    NULL
-		}
-	};
+    n_iparams = 0;
+    //cfg_walk("index_html_params", cfg_print_tok, NULL, NULL);
+    cfg_walk("index_html_params", index_params_cb, NULL, NULL);
 
-	sb = NULL;
-	for (i=0; gen_list_css[embed][i] != NULL; i++) {
-		sb = kstr_asprintf(sb, "<link rel=\"stylesheet\" type=\"text/css\" href=\"%s\" />\n", gen_list_css[embed][i]);
+
+    // To aid development, only use packages when running in embedded mode (i.e. background mode),
+    // or in development mode when "-fopt" argument is used.
+    // Otherwise javascript errors would give line numbers in the optimized files
+    // which are useless for debugging.
+    // Currently this only applies to the kiwisdr.min.{js,css} package.
+    int embed = bg? 1 : (use_foptim? 1:0);
+
+    const char *gen_list_css[2][2] = {
+        {
+            "kiwisdr.cat.css",
+            NULL
+        }, {
+            "kiwisdr.min.css",
+            NULL
+        }
+    };
+
+    sb = NULL;
+    for (i=0; gen_list_css[embed][i] != NULL; i++) {
+        sb = kstr_asprintf(sb, "<link rel=\"stylesheet\" type=\"text/css\" href=\"%s\" media=\"all\" />\n", gen_list_css[embed][i]);
         web_prf("-> ASPRINTF reload_index_params() LINK %p %d<%s>\n", kstr_sp(sb), strlen(kstr_sp(sb)), kstr_sp(sb));
-	}
-	iparams_add("GEN_LIST_CSS", kstr_sp(sb));
-	kstr_free(sb);
-	
-	const char *gen_list_js[2][16] = {
-	    {
-		    "kiwi/kiwi_util.js",
-		    "kiwi/kiwi.js",
-		    "kiwi/kiwi_ui.js",
-		    "kiwi/kiwi_map.js",
-		    "kiwi/ant_switch.js",
-		    "kiwi/noise_blank.js",
-		    "kiwi/noise_filter.js",
-		    "kiwi/w3_util.js",
-		    "kiwi/waterfall.js",
-		    "pkgs/w3color.js",
-		    "kiwi/monitor.js",
-		    "openwebrx.js",
-		    "ima_adpcm.js",
-		    "audio.js",
-		    //"pkgs/xdLocalStorage/xd-utils.js",
-		    //"pkgs/xdLocalStorage/xdLocalStorage.js",
-		    "extensions/ext.js",
-		    NULL
-		}, {
-		    "kiwisdr.min.js",
-		    NULL
-		}
-	};
+    }
+    iparams_add("GEN_LIST_CSS", kstr_sp(sb));
+    kstr_free(sb);
 
-	sb = NULL;
-	for (i=0; gen_list_js[embed][i] != NULL; i++) {
-		sb = kstr_asprintf(sb, "<script src=\"%s\"></script>\n", gen_list_js[embed][i]);
+    const char *gen_list_js[2][16] = {
+        {
+            "kiwi/kiwi_util.js",
+            "kiwi/kiwi.js",
+            "kiwi/kiwi_ui.js",
+            "kiwi/kiwi_map.js",
+            "kiwi/ant_switch.js",
+            "kiwi/noise_blank.js",
+            "kiwi/noise_filter.js",
+            "kiwi/w3_util.js",
+            "kiwi/waterfall.js",
+            "pkgs/w3color.js",
+            "kiwi/monitor.js",
+            "openwebrx.js",
+            "ima_adpcm.js",
+            "audio.js",
+            //"pkgs/xdLocalStorage/xd-utils.js",
+            //"pkgs/xdLocalStorage/xdLocalStorage.js",
+            "extensions/ext.js",
+            NULL
+        }, {
+            "kiwisdr.min.js",
+            NULL
+        }
+    };
+
+    sb = NULL;
+    for (i=0; gen_list_js[embed][i] != NULL; i++) {
+        sb = kstr_asprintf(sb, "<script src=\"%s\"></script>\n", gen_list_js[embed][i]);
         web_prf("-> ASPRINTF reload_index_params() SCRIPT %p %d<%s>\n", kstr_sp(sb), strlen(kstr_sp(sb)), kstr_sp(sb));
-	}
-	iparams_add("GEN_LIST_JS", kstr_sp(sb));
-	kstr_free(sb);
+    }
+    iparams_add("GEN_LIST_JS", kstr_sp(sb));
+    kstr_free(sb);
 
-	// add the list of extensions (only used by admin.html)
+    // add the list of extensions (only used by admin.html)
 #ifdef USE_SDR
-	sb = extint_list_js();
-	iparams_add("EXT_LIST_JS", kstr_sp(sb));
-	//real_printf("%s\n", kstr_sp(sb));
-	kstr_free(sb);
+    sb = extint_list_js();
+    iparams_add("EXT_LIST_JS", kstr_sp(sb));
+    //real_printf("%s\n", kstr_sp(sb));
+    kstr_free(sb);
 #else
-	iparams_add("EXT_LIST_JS", (char *) "");
+    iparams_add("EXT_LIST_JS", (char *) "");
 #endif
 }
 
@@ -580,15 +605,15 @@ static int cached_served;
 
 static void web_has_served(int ev, char *ip_unforwarded, char *ip_forwarded, const char *fn_s)
 {
-	conn_t *c;
-	int ch;
+    conn_t *c;
+    int ch;
     rx_chan_t *rx;
     const char *ev_s = (ev == MG_EV_HTTP_MSG)? "SENT" : "CACHED";
     bool found = false;
     bool loopback_unforwarded = (strcmp(ip_unforwarded, "127.0.0.1") == 0);
     bool loopback_forwarded = (strcmp(ip_forwarded, "127.0.0.1") == 0);
     char *ip_s = loopback_unforwarded? ip_forwarded : ip_unforwarded;
-    
+
     // NB: unknown why this happens -- we have no way to determine ip in this case
     if (loopback_unforwarded && loopback_forwarded) {
         web_printf_served("SERVED: BOTH loopback %s\n", fn_s);
@@ -597,26 +622,26 @@ static void web_has_served(int ev, char *ip_unforwarded, char *ip_forwarded, con
 
     for (rx = rx_channels, ch = 0; rx < &rx_channels[rx_chans]; rx++, ch++) {
         if (!rx->busy) continue;
-		c = rx->conn;
-		if (c == NULL || !c->valid) continue;
-		if (c->isLocal || c->internal_connection || c->ext_api_determined ||
+        c = rx->conn;
+        if (c == NULL || !c->valid) continue;
+        if (c->isLocal || c->internal_connection || c->ext_api_determined ||
             (c->type != STREAM_SOUND && c->type != STREAM_WATERFALL)) continue;
-		if (strcmp(ip_s, c->remote_ip) == 0) {
-		    //if (ev == MG_EV_HTTP_MSG)
-		        c->served++;
-		    web_printf_served("SERVED: %6s RX%d #%d %s %s\n", ev_s, ch, c->served, ip_s, fn_s);
-		    found = true;
-		}
-	}
-	
-	if (!found) {
-	    if (strcmp(cached_ip, ip_s) == 0) {
-	        //if (ev == MG_EV_HTTP_MSG)
-	            cached_served++;
+        if (strcmp(ip_s, c->remote_ip) == 0) {
+            //if (ev == MG_EV_HTTP_MSG)
+                c->served++;
+            web_printf_served("SERVED: %6s RX%d #%d %s %s\n", ev_s, ch, c->served, ip_s, fn_s);
+            found = true;
+        }
+    }
+
+    if (!found) {
+        if (strcmp(cached_ip, ip_s) == 0) {
+            //if (ev == MG_EV_HTTP_MSG)
+                cached_served++;
             web_printf_served("SERVED: %6s LAST cached #%d %s %s\n", ev_s, cached_served, ip_s, fn_s);
-	    } else {
-	        kiwi_strncpy(cached_ip, ip_s, NET_ADDRSTRLEN);
-	        cached_served = 1;
+        } else {
+            kiwi_strncpy(cached_ip, ip_s, NET_ADDRSTRLEN);
+            cached_served = 1;
             web_printf_served("SERVED: %6s NEW cached #1 %s %s\n", ev_s, ip_s, fn_s);
         }
     }
@@ -635,7 +660,7 @@ int web_served(conn_t *c)
         served = c->served;
         web_printf_served("SERVED: RESULT served(%d) + NO_CACHE_MATCH = %d %s (cached=%s)\n", c->served, served, c->remote_ip, cached_ip);
     }
-    
+
     return served;
 }
 
@@ -651,15 +676,15 @@ void web_served_clear_cache(conn_t *c)
 
 // event requests _from_ web server:
 // (prompted by data coming into web server)
-//	1) handle incoming websocket data
-//	2) HTML GET ordinary requests, including cache info requests
-//	3) HTML GET AJAX requests
-//	4) HTML PUT requests
+//  1) handle incoming websocket data
+//  2) HTML GET ordinary requests, including cache info requests
+//  3) HTML GET AJAX requests
+//  4) HTML PUT requests
 
 int websocket_request(struct mg_connection *mc, int ev)
 {
-	bool isPort80 = (net.port != 80 && mc->local_port == 80);
-	char *ip_unforwarded = ip_remote(mc);
+    bool isPort80 = (net.port != 80 && mc->local_port == 80);
+    char *ip_unforwarded = ip_remote(mc);
 
     // access to the local HTTP port should only come from local ip addresses
     if (mc->local_port == net.port_http_local && !isLocal_ip(ip_unforwarded)) {
@@ -674,7 +699,7 @@ int websocket_request(struct mg_connection *mc, int ev)
 
     // This handler is called for each incoming websocket frame, one or more
     // times for connection lifetime.
-    
+
     //web_printf_all("%-16s %s %s\n", "WEBSOCKET", mc->uri, mc->query);
     if (isPort80) return MG_FALSE;
 
@@ -691,9 +716,9 @@ int websocket_request(struct mg_connection *mc, int ev)
 
     //printf("WEBSOCKET: len %d uri <%s>\n", sl, mc->uri);
     if (sl == 0) {
-        return MG_TRUE;	// keepalive?
+        return MG_TRUE;     // keepalive?
     }
-    
+
     conn_t *c = rx_server_websocket(WS_MODE_ALLOC, mc);
     if (c == NULL) {
         #if 0
@@ -705,13 +730,13 @@ int websocket_request(struct mg_connection *mc, int ev)
         return MG_FALSE;
     }
     if (c->stop_data) return MG_FALSE;
-    
+
     nbuf_allocq(&c->c2s, s, sl);
-    
+
     if (sl == 4 && !memcmp(s, "exit", 4)) {
         return MG_FALSE;
     }
-    
+
     return MG_TRUE;
 }
 
@@ -719,12 +744,12 @@ bool webserver_caching, web_nocache;
 
 int web_request(struct mg_connection *mc, int ev)
 {
-	int i, n;
-	size_t edata_size = 0;
-	const char *edata_data;
-	bool isPort80 = (net.port != 80 && mc->local_port == 80);
-	char *ip_unforwarded = ip_remote(mc);
-	cache_info_t *cache = (cache_info_t *) mc->cache_info;
+    int i, n;
+    size_t edata_size = 0;
+    const char *edata_data;
+    bool isPort80 = (net.port != 80 && mc->local_port == 80);
+    char *ip_unforwarded = ip_remote(mc);
+    cache_info_t *cache = (cache_info_t *) mc->cache_info;
 
     //if (web_caching_debug == 0) web_caching_debug = bg? 3:1;
 
@@ -739,18 +764,18 @@ int web_request(struct mg_connection *mc, int ev)
             return MG_FALSE;
     }
 
-	// iptables will stop regular connection attempts from a blacklisted ip.
-	// But when proxied we need to check the forwarded ip address.
-	// Note that this code always sets ip_forwarded[] as a side-effect for later use (the real client ip).
-	//
-	// check_ip_blacklist() is always called (not just for proxied connections as done previously)
-	// since the internal blacklist is now used by the 24hr auto ban mechanism.
-	//
-	// There is a check against using a spoofed local/loopback forwarded address.
+    // iptables will stop regular connection attempts from a blacklisted ip.
+    // But when proxied we need to check the forwarded ip address.
+    // Note that this code always sets ip_forwarded[] as a side-effect for later use (the real client ip).
+    //
+    // check_ip_blacklist() is always called (not just for proxied connections as done previously)
+    // since the internal blacklist is now used by the 24hr auto ban mechanism.
+    //
+    // There is a check against using a spoofed local/loopback forwarded address.
 
     if (ev == MG_EV_CACHE_INFO) web_printf_all("----\n");
-	char ip_forwarded[NET_ADDRSTRLEN];
-	bool is_loopback;
+    char ip_forwarded[NET_ADDRSTRLEN];
+    bool is_loopback;
     check_if_forwarded("WEB", mc, ip_forwarded, &is_loopback);
     if (is_loopback) {
         lprintf("WARNING: WEB connection attempt using forwarded local/loopback address!\n");
@@ -763,7 +788,7 @@ int web_request(struct mg_connection *mc, int ev)
     //printf("WEB check_if_forwarded: mc=%p mc->remote_ip=%s ip_unforwarded=%s ip_forwarded=%s %s\n", mc, mc->remote_ip, ip_unforwarded, ip_forwarded, mc->uri);
     bool bl_ufw = check_ip_blacklist(ip_unforwarded);
     bool bl_fwd = check_ip_blacklist(ip_forwarded);
-    
+
     //#define IP_BL_TEST
     #ifdef IP_BL_TEST
         bool bl_test = (mc->query && strstr(mc->query, "bl_test_jks") != NULL)? check_ip_blacklist((char *) "199.247.0.22") : false;
@@ -771,24 +796,24 @@ int web_request(struct mg_connection *mc, int ev)
         #define bl_test false
     #endif
     if (bl_ufw || bl_fwd || bl_test) {
-		lprintf("WEB: IP BLACKLISTED: %d|%d %s|%s url=<%s> qs=<%s>\n",
-		    bl_ufw, bl_fwd, ip_unforwarded, ip_forwarded, mc->uri, mc->query);
+        lprintf("WEB: IP BLACKLISTED: %d|%d %s|%s url=<%s> qs=<%s>\n",
+            bl_ufw, bl_fwd, ip_unforwarded, ip_forwarded, mc->uri, mc->query);
         mg_http_reply(mc, 403, NULL, "");   // 403 = "forbidden"
         mg_connection_close(mc);
         return MG_TRUE;
     }
-    
+
     #ifdef IP_BL_TEST
         if (mc->query && strstr(mc->query, "IP_BL_TEST") != NULL) {
             ip_blacklist_get(TO_VOID_PARAM(BL_DOWNLOAD_DIFF_RESTART));
         }
     #endif
-    
+
     //#define WEB_PRINTF_ON_URL
     #ifdef WEB_PRINTF_ON_URL
         web_caching_debug = (strstr(mc->uri, "admin_sdr") != NULL)? 15:0;
     #endif
-		
+
     //#define WEB_PRINTF_ON_FILE
     #ifdef WEB_PRINTF_ON_FILE
         #if 0
@@ -799,40 +824,40 @@ int web_request(struct mg_connection *mc, int ev)
             web_caching_debug = (strstr(mc->uri, "DRM.js") != NULL)? 7:0;
         #endif
     #endif
-		
-	if (ev == MG_EV_CACHE_DONE) {
-	    web_has_served(MG_EV_CACHE_DONE, ip_unforwarded, ip_forwarded, mc->uri);
-	    if (web_caching_debug == 0) return MG_TRUE;
-	    
-	    if (cache->cached)
-            web_printf_cached("%-16s %6s %11s %4s %3s %4s %5s %s\n", "webserver", "-", cache->cached? "304-CACHED":"NO_CACHE", "", "", "", "", mc->uri);
 
-		web_printf_all("%-16s %s:%05d %s (etag_match=%c not_mod_since=%c) mtime=[%s]", "MG_EV_CACHE_DONE",
-			ip_forwarded, mc->remote_port,
-			cache->cached? "### CLIENT_CACHED ###":"NOT_CACHED", cache->etag_match? 'T':'F', cache->not_mod_since? 'T':'F',
-			var_ctime_static(&cache->st.st_mtime));
+    if (ev == MG_EV_CACHE_DONE) {
+        web_has_served(MG_EV_CACHE_DONE, ip_unforwarded, ip_forwarded, mc->uri);
+        if (web_caching_debug == 0) return MG_TRUE;
 
-		if (!cache->if_mod_since) {
-			float diff = ((float) time_diff_s(cache->st.st_mtime, cache->client_mtime)) / 60.0;
-			char suffix = 'm';
-			if (diff >= 60.0 || diff <= -60.0) {
-				diff /= 60.0;
-				suffix = 'h';
-				if (diff >= 24.0 || diff <= -24.0) {
-					diff /= 24.0;
-					suffix = 'd';
-				}
-			}
-			web_printf_all("[%+.1f%c]", diff, suffix);
-		}
-		
-		web_printf_all(" client=[%s]\n", var_ctime_static(&cache->client_mtime));
-		return MG_TRUE;
-	}
-	
-	
-	// ev == MG_EV_CACHE_INFO or MG_EV_HTTP_MSG
-	
+        if (cache->cached)
+            web_printf_cached("%-16s %6s %11s %4s %3s %4s %5s %s\n", "webserver:", "-", cache->cached? "304-CACHED":"NO_CACHE", "", "", "", "", mc->uri);
+
+        web_printf_all("%-16s %s:%05d %s (etag_match=%c not_mod_since=%c) mtime=[%s]", "MG_EV_CACHE_DONE",
+            ip_forwarded, mc->remote_port,
+            cache->cached? "### CLIENT_CACHED ###":"NOT_CACHED", cache->etag_match? 'T':'F', cache->not_mod_since? 'T':'F',
+            var_ctime_static(&cache->st.st_mtime));
+
+        if (!cache->if_mod_since) {
+            float diff = ((float) time_diff_s(cache->st.st_mtime, cache->client_mtime)) / 60.0;
+            char suffix = 'm';
+            if (diff >= 60.0 || diff <= -60.0) {
+                diff /= 60.0;
+                suffix = 'h';
+                if (diff >= 24.0 || diff <= -24.0) {
+                    diff /= 24.0;
+                    suffix = 'd';
+                }
+            }
+            web_printf_all("[%+.1f%c]", diff, suffix);
+        }
+
+        web_printf_all(" client=[%s]\n", var_ctime_static(&cache->client_mtime));
+        return MG_TRUE;
+    }
+
+
+    // ev == MG_EV_CACHE_INFO or MG_EV_HTTP_MSG
+
     char *o_uri = (char *) mc->uri;      // o_uri = original uri
     char *uri;
     bool free_uri = FALSE, has_prefix = FALSE, is_extension = FALSE;
@@ -841,7 +866,7 @@ int web_request(struct mg_connection *mc, int ev)
     web_printf_all("%-16s %s %s\n", "URL", o_uri, mc->query);
     evWS(EC_EVENT, EV_WS, 0, "WEB_SERVER", evprintf("URL <%s> <%s> %s", o_uri, mc->query,
         (ev == MG_EV_CACHE_INFO)? "MG_EV_CACHE_INFO" : "MG_EV_HTTP_MSG"));
-    
+
     // Only ACME requests can be on port 80 (if port 80 not configured as main Kiwi port).
     // Only port 80 can be used for ACME requests.
     bool acme = (strncmp(o_uri, "/.well-known/", 13) == 0);
@@ -868,7 +893,7 @@ int web_request(struct mg_connection *mc, int ev)
         if ((!camp && all_chans_full) || down || update_in_progress || backup_in_progress) {
             char *url_redirect = (char *) admcfg_string("url_redirect", NULL, CFG_REQUIRED);
             if (url_redirect != NULL && *url_redirect != '\0') {
-            
+
                 // if redirect url ends in numeric port number must add '/' before '?' of query string
                 char *sep = (char *) (isdigit(url_redirect[strlen(url_redirect)-1])? "/?" : "?");
                 kstr_t *args = mc->query? kstr_cat(sep, mc->query) : NULL;
@@ -888,7 +913,7 @@ int web_request(struct mg_connection *mc, int ev)
     // SECURITY: prevent escape out of local directory
     mg_remove_double_dots_and_double_slashes((char *) mc->uri);
     char *suffix = strrchr(o_uri, '.');
-    
+
     // disallow certain suffixes in *any* directory
     // NB: legitimate json files use .cjson suffix, e.g. web/extensions/ALE_2G/ALE_nets.cjson
     if (suffix) {
@@ -905,7 +930,7 @@ int web_request(struct mg_connection *mc, int ev)
             }
         }
     }
-    
+
     // if uri uses a subdir we know about just use the absolute path
     if (strncmp(o_uri, "kiwi/", 5) == 0) {
         uri = o_uri;
@@ -954,7 +979,7 @@ int web_request(struct mg_connection *mc, int ev)
         free_uri = TRUE;
     }
     //printf("---- HTTP: uri %s (orig %s)\n", uri, o_uri);
-    
+
     #if 0
     if (cache.valid && ev == MG_EV_HTTP_MSG && strcmp(uri, cache.uri) == 0) {
         edata_data = cache.edata_data;
@@ -1008,7 +1033,7 @@ int web_request(struct mg_connection *mc, int ev)
                 web_caching_debug = ctrace;
                 printf("WEB ctrace=%d\n", web_caching_debug);
             } else
-            
+
             // needed before connection established, so can't use CMD_OPTIONS mechanism
             // (a slight race condition if there are multiple simultaneous connections)
             if (strcmp(qs[i].str, "camp") == 0) {
@@ -1048,7 +1073,7 @@ int web_request(struct mg_connection *mc, int ev)
     bool isAJAX = false, free_ajax_data = false;
     const char *ajax_mime_type;
     if (!edata_data) {
-    
+
         // don't try AJAX during the MG_EV_CACHE_INFO pass
         if (ev == MG_EV_CACHE_INFO) {
             if (free_uri) {
@@ -1061,7 +1086,7 @@ int web_request(struct mg_connection *mc, int ev)
         //printf("rx_server_ajax: %s\n", mc->uri);
         // mc->uri is o_uri without "openwebrx" prefix
         ajax_data = rx_server_ajax(mc, ip_unforwarded, ip_forwarded, &ajax_mime_type);
-        
+
         // ajax_data can be: NULL, -1 or char *
         if (ajax_data) {
             if (FROM_VOID_PARAM(ajax_data) == -1) {
@@ -1072,7 +1097,7 @@ int web_request(struct mg_connection *mc, int ev)
                 evWS(EC_EVENT, EV_WS, 0, "WEB_SERVER", "NO-REPLY");
                 return MG_FALSE;
             }
-            
+
             edata_data = ajax_data;
             edata_size = kstr_len((char *) ajax_data);
             isAJAX = true;
@@ -1091,13 +1116,13 @@ int web_request(struct mg_connection *mc, int ev)
         evWS(EC_EVENT, EV_WS, 0, "WEB_SERVER", "GIVE UP");
         return MG_FALSE;
     }
-    
+
     // for *.html and *.css process %[substitution]
     char *html_data;
     bool free_html_data = false;
     suffix = strrchr(uri, '.');     // NB: can't use previous suffix -- uri may have changed recently in some cases
-    
-    bool dirty = false;		// must never return a 304 if a %[] substitution was made!
+
+    bool dirty = false;     // must never return a 304 if a %[] substitution was made!
     if (!isAJAX && suffix && (strcmp(suffix, ".html") == 0 || strcmp(suffix, ".css") == 0)) {
         int nsize = edata_size;
         html_data = (char *) kiwi_imalloc("html_data", nsize);
@@ -1112,15 +1137,18 @@ int web_request(struct mg_connection *mc, int ev)
                 cp += 2; cl += 2; pp = cp; pl = 0;
                 while (*cp != ']' && cl < edata_size) { cp++; cl++; pl++; }
                 cp++; cl++;
-                
+
                 for (i=0; i < n_iparams; i++) {
                     iparams_t *ip = &iparams[i];
                     if (strncmp(pp, ip->id, pl) == 0) {
+                        if (ev == MG_EV_CACHE_INFO && strncmp(ip->id, "GEN_LIST_CSS", pl) == 0) {
+                            iparams_build_gen_css(uri);     // only do once during MG_EV_CACHE_INFO phase
+                        }
                         sl = strlen(ip->decoded);
 
                         // expand buffer
                         html_data = (char *) kiwi_irealloc("html_data", html_data, nsize+sl);
-                        np = html_data + nl;		// in case buffer moved
+                        np = html_data + nl;        // in case buffer moved
                         nsize += sl;
                         //printf("%d %%[%s] %d <%s> %s\n", nsize, ip->id, sl, ip->decoded, uri);
                         strcpy(np, ip->decoded); np += sl; nl += sl;
@@ -1128,7 +1156,7 @@ int web_request(struct mg_connection *mc, int ev)
                         break;
                     }
                 }
-                
+
                 if (i == n_iparams) {
                     // not found, put back original
                     strcpy(np, "%["); np += 2;
@@ -1142,12 +1170,12 @@ int web_request(struct mg_connection *mc, int ev)
 
             assert(nl <= nsize);
         }
-        
+
         assert((np - html_data) == nl);
         edata_data = html_data;
         edata_size = nl;
     }
-    
+
     // Add version checking to each .js file served.
     // Add to end of file so line numbers printed in javascript errors are not effected.
     char *ver = NULL;
@@ -1162,9 +1190,9 @@ int web_request(struct mg_connection *mc, int ev)
     // Tell web server the file size and modify time so it can make a decision about caching.
     // Modify time _was_ conservative: server start time as .js files have version info appended.
     // Modify time is now:
-    //		server running in background (production) mode: build time of server binary.
-    //		server running in foreground (development) mode: stat is fetched from filesystems, else build time of server binary.
-    
+    //      server running in background (production) mode: build time of server binary.
+    //      server running in foreground (development) mode: stat is fetched from filesystems, else build time of server binary.
+
     // NB: Will see cases of etag_match=N but not_mod_since=Y because of %[] substitution.
     // The size in the etag is different due to the substitution, but the underlying file mtime hasn't changed.
 
@@ -1175,7 +1203,7 @@ int web_request(struct mg_connection *mc, int ev)
     }
     cache->st.st_mtime = mtime;
 
-    if (!(isAJAX && ev == MG_EV_CACHE_INFO)) {		// don't print for isAJAX + MG_EV_CACHE_INFO nop case
+    if (!(isAJAX && ev == MG_EV_CACHE_INFO)) {      // don't print for isAJAX + MG_EV_CACHE_INFO nop case
         web_printf_all("%-16s %s:%05d size=%6d dirty=%d mtime=[%s] %s %s %s%s\n", (ev == MG_EV_CACHE_INFO)? "MG_EV_CACHE_INFO" : "MG_EV_HTTP_MSG",
             ip_forwarded, mc->remote_port, cache->st.st_size, dirty, var_ctime_static(&mtime),
             isAJAX? mc->uri : uri, mg_get_mime_type(isAJAX? mc->uri : uri, "text/plain"),
@@ -1190,20 +1218,20 @@ int web_request(struct mg_connection *mc, int ev)
             //web_printf_all("%-16s NO CACHE %s\n", "MG_EV_CACHE_INFO", isAJAX? mc->uri : uri);
             web_printf_all("%-16s NO CACHE %s%s%s\n", "MG_EV_CACHE_INFO",
                 dirty? "dirty-%[] " : "", isAJAX? "AJAX " : "", isAJAX? mc->uri : uri);
-            rtn = MG_FALSE;		// returning false here will prevent any 304 decision based on the mtime set above
+            rtn = MG_FALSE;     // returning false here will prevent any 304 decision based on the mtime set above
         }
     } else {
         // ev == MG_EV_HTTP_MSG
         const char *hdr_type;
-    
+
         // NB: prevent AJAX responses from getting cached by not sending standard headers which include etag etc!
         if (isAJAX) {
             //printf("AJAX: %s %s\n", mc->uri, uri);
             mg_http_send_header(mc, "Content-Type", ajax_mime_type? ajax_mime_type : "text/plain");
-            
+
             // needed by, e.g., auto-discovery port scanner
             // SECURITY FIXME: can we detect a special request header in the pre-flight and return this selectively?
-            
+
             // An <iframe sandbox="allow-same-origin"> is not sufficient for subsequent
             // non-same-origin XHRs because the
             // "Access-Control-Allow-Origin: *" must be specified in the pre-flight.
@@ -1222,9 +1250,9 @@ int web_request(struct mg_connection *mc, int ev)
             mg_http_send_header(mc, "Cache-Control", isImage? "max-age=31536000":"max-age=0, must-revalidate");
             hdr_type = isImage? "CACHE-IMAGE" : "CACHE-REVAL";
         }
-        
+
         if (is_gzip) mg_http_send_header(mc, "Content-Encoding", "gzip");
-        
+
         web_printf_all("%-16s %11s %s%s\n", "sending", hdr_type, is_min? "MIN ":"", is_gzip? "GZIP":"");
 
         web_printf_sent("%-16s %7d %11s %4s %3s %4s %c%c|%c%c %5d%5s ", "webserver:", edata_size, hdr_type,
@@ -1236,16 +1264,16 @@ int web_request(struct mg_connection *mc, int ev)
             if (cache->if_none_match && !cache->etag_match)
                 web_printf_sent("%s %s ", cache->etag_server, cache->etag_client);
             if (cache->if_mod_since && !cache->not_mod_since) {
-	            // two web_printf_all() due to var_ctime_static() needing to be kept separate
+                // two web_printf_all() due to var_ctime_static() needing to be kept separate
                 web_printf_sent("%s ", var_ctime_static(&cache->server_mtime));
                 web_printf_sent("%s ", var_ctime_static(&cache->client_mtime));
             }
         }
         web_printf_sent("%15s %s\n", ip_forwarded, isAJAX? mc->uri : uri);
         if (!isAJAX) web_has_served(MG_EV_HTTP_MSG, ip_unforwarded, ip_forwarded, mc->uri);
-        
+
         mg_http_send_header(mc, "Server", web_server_hdr);
-        
+
         evWS(EC_EVENT, EV_WS, 0, "WEB_SERVER", "mg_http_write_chunk..");
         mg_http_write_chunk(mc, kstr_sp((char *) edata_data), edata_size);
         evWS(EC_EVENT, EV_WS, 0, "WEB_SERVER", "..mg_http_write_chunk");
@@ -1267,7 +1295,7 @@ int web_request(struct mg_connection *mc, int ev)
             }
         #endif
     }
-    
+
     if (ver != NULL) {
         web_prf("-> FREE ver %p %d<%s>\n", ver, strlen(ver), ver);
         kiwi_asfree(ver);
@@ -1278,7 +1306,7 @@ int web_request(struct mg_connection *mc, int ev)
         web_prf("-> FREE uri-bottom %p %d<%s>\n", uri, strlen(uri), uri);
         kiwi_asfree(uri);
     }
-    
+
     if (ev != MG_EV_CACHE_INFO) http_bytes += edata_size;
     evWS(EC_EVENT, EV_WS, 0, "WEB_SERVER", evprintf("edata_size %d", edata_size));
     return rtn;

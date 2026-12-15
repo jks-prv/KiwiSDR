@@ -338,6 +338,32 @@ function kiwi_open_ws_cb(p)
 	ext_hasCredential(p.conn_type, kiwi_valpwd1_cb, p);
 }
 
+/*
+// use to see actual loaded order of .css stylesheets
+setTimeout(function() {
+   var s = '';
+   var sheets = [...document.styleSheets];
+   sheets.forEach(function(sheet, i) {
+      var pathname = (new URL(sheet.href)).pathname;
+      s += `${i+1}. ${pathname}` +'<br>';
+   });
+   w3_alert('getStylesheetOrder', '', s);
+}, 1000);
+*/
+
+/*
+// use to see actual loaded order of <script> tags
+setTimeout(function() {
+   var s = '';
+   var scripts = [...document.scripts].map(script => script.src).filter(Boolean);
+   scripts.forEach(function(script, i) {
+      var pathname = (new URL(script)).pathname;
+      s += `${i+1}. ${pathname}` +'<br>';
+   });
+   w3_alert('getScriptTagsOrder', '', s);
+}, 1000);
+*/
+
 
 ////////////////////////////////
 // dynamic loading

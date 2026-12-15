@@ -12,12 +12,9 @@ FILES_EMBED_CSS_KEEP_MIN  = web/pkgs/font-awesome-4.6.3/css/font-awesome.min.css
 
 FILES_EMBED_CSS_F1  = web/pkgs/text-security/text-security-disc.css
 
-# 9/17/2020
-# The external site we use is having trouble minimizing w3.css
-# So just keep it in its full form. Be careful to maintain inclusion order.
-# Update: seems to have fixed itself while we were developing this workaround.
-# So keep workaround in case problem happens again. 
+# alternative: minimize from source file
 FILES_EMBED_CSS_F1 += web/pkgs/w3.css
+# alternative: use pre-minimized file, but can't do customizations easily
 #FILES_EMBED_CSS_KEEP_MIN2 = web/pkgs/w3-3.4-min.css
 
 # listed here instead of in subdirectory FILES_EMBED_CSS
