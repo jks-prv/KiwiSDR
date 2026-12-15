@@ -34,6 +34,7 @@ Boston, MA  02110-1301, USA.
 #include "ansi.h"
 
 #include <string.h>
+#include <ctype.h>
 #include <time.h>
 #include <unistd.h>
 #include <stdlib.h>

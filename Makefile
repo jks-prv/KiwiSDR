@@ -2089,7 +2089,7 @@ ifeq ($(DEBIAN_DEVSYS),$(DEVSYS))
 	    rsync -av --delete --exclude .git --exclude .DS_Store $(GITAPP)/$(REPO_NAME)/. .
 
     # used by gdiff et al aliases
-    GITDIFF_EXCLUDE := --exclude=.DS_Store --exclude=.git \
+    GITDIFF_EXCLUDE := --no-dereference --exclude=.DS_Store --exclude=.git \
         --exclude=k --exclude=d --exclude=g --exclude=n --exclude=ng
     GITDIFF_EXCLUDE2 := $(GITDIFF_EXCLUDE) --exclude="*.min.*" --exclude=EiBi.h --exclude=leaflet.js
     GITDIFF_EXCLUDE3 := $(GITDIFF_EXCLUDE2) --exclude=extensions
