@@ -2191,6 +2191,7 @@ function touch_hide_tooltip(evt, state)
    var pe = state.target;     // parent is the pb adjust elem detected at the touchStart
 
    if (w3_contains(pe, 'cl-tooltip')) {
+      pe.classList.remove('cl-tooltip-open');
       var ce = pe.childNodes[0];    // child is the tooltip itself
       if (w3_contains(ce, 'cl-tooltip-text')) {
          unHover += '-T';
@@ -2794,6 +2795,15 @@ function init_wf_container()
 	spec.dB.style.height = px(spec.height_spectrum_canvas);
 	spec.dB.style.width = px(spec_width);
 	add_canvas_listener(spec.dB);
+	
+	// Android workaround for failure to recognize ".cl-tooltip:hover .cl-tooltip-text"
+	spec.dB.addEventListener('pointerdown',
+	   function (ev) {
+         if (ev.pointerType === 'mouse') return;   // let existing css :hover handle mouse
+         spec.dB.classList.add('cl-tooltip-open');
+         ev.stopPropagation();
+      }
+	);
 
    s =
       w3_div('id-spec-size w3-flex-col||title="adjust spectrum size"',
@@ -3888,7 +3898,7 @@ function right_click_menu_snap(show_alert)
 {
    var snap_sel = ['snap to nearest', 'tune to carrier', 'tune to passband center'];
    if (show_alert)
-      w3_alert('rcm_snap', '', snap_sel[owrx.rcm_snap_sel], null, {fadeout:1000});
+      w3_alert(snap_sel[owrx.rcm_snap_sel], {id:'rcm_snap', fadeout:1000});
    owrx.rcm_snap_sel = (owrx.rcm_snap_sel + 1) % 3;
    wf_snap(owrx.rcm_snap_sel == owrx.RCM_SNAP);
    console.log('SNAP rcm_snap_sel='+ owrx.rcm_snap_sel +' wf_snap='+ owrx.wf_snap);
@@ -12042,8 +12052,7 @@ function panels_setup()
 	   w3_sbc(' & ', noise_blank.algo? 'blanker':'',
 	      owrx.autonotch? 'autonotch' : noise_filter.algo? 'filter':'');
 	if (noise_blank.algo || noise_filter.algo) {
-	   w3_alert('noise_filter_init', '', 'note: noise '+ s + ' active',
-	      null, {fadeout:4000});
+	   w3_alert('note: noise '+ s + ' active', {id:'noise_filter_init', fadeout:4000});
 	}
 
    //toggle_or_set_test(0);

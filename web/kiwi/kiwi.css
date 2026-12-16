@@ -384,9 +384,13 @@ yel
 }
 
 
-/* Tooltip container, from: www.w3schools.com/howto/howto_css_tooltip.asp */
+/*
+    Tooltip container, from: www.w3schools.com/howto/howto_css_tooltip.asp
+    Grok suggested mods because ".cl-tooltip:hover .cl-tooltip-text" doesn't work on Android.
+*/
 .cl-tooltip {
     display: inline-block;
+    position: relative;
 }
 
 /* Tooltip text */
@@ -406,6 +410,7 @@ yel
     /* Fade-in tooltip */
     opacity: 0;
     transition: opacity 1s;
+    pointer-events: none;
 }
 
 /* Tooltip arrow */
@@ -432,7 +437,8 @@ yel
 }
 
 /* Show the tooltip text when you mouse over the tooltip container */
-.cl-tooltip:hover .cl-tooltip-text {
+.cl-tooltip:hover .cl-tooltip-text,             /* desktop mouse */
+.cl-tooltip.cl-tooltip-open .cl-tooltip-text {  /* programmatic open using js (Android / touch) */
     visibility: visible;
     opacity: 1;
 }
