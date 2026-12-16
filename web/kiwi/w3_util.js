@@ -668,7 +668,7 @@ function w3_copy_to_clipboard_el(id, func) {
    
    w3_copy_to_clipboard(s);
    //w3_select_all_visual(el);
-   w3_alert('w3_copy_to_clipboard_alert', '', 'copied to clipboard', null, {fadeout:1000});
+   w3_alert('copied to clipboard', {id:'w3_copy_to_clipboard_alert', fadeout:1000});
 }
 
 function w3_copy_to_clipboard_deep_el(id, func) {
@@ -685,7 +685,7 @@ function w3_copy_to_clipboard_deep_el(id, func) {
    
    w3_copy_to_clipboard(s);
    //w3_select_all_visual(el);
-   w3_alert('w3_copy_to_clipboard_deep_alert', '', 'copied to clipboard', null, {fadeout:1000});
+   w3_alert('copied to clipboard', {id:'w3_copy_to_clipboard_deep_alert', fadeout:1000});
 }
 
 function w3_copy_to_clipboard(s)
@@ -2207,15 +2207,28 @@ function w3_canvas_event_xy(evt, canvas)
    var sx = rect.width? (el.width / rect.width) : 1;
    var sy = rect.height? (el.height / rect.height) : 1;
    var x, y;
-   if (isArg(evt.offsetX) && isArg(evt.offsetY) && evt.target === el) {
-      x = evt.offsetX * sx;
-      y = evt.offsetY * sy;
-      //console.log('used offsetXY');
+
+   if (evt.touches && evt.touches.length > 0) {
+      // touchstart / touchmove
+      x = evt.touches[0].clientX;
+      y = evt.touches[0].clientY;
+      //w3_alert(`w3_canvas_event_xy touch ${x} ${y}`);
+   } else
+   if (evt.changedTouches && evt.changedTouches.length > 0) {
+      // touchend / touchcancel
+      x = evt.changedTouches[0].clientX;
+      y = evt.changedTouches[0].clientY;
+      //w3_alert(`w3_canvas_event_xy changed-touch ${x} ${y}`);
    } else {
-      x = (evt.pageX - rect.left) * sx;
-      y = (evt.pageY - rect.top) * sy;
-      //console.log('used pageXY');
+      // mouse / pointer events
+      x = evt.clientX;
+      y = evt.clientY;
+      //w3_alert(`w3_canvas_event_xy mouse ${x} ${y}`);
    }
+
+   //w3_alert(`w3_canvas_event_xy xy ${x} ${y}`);
+   x = (x - rect.left) * sx;
+   y = (y - rect.top) * sy;
    //console.log({ t:'w3_canvas_event_xy', sx:sx, sy:sy, x:x, y:y });
    return { x:x, y:y, rect:rect };
 }
@@ -3453,31 +3466,33 @@ function w3_textarea_get_param(psa, label, path, rows, cols, cb, init_val)
 // alert
 ////////////////////////////////
 
-function w3_alert(id, psa, msg, close, opts) {
+function w3_alert(msg, opts, close) {
 
    // display alert only after play/callsign button dialog complete
    w3_do_when_cond(
       function() { return (isAdmin() || kiwi.play_button_active != true); },
       function() {
-         w3_alert_int(id, psa, msg, close, opts);
+         w3_alert_int(msg, opts, close);
       }
    );
 }
 
-function w3_alert_once(id, psa, msg, close, opts) {
+function w3_alert_once(msg, opts, close) {
    var stack = kiwi_caller();
    var caller = stack.callerFunction +':'+ stack.line;
    //console.log(caller);
    if (!w3int.alert_once.has(caller)) {
       w3int.alert_once.add(caller);
-      w3_alert(id, psa, msg, close, opts);
+      w3_alert(msg, opts, close);
    }
 }
 
-function w3_alert_int(id, psa, msg, close, opts) {
+function w3_alert_int(msg, opts, close) {
    var dump = psa && psa.includes('w3-dump');
-   path = 'id-alert-'+ id +'-'+ w3int.alert_seq++;
    opts = opts || {};
+   var id = opts.id || 'no-id';
+   var psa = opts.psa || '';
+   path = 'id-alert-'+ id +'-'+ w3int.alert_seq++;
    if (opts.cancel_all) w3_alert_cancel_all();
    var width = opts.width || 'max-content';
    var top = opts.top || '55%';     // below possible simultaneous one-line confirmation_show_content() msg

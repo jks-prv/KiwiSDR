@@ -347,7 +347,7 @@ setTimeout(function() {
       var pathname = (new URL(sheet.href)).pathname;
       s += `${i+1}. ${pathname}` +'<br>';
    });
-   w3_alert('getStylesheetOrder', '', s);
+   w3_alert(s);
 }, 1000);
 */
 
@@ -360,7 +360,7 @@ setTimeout(function() {
       var pathname = (new URL(script)).pathname;
       s += `${i+1}. ${pathname}` +'<br>';
    });
-   w3_alert('getScriptTagsOrder', '', s);
+   w3_alert(s);
 }, 1000);
 */
 
@@ -3559,11 +3559,13 @@ function kiwi_msg(param, ws)     // #msg-proc #MSG
 
 				kiwi.admin_advisory = o.aa;
 				if (kiwi.admin_advisory && !kiwi.seen_admin_advisory && kiwi.is_local[rx_chan] && !isAdmin()) {
-               w3_alert('kiwi_security_msg', '|border: 1px solid white/w3-font-15px',
+               w3_alert(
                   '<yel>Kiwi owner/admin: Please open the admin page for an important security advisory.</yel>' +
                   '<br><br>' +
                   w3_button('w3-aqua w3-medium w3-padding-small w3-margin-L-16x', 'admin page', 'admin_page_cb') +
-                  ' &nbsp; Thank you.'
+                  ' &nbsp; Thank you.',
+
+                  {id:'kiwi_security_msg', psa:'/w3-font-15px'}
                );
 				   kiwi.seen_admin_advisory = true;
 				}

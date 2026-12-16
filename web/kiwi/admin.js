@@ -3443,13 +3443,14 @@ function gps_focus2(id)
 
    /*
 	if (!adm.seen_gnss_jam_alert) {
-      w3_alert('admin_gps_alert', '',
+      w3_alert(
          '<yel>NEW</yel> Please consider participating in the new GNSS Integrity Monitoring Project. ' +
          'Click the circular icon and link at upper left of this page for more information.<br><br>' +
          'If your Kiwi has good GPS reception you can anonymously contribute valuable GPS data ' +
          'to the project. KiwiSDR\'s contributing from the world-wide public network ...' +
          '<br><br>Thank you for your consideration. You will not see this message again.',
-         {width:'600px'}
+
+         {id:'admin_gps_alert', width:'600px'}
       );
       //ext_set_cfg_param('adm.seen_gnss_jam_alert', true, true);
    }
@@ -5281,7 +5282,7 @@ function admin_pwd_unsafe_alert()
 {
    //console.log('admin_pwd_unsafe_alert: adm.admin_password='+ adm.admin_password +' admin.serno='+ admin.serno +' '+ TF(adm.admin_password == admin.serno));   
    if (adm.admin_password == admin.serno) {
-      w3_alert('admin_pwd_unsafe', 'w3-font-15px',
+      w3_alert(
          '<yel>WARNING: ADMIN PASSWORD SAME AS SERIAL NUMBER</yel><br><br>' +
          
          'Your admin password, as set on the <x1>security</x1> tab at the upper right of this page, ' +
@@ -5295,12 +5296,13 @@ function admin_pwd_unsafe_alert()
          
          '<yel>Please change your admin password as soon as possible.</yel>' +
          '<br><br>Thank you.',
+
+         {id:'admin_pwd_unsafe', psa:'w3-font-15px', width:'650px', left:'35%'},
          
          function() {
             //console.log('$admin_pwd_unsafe_close');
             admin_rx83_mode_alert();
-         },
-         {width:'650px', left:'35%'}
+         }
       );
    }
 }
@@ -5322,7 +5324,7 @@ function admin_set_8ch_mode_cb()
 function admin_rx83_mode_alert()
 {
    if (!adm.seen_rx83_mode_alert) {
-      w3_alert('admin_rx83_mode', 'w3-font-15px',
+      w3_alert(
          '<yel>NEW: 8 CHANNEL MODE -- ALL WITH WATERFALL</yel><br><br>' +
          
          'This new mode gives fully-featured waterfalls to all 8 receiver channels. ' +
@@ -5360,12 +5362,13 @@ function admin_rx83_mode_alert()
             w3_button('w3-margin-left w3-aqua w3-medium w3-padding-small',
                'Set 8 channel mode and restart Kiwi', 'admin_set_8ch_mode_cb')
          ) +'<br>Thank you.',
+
+         {id:'admin_rx83_mode', psa:'w3-font-15px', width:'650px'},
          
          function() {
             //console.log('$admin_rx83_mode_close');
             ext_set_cfg_param('adm.seen_rx83_mode_alert', true, EXT_SAVE);
-         },
-         {width:'650px'}
+         }
       );
    }
 }
