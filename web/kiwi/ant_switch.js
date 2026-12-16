@@ -344,27 +344,27 @@ function ant_switch_process_reply(ant_selected_antenna) {
          if (ant_sw.denymixing && selected_antennas_list.length == 1) {
             var s = 'ant_switch.ant'+ antN;
             var mode = ext_get_cfg_param(s +'mode', '', EXT_NO_SAVE);
-            var offset = ext_get_cfg_param(s +'offset', '', EXT_NO_SAVE);
-            offset = +offset;
-            if (!isNumber(offset)) offset = 0;
-
-            if (mode != ant_sw.MODE_NO_OFFSET && offset != -1) {
-               console.log('ant='+ antN +' CHECK setting mode='+ mode +' offset='+ offset +' last='+ ant_sw.last_offset);
-               if (offset != ant_sw.last_offset) {
-                  ext_send('SET antsw_freq_offset='+ offset);
-                  console.log('ant='+ antN +' SET antsw_freq_offset='+ offset);
-                  ant_sw.last_offset = offset;
-               }
-   
-               var high_side = ext_get_cfg_param(s +'high_side', '', EXT_NO_SAVE);
-               if (high_side != ant_sw.last_high_side) {
-                  var hs = high_side? 1:0;
-                  ext_send('SET antsw_high_side='+ hs);
-                  console.log('ant='+ antN +' SET antsw_high_side='+ hs);
-                  ant_sw.last_high_side = high_side;
-               }
+            var offset;
+            if (mode == ant_sw.MODE_NO_OFFSET) {
+               offset = 0;
             } else {
-               console.log('ant='+ antN +' not setting offset');
+               offset = +ext_get_cfg_param(s +'offset', '', EXT_NO_SAVE);
+               if (!isNumber(offset)) offset = 0;
+            }
+
+            console.log('ant='+ antN +' CHECK setting mode='+ mode +' offset='+ offset +' last='+ ant_sw.last_offset);
+            if (offset != ant_sw.last_offset) {
+               ext_send('SET antsw_freq_offset='+ offset);
+               console.log('ant='+ antN +' SET antsw_freq_offset='+ offset);
+               ant_sw.last_offset = offset;
+            }
+
+            var high_side = ext_get_cfg_param(s +'high_side', '', EXT_NO_SAVE);
+            if (high_side != ant_sw.last_high_side) {
+               var hs = high_side? 1:0;
+               ext_send('SET antsw_high_side='+ hs);
+               console.log('ant='+ antN +' SET antsw_high_side='+ hs);
+               ant_sw.last_high_side = high_side;
             }
          }
       }
