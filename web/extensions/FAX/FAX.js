@@ -291,6 +291,7 @@ function fax_controls_setup()
 	fax.data_canvas.addEventListener("mousedown", fax_mousedown, w3.BUBBLING);
 	if (kiwi_isTouch()) {
 		fax.data_canvas.addEventListener('touchstart', fax_touchstart, w3.BUBBLING);
+		fax.data_canvas.addEventListener('touchmove', fax_touchmove, w3.BUBBLING);
 		fax.data_canvas.addEventListener('touchend', fax_touchend, w3.BUBBLING);
 	}
 
@@ -441,26 +442,33 @@ function fax_mousedown(evt)
 
 function fax_touchstart(evt)
 {
-	fax.start_xy = w3_canvas_event_xy(evt, fax.data_canvas);
-	fax.hold_time = Date.now() + 1000;
+	fax.start_xy = fax.cur_xy = w3_canvas_event_xy(evt, fax.data_canvas);
+	fax.hold_timer =
+	   setTimeout(function() {
+	      if (w3_xy_within(fax.start_xy, fax.cur_xy, 10)) fax_shift(null, false);
+	   }, 2000);
+}
+
+function fax_touchmove(evt)
+{
+	fax.cur_xy = w3_canvas_event_xy(evt, fax.data_canvas);
 }
 
 function fax_touchend(evt)
 {
-   // If a touch for longer than 1 second, with little movement, shift image.
-   // Else it's a regular scroll-x
-	var xy = w3_canvas_event_xy(evt, fax.data_canvas);
-	var stop_time = Date.now();
-   if (w3_xy_within(fax.start_xy, xy, 10) && Date.now() > fax.hold_time) {
-      fax_shift(evt, false);
-   }
+   kiwi_clearTimeout(fax.hold_timer);
+   return;
 }
 
 function fax_shift(evt, requireShiftKey)
 {
 	//event_dump(evt, 'FFT');
-	var xy = w3_canvas_event_xy(evt, fax.data_canvas);
-	var offset = xy.x;
+	var offset;
+	if (isArg(evt)) {
+      offset = w3_canvas_event_xy(evt, fax.data_canvas).x;
+	} else {
+      offset = fax.cur_xy.x;
+	}
 	//if (!requireShiftKey) alert('off='+ offset +' dataT='+ fax.dataT);
 	if ((requireShiftKey && !evt.shiftKey) || offset < 0 || offset >= fax.dataW) return;
 	var norm = (offset / fax.dataW).toFixed(6);     // normalize
