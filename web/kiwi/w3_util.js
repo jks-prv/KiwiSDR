@@ -3569,7 +3569,7 @@ function w3_alert_close() {
 
 function w3_alert_cancel_all() {
    //console.error('w3_alert_cancel_all w3_alert_active='+ w3_alert_active());
-   w3int.alert.foreach(function(alert) {
+   if (w3int.alert) w3int.alert.forEach(function(alert) {
       alert.close = null;
       w3int_alert_ok(null, alert.path);
    });
