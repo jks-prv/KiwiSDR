@@ -260,7 +260,7 @@ public:
     typedef PosSolver::mat_type mat_type;
     typedef TNT::Array1D<int>  ivec_type;
 
-    GNSSDataForEpoch(int max_channels)
+    explicit GNSSDataForEpoch(int max_channels)
         : _chans(0)
         , _sv(4, max_channels, 0.0)
         , _weight(max_channels, 0.0)

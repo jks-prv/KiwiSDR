@@ -5,7 +5,7 @@
 // Copyright (c) 2000-2016, C.H Brain, G4GUO
 
 #include "stdafx.h"
-#include "math.h"
+#include <math.h>
 #include "st4285.h"
 
 #include "ext.h"

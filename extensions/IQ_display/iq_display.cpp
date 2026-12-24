@@ -194,7 +194,7 @@ protected:
     }
 
 private:
-    iq_display(int rx_chan)
+    explicit iq_display(int rx_chan)
         : _rx_chan(rx_chan)
         , _points(1024)
         , _nsamp(0)

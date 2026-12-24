@@ -24,7 +24,7 @@ Boston, MA  02110-1301, USA.
 
 #include <stdlib.h>
 
-mem_t mem;
+mem_stats_t mem_stats;
 
 static void mt_gdb(const char *s)
 {

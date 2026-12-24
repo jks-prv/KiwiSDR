@@ -26,9 +26,9 @@ Boston, MA  02110-1301, USA.
 typedef struct {
     int nmt, hiwat;
     size_t size;
-} mem_t;
+} mem_stats_t;
 
-extern mem_t mem;
+extern mem_stats_t mem_stats;
 
 // allocated directly via asprintf(), sscanf("%ms"), strdup() etc.
 #define kiwi_asfree(ptr, ...) free(ptr)

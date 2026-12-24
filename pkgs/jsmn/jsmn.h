@@ -31,6 +31,13 @@ typedef enum {
 #define JSMN_IS_ARRAY(jt)	    ((jt) != NULL && (jt)->type == JSMN_ARRAY)
 #define JSMN_IS_PRIMITIVE(jt)	((jt) != NULL && (jt)->type == JSMN_PRIMITIVE)
 
+// KiwiSDR: for benefit of cppcheck where "(jt) != NULL" check would be flagged as redundant
+#define JSMN_JT_ID(jt)		    ((jt)->type == JSMN_STRING && (jt)->size == 1)
+#define JSMN_JT_STRING(jt)	    ((jt)->type == JSMN_STRING && (jt)->size == 0)
+#define JSMN_JT_OBJECT(jt)	    ((jt)->type == JSMN_OBJECT)
+#define JSMN_JT_ARRAY(jt)	    ((jt)->type == JSMN_ARRAY)
+#define JSMN_JT_PRIMITIVE(jt)	((jt)->type == JSMN_PRIMITIVE)
+
 enum jsmnerr {
 	/* Not enough tokens were provided */
 	JSMN_ERROR_NOMEM = -1,

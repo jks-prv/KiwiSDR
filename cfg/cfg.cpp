@@ -249,6 +249,7 @@ static bool _cfg_load_json(cfg_t *cfg);
 
 bool _cfg_init(cfg_t *cfg, int flags, char *buf, const char *id)
 {
+	if (cfg == NULL) panic("cfg_init");
     bool rv = true;
     bool do_rtn = false;
     
@@ -265,7 +266,7 @@ bool _cfg_init(cfg_t *cfg, int flags, char *buf, const char *id)
 		do_rtn = true;
 	} else
 	
-	if (cfg != NULL && buf == NULL && cfg->filename != NULL && (flags & CFG_IS_JSON)) {
+	if (cfg->filename != NULL && (flags & CFG_IS_JSON)) {
         cfg->init = false;
 	} else
 	
@@ -600,7 +601,7 @@ int _cfg_int(cfg_t *cfg, const char *name, bool *error, u4_t flags)
 
 	//jsmntok_t *jt = _cfg_lookup_json(cfg, name, CFG_OPT_NONE);
 	jsmntok_t *jt = _cfg_lookup_json(cfg, name, (flags & CFG_NO_DOT)? CFG_OPT_NO_DOT : CFG_OPT_NONE);
-	if (!jt || jt == CFG_LOOKUP_LVL1 || _cfg_int_json(cfg, jt, &num) == false) {
+	if (jt == NULL || jt == CFG_LOOKUP_LVL1 || _cfg_int_json(cfg, jt, &num) == false) {
 		err = true;
 	}
 	if (error) *error = err;
@@ -623,7 +624,7 @@ int _cfg_set_int(cfg_t *cfg, const char *name, int val, u4_t flags, int pos)
 	jsmntok_t *jt = _cfg_lookup_json(cfg, name, (flags & CFG_NO_DOT)? CFG_OPT_NO_DOT : CFG_OPT_NONE);
 
 	if (flags & CFG_REMOVE) {
-		if (!jt || jt == CFG_LOOKUP_LVL1) {
+		if (jt == NULL || jt == CFG_LOOKUP_LVL1) {
 			lprintf("%s: cfg_set_int(CFG_REMOVE) a parameter that doesn't exist: %s\n", cfg->filename, name);
 			return 0;
 		}
@@ -647,7 +648,7 @@ int _cfg_set_int(cfg_t *cfg, const char *name, int val, u4_t flags, int pos)
         }
 	} else
 	if (flags & (CFG_SET | CFG_CHANGE)) {
-		if (!jt || jt == CFG_LOOKUP_LVL1) {
+		if (jt == NULL || jt == CFG_LOOKUP_LVL1) {
 			char *int_sval;
 			char *id = (jt == CFG_LOOKUP_LVL1)? id2 : (char *) name;
             asprintf(&int_sval, "\"%s\":%d", id, val);
@@ -695,7 +696,7 @@ int _cfg_default_int(cfg_t *cfg, const char *name, int val, bool *error_p)
 		existing = val;
 		//printf("_cfg_default_int: %s = %d\n", name, val);
 	}
-	if (error_p) *error_p = *error_p | cfg_gdb_break(error);
+	if (error_p) *error_p = *error_p || cfg_gdb_break(error);
 	return existing;
 }
 
@@ -740,7 +741,7 @@ double _cfg_float(cfg_t *cfg, const char *name, bool *error, u4_t flags)
 	bool err = false;
 
 	jsmntok_t *jt = _cfg_lookup_json(cfg, name, CFG_OPT_NONE);
-	if (!jt || jt == CFG_LOOKUP_LVL1 || _cfg_float_json(cfg, jt, &num) == false) {
+	if (jt == NULL || jt == CFG_LOOKUP_LVL1 || _cfg_float_json(cfg, jt, &num) == false) {
 		err = true;
 	}
 	if (error) *error = err;
@@ -762,7 +763,7 @@ int _cfg_set_float(cfg_t *cfg, const char *name, double val, u4_t flags, int pos
 	jsmntok_t *jt = _cfg_lookup_json(cfg, name, CFG_OPT_NONE);
 
 	if (flags & CFG_REMOVE) {
-		if (!jt || jt == CFG_LOOKUP_LVL1) {
+		if (jt == NULL || jt == CFG_LOOKUP_LVL1) {
 			lprintf("%s: cfg_set_float(CFG_REMOVE) a parameter that doesn't exist: %s\n", cfg->filename, name);
 			return 0;
 		}
@@ -786,7 +787,7 @@ int _cfg_set_float(cfg_t *cfg, const char *name, double val, u4_t flags, int pos
         }
 	} else
 	if (flags & (CFG_SET | CFG_CHANGE)) {
-		if (!jt || jt == CFG_LOOKUP_LVL1) {
+		if (jt == NULL || jt == CFG_LOOKUP_LVL1) {
 			char *float_sval;
 			char *id = (jt == CFG_LOOKUP_LVL1)? id2 : (char *) name;
 			asprintf(&float_sval, "\"%s\":%g", id, val);
@@ -834,7 +835,7 @@ double _cfg_default_float(cfg_t *cfg, const char *name, double val, bool *error_
 		existing = val;
 		//printf("_cfg_default_float: %s = %g\n", name, val);
 	}
-	if (error_p) *error_p = *error_p | cfg_gdb_break(error);
+	if (error_p) *error_p = *error_p || cfg_gdb_break(error);
 	return existing;
 }
 
@@ -861,7 +862,7 @@ int _cfg_bool(cfg_t *cfg, const char *name, bool *error, u4_t flags)
 	bool err = false;
 
 	jsmntok_t *jt = _cfg_lookup_json(cfg, name, CFG_OPT_NONE);
-	if (!jt || jt == CFG_LOOKUP_LVL1 || _cfg_bool_json(cfg, jt, &num) == false) {
+	if (jt == NULL || jt == CFG_LOOKUP_LVL1 || _cfg_bool_json(cfg, jt, &num) == false) {
 		err = true;
 	}
 	if (error) *error = err;
@@ -885,7 +886,7 @@ int _cfg_set_bool(cfg_t *cfg, const char *name, u4_t val, u4_t flags, int pos)
 	jsmntok_t *jt = _cfg_lookup_json(cfg, name, (flags & CFG_NO_DOT)? CFG_OPT_NO_DOT : CFG_OPT_NONE);
 	
 	if (flags & CFG_REMOVE) {
-		if (!jt || jt == CFG_LOOKUP_LVL1) {
+		if (jt == NULL || jt == CFG_LOOKUP_LVL1) {
 			lprintf("%s: cfg_set_bool(CFG_REMOVE) a parameter that doesn't exist: %s\n", cfg->filename, name);
 			return 0;
 		}
@@ -910,7 +911,7 @@ int _cfg_set_bool(cfg_t *cfg, const char *name, u4_t val, u4_t flags, int pos)
 	} else
 	if (flags & (CFG_SET | CFG_CHANGE)) {
 		bool bool_val = val? true : false;
-		if (!jt || jt == CFG_LOOKUP_LVL1) {
+		if (jt == NULL || jt == CFG_LOOKUP_LVL1) {
 			char *bool_sval;
 			char *id = (jt == CFG_LOOKUP_LVL1)? id2 : (char *) name;
 			asprintf(&bool_sval, "\"%s\":%s", id, bool_val? "true" : "false");
@@ -958,7 +959,7 @@ bool _cfg_default_bool(cfg_t *cfg, const char *name, u4_t val, bool *error_p)
 		existing = val;
 		//printf("_cfg_default_bool: %s = %s\n", name, val? "true" : "false");
 	}
-	if (error_p) *error_p = *error_p | cfg_gdb_break(error);
+	if (error_p) *error_p = *error_p || cfg_gdb_break(error);
 	return existing;
 }
 
@@ -991,7 +992,7 @@ const char *_cfg_string(cfg_t *cfg, const char *name, bool *error, u4_t flags)
 	bool err = false;
 
 	jsmntok_t *jt = _cfg_lookup_json(cfg, name, CFG_OPT_NONE);
-	if (!jt || jt == CFG_LOOKUP_LVL1 || _cfg_type_json(cfg, JSMN_STRING, jt, &str, flags) == false) {
+	if (jt == NULL || jt == CFG_LOOKUP_LVL1 || _cfg_type_json(cfg, JSMN_STRING, jt, &str, flags) == false) {
 		err = true;
 	}
 	if (error) *error = err;
@@ -1013,7 +1014,7 @@ int _cfg_set_string(cfg_t *cfg, const char *name, const char *val, u4_t flags, i
 	jsmntok_t *jt = _cfg_lookup_json(cfg, name, CFG_OPT_NONE);
 	
 	if (flags & CFG_REMOVE) {
-		if (!jt || jt == CFG_LOOKUP_LVL1) {
+		if (jt == NULL || jt == CFG_LOOKUP_LVL1) {
 			lprintf("%s: cfg_set_string(CFG_REMOVE) a parameter that doesn't exist: %s\n", cfg->filename, name);
 			return 0;
 		}
@@ -1041,7 +1042,7 @@ int _cfg_set_string(cfg_t *cfg, const char *name, const char *val, u4_t flags, i
         }
 	} else
 	if (flags & (CFG_SET | CFG_CHANGE)) {
-		if (!jt || jt == CFG_LOOKUP_LVL1) {
+		if (jt == NULL || jt == CFG_LOOKUP_LVL1) {
 			if (val == NULL) val = (char *) "null";
 			char *str_sval;
 			char *id = (jt == CFG_LOOKUP_LVL1)? id2 : (char *) name;
@@ -1097,7 +1098,7 @@ void _cfg_default_string(cfg_t *cfg, const char *name, const char *def, bool *er
     }
     kiwi_asfree(val);
     _cfg_free(cfg, str);
-	if (error_p) *error_p = *error_p | cfg_gdb_break(error);
+	if (error_p) *error_p = *error_p || cfg_gdb_break(error);
 }
 
 
@@ -1111,7 +1112,7 @@ const char *_cfg_array(cfg_t *cfg, const char *name, bool *error, u4_t flags)
 	bool err = false;
 
 	jsmntok_t *jt = _cfg_lookup_json(cfg, name, CFG_OPT_NONE);
-	if (!jt || jt == CFG_LOOKUP_LVL1 || _cfg_type_json(cfg, JSMN_ARRAY, jt, &array) == false) {
+	if (jt == NULL || jt == CFG_LOOKUP_LVL1 || _cfg_type_json(cfg, JSMN_ARRAY, jt, &array) == false) {
 		err = true;
 	}
 	if (error) *error = err;
@@ -1137,7 +1138,7 @@ const char *_cfg_object(cfg_t *cfg, const char *name, bool *error, u4_t flags)
 	bool err = false;
 
 	jsmntok_t *jt = _cfg_lookup_json(cfg, name, CFG_OPT_NONE);
-	if (!jt || jt == CFG_LOOKUP_LVL1 || _cfg_type_json(cfg, JSMN_OBJECT, jt, &obj) == false) {
+	if (jt == NULL || jt == CFG_LOOKUP_LVL1 || _cfg_type_json(cfg, JSMN_OBJECT, jt, &obj) == false) {
 		err = true;
 	}
 	if (error) *error = err;
@@ -1159,7 +1160,7 @@ int _cfg_set_object(cfg_t *cfg, const char *name, const char *val, u4_t flags, i
 	jsmntok_t *jt = _cfg_lookup_json(cfg, name, CFG_OPT_NONE);
 	
 	if (flags & CFG_REMOVE) {
-		if (!jt || jt == CFG_LOOKUP_LVL1) {
+		if (jt == NULL || jt == CFG_LOOKUP_LVL1) {
 			lprintf("%s: cfg_set_object(CFG_REMOVE) a parameter that doesn't exist: %s\n", cfg->filename, name);
 			return 0;
 		}
@@ -1183,7 +1184,7 @@ int _cfg_set_object(cfg_t *cfg, const char *name, const char *val, u4_t flags, i
         }
 	} else
 	if (flags & (CFG_SET | CFG_CHANGE)) {
-		if (!jt || jt == CFG_LOOKUP_LVL1) {
+		if (jt == NULL || jt == CFG_LOOKUP_LVL1) {
 			// create by appending to the end of the JSON string
 			if (val == NULL) val = (char *) "null";
 			char *obj_sval;
@@ -1234,7 +1235,7 @@ void _cfg_default_object(cfg_t *cfg, const char *name, const char *val, bool *er
 	} else {
 		_cfg_free(cfg, s);
 	}
-	if (error_p) *error_p = *error_p | cfg_gdb_break(error);
+	if (error_p) *error_p = *error_p || cfg_gdb_break(error);
 }
 
 
@@ -1251,6 +1252,7 @@ static const char *jsmntype_s[] = {
 
 bool cfg_print_tok(cfg_t *cfg, void *param1, void *param2, jsmntok_t *jt, int seq, int hit, int lvl, int rem, void **rval)
 {
+    assert(jt != NULL);
 	int n;
 	char *s = &cfg->json[jt->start];
 	if (lvl >= 1 && seq == TOK_VIRTUAL) lvl--;
@@ -1263,13 +1265,13 @@ bool cfg_print_tok(cfg_t *cfg, void *param1, void *param2, jsmntok_t *jt, int se
         case JSMN_ARRAY:
             if (seq == TOK_VIRTUAL)
                 // virtual token
-                printf("%6s #%02d %.*s%c\n", jsmntype_s[jt->type], jt->size, indent_n, indent_s, (JSMN_IS_OBJECT(jt))? '}':']');
+                printf("%6s #%02d %.*s%c\n", jsmntype_s[jt->type], jt->size, indent_n, indent_s, (JSMN_JT_OBJECT(jt))? '}':']');
             else
                 printf("%6s #%02d %.*s%c %d-%d\n", jsmntype_s[jt->type], jt->size, indent_n, indent_s, s[0], jt->start, jt->end);
             break;
         case JSMN_STRING:
             n = jt->end - jt->start;
-            if (JSMN_IS_ID(jt)) {
+            if (JSMN_JT_ID(jt)) {
                 printf("    id #%02d %.*s%.*s:\n", jt->size, indent_n, indent_s, n, s);
             } else {
                 printf("%6s #%02d %.*s\"%.*s\"\n", jsmntype_s[jt->type], jt->size, indent_n + N_INDENT, indent_s, n, s);
@@ -1293,7 +1295,7 @@ void *_cfg_walk(cfg_t *cfg, const char *lvl_id, cfg_walk_cb_t cb, void *param1, 
 	int i, n, idlen = lvl_id? strlen(lvl_id) : 0;
 	jsmntok_t *jt = cfg->tokens;
 	int hit = -1;
-	int lvl = 0, remstk[32], _lvl = 0, _rem;
+	int lvl = 0, remstk[32], _lvl, _rem;
 	memset(remstk, 0, sizeof(remstk));
 	jsmntok_t *remjt[32];
 	void *rval, *rtn_rval = NULL;
@@ -1367,7 +1369,7 @@ static bool _cfg_parse_json(cfg_t *cfg, u4_t flags)
 		cfg->tok_size = 64;
 	
 	// remove any cjson comment lines
-	char *cp = cfg->json, *cp2;
+	char *cp, *cp2;
 	while ((cp = strstr(cfg->json, "\n//")) != NULL) {
 	    cp2 = strstr(cp+1, "\n");
 	    if (cp2) {
@@ -1409,7 +1411,7 @@ static bool _cfg_parse_json(cfg_t *cfg, u4_t flags)
 			int pos = parser.pos;
 			pos = MAX(0, pos -INDENT);
 			int cnt = parser.pos - pos;
-			char *cp = &cfg->json[pos];
+			cp = &cfg->json[pos];
 			for (int i=0; i < 64 && *cp != '\0'; i++) {
 				if (*cp == '\n')
 				    *cp = '\0';
@@ -1452,7 +1454,6 @@ char *_cfg_realloc_json(cfg_t *cfg, int new_size, u4_t flags)
 
 static bool _cfg_load_json(cfg_t *cfg)
 {
-	int i;
 	size_t n;
 	
     TMEAS(printf("cfg_load_json: START %s\n", cfg->basename);)
@@ -1548,7 +1549,7 @@ void _cfg_save_json(cfg_t *cfg, char *json)
 	TMEAS(u4_t start = timer_ms(); printf("cfg_save_json START #%d %s json_len=%d\n", seq, cfg->basename, strlen(cfg->json));)
 
 	// if new buffer is different update our copy
-	if (!cfg->json || (cfg->json && cfg->json != json)) {
+	if (!cfg->json || cfg->json != json) {
 	    //printf("_cfg_save_json CUR:json=%d CUR:json_buf_size=%d NEW:json=%d new_size=%d\n", strlen(cfg->json), cfg->json_buf_size, jsl, jsl + SPACE_FOR_NULL);
 		_cfg_realloc_json(cfg, jsl + SPACE_FOR_NULL, CFG_NONE);
 		//printf("_cfg_save_json NEW:json_buf_size=%d\n", cfg->json_buf_size);

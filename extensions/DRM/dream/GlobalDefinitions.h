@@ -255,7 +255,7 @@ public:
 class CGenErr
 {
 public:
-    CGenErr(std::string strNE) : strError(strNE) {}
+    explicit CGenErr(std::string strNE) : strError(strNE) {}
     std::string strError;
 };
 

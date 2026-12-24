@@ -700,7 +700,7 @@ void peri_init()
     devio_check(SPIn_CS0,  GPIO_DIR_OUT, PMUX_OUT_PU | PMUX_SPI, PMUX_SLOW | PMUX_OUT_PU | PMUX_SPI);
 #endif
 
-#ifdef PLATFORM_beagleY_ai
+#ifdef PLATFORM_beagleY_AI
     // BYAI has always used Debian >= 12
     devio_check(SPIn_SCLK, GPIO_DIR_OUT, PMUX_OUT_PU | PMUX_SPI, PMUX_OUT | PMUX_SPI);
     devio_check(SPIn_MISO, GPIO_DIR_IN,  PMUX_IO_PU  | PMUX_SPI, PMUX_IO  | PMUX_SPI);

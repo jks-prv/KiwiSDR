@@ -796,7 +796,7 @@ void stat_task(void *param)
 			if (!background_mode) {
 				if (do_sdr) {
 					printf("ECPU %4.1f%%, cmds %d/%d, malloc #%d|hi:%d|%s",
-						ecpu_use(), ecpu_cmds, ecpu_tcmds, mem.nmt, mem.hiwat, toUnits(mem.size));
+						ecpu_use(), ecpu_cmds, ecpu_tcmds, mem_stats.nmt, mem_stats.hiwat, toUnits(mem_stats.size));
 					ecpu_cmds = ecpu_tcmds = 0;
 				}
 				//printf(", "); TaskDump(PRINTF_REG);

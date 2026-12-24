@@ -48,10 +48,10 @@ static void _errmsg(const char *color, char *str, tokens_t *t = NULL, int adj = 
 	    printf("%s%s:%d %s: %s" NONL, color, ifiles_list[ifl], curline, prefix, str);
 	else {
         for (; t->ttype != TT_EOL; t++) {
-            //printf("DBG %s %s ifl=%d %s:%d\n", ttype(t->ttype), token(t), t->ifl, ifiles_list[t->ifl], t->num-1);
+            //printf("DBG %s %s ifl=%d %s:%d\n", ttype_s[t->ttype], token(t), t->ifl, ifiles_list[t->ifl], t->num-1);
             ;
         }
-        //printf("DBG %s %s ifl=%d %s:%d\n", ttype(t->ttype), token(t), t->ifl, ifiles_list[t->ifl], t->num-1);
+        //printf("DBG %s %s ifl=%d %s:%d\n", ttype_s[t->ttype], token(t), t->ifl, ifiles_list[t->ifl], t->num-1);
 	    printf("%s%s:%d %s: %s" NONL, color, ifiles_list[t->ifl], t->num-2 + adj, prefix, str);
 	}
 }
@@ -150,7 +150,7 @@ int count_ones(u4_t v, int *bit_no)
 {
 	int ones = 0;
     for (int bit = 0; bit <= 31; bit++) {
-        if (v & (1 << bit)) {
+        if (v & (1U << bit)) {
             ones++;
             if (bit_no != NULL) *bit_no = bit;
         }
@@ -215,11 +215,6 @@ int num_strings()
 
 
 // tokens
-
-const char *ttype(token_type_e ttype_e)
-{
-    return ttype_s[ttype_e];
-}
 
 char *token(tokens_t *tp)
 {
@@ -337,7 +332,6 @@ preproc_t *pre(char *str, preproc_type_e ptype)
 
 int def(tokens_t *tp, tokens_t **ep)
 {
-	tokens_t *t;
 	preproc_t *p;
 	strs_t *st;
 
@@ -346,7 +340,7 @@ int def(tokens_t *tp, tokens_t **ep)
 		if ((p = pre(tp->str, PT_STRUCT))) {
 			if (debug) printf("sizeof %s <- %d\n", tp->str, p->size);
 			pullup(tp, tp+1, ep);
-			tp--; tp->ttype = TT_NUM; tp->num = p->size; tp++;
+			tp--; tp->ttype = TT_NUM; tp->num = p->size;
 			return 1;
 		}
 		if (debug) printf("unknown sizeof: %s (likely fwd ref)\n", tp->str);
@@ -403,7 +397,6 @@ tokens_t *expr_collapse(tokens_t *t, tokens_t **ep, int *val)
 tokens_t *cond(tokens_t *t, tokens_t **ep, int *val)
 {
 	tokens_t *tp = t;
-	preproc_t *p;
 	
 	// replace all DEFs with resolved NUMs
 	while (tp->ttype != TT_EOL) {
@@ -412,7 +405,6 @@ tokens_t *cond(tokens_t *t, tokens_t **ep, int *val)
 	}
 	
 	// eval condition
-    int e_val;
 	tp = t;
 	while ((tp+1)->ttype != TT_EOL) {
 
@@ -439,7 +431,7 @@ tokens_t *expr(tokens_t *tp, tokens_t **ep, int *val, int multi, tokens_t *ltp)
 	tokens_t *t;
 	
 	def(tp, ep);
-	syntax(tp->ttype == TT_NUM, tp, "expected expr NUM, got %s (%s)", ttype(tp->ttype), token(tp));
+	syntax(tp->ttype == TT_NUM, tp, "expected expr NUM, got %s (%s)", ttype_s[tp->ttype], token(tp));
 	*val = tp->num; tp++;
 	while (tp->ttype != TT_EOL && (ltp == NULL || tp != ltp)) {
 		t = tp;

@@ -98,7 +98,7 @@ using namespace gnsssdrgui;
 #include <inttypes.h>
 
 #include "fec.h"
-#include "fftw3.h"
+#include <fftw3.h>
 #include "rtklib.h"
 #ifndef KIWI
 //#include "libusb-1.0/libusb.h"

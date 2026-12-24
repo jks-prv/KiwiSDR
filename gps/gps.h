@@ -295,7 +295,7 @@ extern const char *Week[];
 struct UMS {
     int u, m;
     double fm, s;
-    UMS(double x) {
+    explicit UMS(double x) {
         u = trunc(x); x = (x-u)*60; fm = x;
         m = trunc(x); s = (x-m)*60;
     }

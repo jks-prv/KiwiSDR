@@ -114,7 +114,7 @@ static void _spi_dev(SPI_SEL sel, SPI_MOSI *mosi, int tx_xfers, SPI_MISO *miso, 
             fflush(stdout);
 		#endif
 		
-		#ifdef PLATFORM_beagleY_ai
+		#ifdef PLATFORM_beagleY_AI
 		    if (spi_bytes > SPIBUF_BMAX) {
 		        panic("spi_dev too big");
 		    }

@@ -28,7 +28,7 @@ Boston, MA  02110-1301, USA.
 
 typedef enum { ESPEED_AUTO = 0, ESPEED_10M = 1, ESPEED_100M = 2 } espeed_e;
 
-#ifdef PLATFORM_beagleY_ai
+#ifdef PLATFORM_beagleY_AI
     #define NRX_BUG 2           // 2w/4b for SPI_32 cfg
 #else
     #define NRX_BUG 0

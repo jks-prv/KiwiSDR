@@ -18,14 +18,6 @@ DIRS += ../build/gen
 VPATH = $(addprefix ../../,$(DIRS))
 I = $(addprefix -I../../,$(DIRS)) -I/usr/local/include
 
-all: $(PROG)
-
-$(PROG): $(PROG).o
-	$(CPP) $(CFLAGS) $(I) -o $@ $?
-
-%.o: %.cpp
-	$(CPP) $(CFLAGS) $(I) -c $<
-
 fetch all:
 	wget -O /tmp/eibi http://eibispace.de/dx/README.TXT       && iconv -f ISO-8859-1 -t UTF-8 /tmp/eibi > README.txt
 	wget -O /tmp/eibi http://eibispace.de/dx/sked-$(ABYY).csv && iconv -f ISO-8859-1 -t UTF-8 /tmp/eibi > eibi.csv
@@ -36,6 +28,14 @@ fetch all:
 	sort -t ';' -s -n -k 1 sked-current.csv.tmp > sked-current.csv
 	cp ../../dx/EiBi.h EiBi.h.prev
 	make run
+
+compile_only: $(PROG)
+
+$(PROG): $(PROG).o
+	$(CPP) $(CFLAGS) $(I) -o $@ $?
+
+%.o: %.cpp
+	$(CPP) $(CFLAGS) $(I) -c $<
 
 # always reads from sked-current.csv
 # always writes file ../../dx/EiBi.h

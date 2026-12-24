@@ -83,7 +83,7 @@ int main(int argc, char *argv[])
 	
 	for (i=1; i < argc; i++)
         if (argv[i][0] == '-') switch (argv[i][1]) {
-            case 't': ifs = (char *) "test.asm"; ofs = (char *) "test.aout.h"; bfs = (char *) "test.aout"; break;
+            case 't': test = true; ifs = (char *) "test.asm"; ofs = (char *) "test.aout.h"; bfs = (char *) "test.aout"; break;
             case 'c': compare_code=1; printf("compare mode\n"); break;
             case 'd': debug=1; gen=0; break;
             case 'b': show_bin=1; gen=0; break;
@@ -148,13 +148,14 @@ int main(int argc, char *argv[])
 			if (debug) printf("%s:%03d %s", fn, curline, lp);
 			cp = lp;
 			
-			if (need_other_config || (sscanf(cp, "#include_other %s", basename) == 1)) {
+			if (need_other_config || (sscanf(cp, "#include_other %64s", basename) == 1)) {
 			    if (!need_other_config && other_dir == NULL) {
 			        printf("#include_other file: (ignored) %s\n", basename);
 			        continue;
 			    }
-				ifn++; lineno[ifn] = 0; ifl++;
+				ifn++;
 				if (ifn >= NIFILES_NEST) asm_panic("too many nested include files");
+				lineno[ifn] = 0; ifl++;
 				fn = ifiles[ifn]; strcpy(fn, basename); strcpy(ifiles_list[ifl], basename);
                 snprintf(fullpath, sizeof(fullpath), "%s%s", other_dir? other_dir : "", fn);
                 printf("#include file: %s\n", fullpath);
@@ -172,9 +173,10 @@ int main(int argc, char *argv[])
                 continue;
 			}
 	
-			if (sscanf(cp, "#include %s", basename) == 1) {
-				ifn++; lineno[ifn] = 0; ifl++;
+			if (sscanf(cp, "#include %64s", basename) == 1) {
+				ifn++;
 				if (ifn >= NIFILES_NEST) asm_panic("too many nested include files");
+				lineno[ifn] = 0; ifl++;
 				fn = ifiles[ifn]; strcpy(fn, basename); strcpy(ifiles_list[ifl], basename);
 				printf("#include file: %s\n", fn);
 				if ((ifp[ifn] = fopen(fn, "r")) == NULL) {
@@ -421,6 +423,7 @@ int main(int argc, char *argv[])
                     lock = 1;
 			        if (dbg_elif) dump_tokens_until_eol("#elif LOCK", tp);
                 } else {
+                    eval = 1;
 			        if (dbg_elif) dump_tokens_until_eol("#elif EVAL", tp);
                     tp = cond(tp+1, &ep1, &val);
                     keep[ifdef_lvl] = (val != 0);
@@ -503,7 +506,7 @@ int main(int argc, char *argv[])
             //note(CYAN, tp, "last_file <%s> pp=%p", last_file? last_file : "(NULL)", pp);
 			pp->str = t->str; pp->ptype = PT_DEF;
 			if (last_file) {
-			    sscanf(last_file, "%*[^a-z]%[a-z]", pp->config_prefix);
+			    sscanf(last_file, "%*[^a-z]%256[a-z]", pp->config_prefix);
 			    if (debug) printf("DEF \"%s\" %d (from file %s <%s>)\n", pp->str, val, last_file, pp->config_prefix);
 			} else {
 			    if (debug) note(YELLOW, tp, "DEF \"%s\" %d (no last_file?)", pp->str, val);
@@ -520,9 +523,9 @@ int main(int argc, char *argv[])
 		if (tp->ttype == TT_PRE && tp->num == PP_DISPLAY) {
 		    tp++;
 		    if (tp->ttype == TT_SYM) {
-                preproc_t *pp = pre(tp->str, PT_NONE);
-                if (pp)
-		            note(GREEN, tp, "#display %s = %d", tp->str, pp->val);
+                preproc_t *pp2 = pre(tp->str, PT_NONE);
+                if (pp2)
+		            note(GREEN, tp, "#display %s = %d", tp->str, pp2->val);
 		        else
 		            note(RED, tp, "#display %s not assigned a value yet?", tp->str);
 		    }
@@ -691,8 +694,8 @@ int main(int argc, char *argv[])
 
     tp_start = pass4; tp_end = ep4;
 	for (tp=pass4; tp != ep4; tp++) {
-		tokens_t *t, *tn = tp+1;
-		int op, oper = 0;
+		tokens_t *tn = tp+1;
+		int oper = 0;
 		
 		if (tp->ttype == TT_EOL) {
 			curline = tp->num;
@@ -979,10 +982,9 @@ int main(int argc, char *argv[])
     tp_start = pass4; tp_end = ep4;
 	for (tp=pass4; tp != ep4; tp++) {
 		int op, oc, operand_type = OPT_NONE;
-		u2_t val_2;
-		u4_t val;
+		u2_t val_u2;
+		u4_t val_u4;
 		static u2_t out;
-		strs_t *st;
 		init_code_t *ic;
 		
 		if (tp->ttype == TT_LABEL) {
@@ -1002,13 +1004,13 @@ int main(int argc, char *argv[])
 		if (tp->ttype == TT_DATA) {
 		    for (t = tp+1; t->ttype == TT_SYM || t->ttype == TT_NUM; t++) {
                 if (t->ttype == TT_NUM) {
-                    val = t->num, operand_type = OPT_NUM;
+                    val_u4 = t->num, operand_type = OPT_NUM;
                 } else
                 if (t->ttype == TT_SYM) {
                     st = string_find(t->str);
                     if (st) {
                         if (st->flags & SF_DEFINED) {
-                            val = st->val, operand_type = OPT_SYM;
+                            val_u4 = st->val, operand_type = OPT_SYM;
                         } else {
                             syntax(0, t, "symbol not defined: %s", t->str);
                         }
@@ -1022,30 +1024,30 @@ int main(int argc, char *argv[])
                 if ((debug || show_bin) && operand_type == OPT_SYM) printf("%s ", st->str);
                 
                 if (tp->num == 2) {
-                    assert(val <= 0xffff);
-                    val_2 = val & 0xffff;
-                    if (debug || show_bin) printf("%04x (%d)", val_2, val_2);
-                    write(bfd, &val_2, 2);
+                    assert(val_u4 <= 0xffff);
+                    val_u2 = val_u4 & 0xffff;
+                    if (debug || show_bin) printf("%04x (%d)", val_u2, val_u2);
+                    write(bfd, &val_u2, 2);
                     if (write_code_coe) {
-                        fprintf(efp, "%c\n%s%04x", code_comma, write_incl_fmt? "0x":"", val_2);
+                        fprintf(efp, "%c\n%s%04x", code_comma, write_incl_fmt? "0x":"", val_u2);
                         code_comma = ',';
                     }
                 } else
                 if (tp->num == 4) {
-                    if (debug || show_bin) printf("%08x (%u)", val, val);
-                    write(bfd, &val, 4);
+                    if (debug || show_bin) printf("%08x (%u)", val_u4, val_u4);
+                    write(bfd, &val_u4, 4);
                     if (write_code_coe) {
-                        fprintf(efp, "%c\n%s%04x", code_comma, write_incl_fmt? "0x":"", val >> 16);
+                        fprintf(efp, "%c\n%s%04x", code_comma, write_incl_fmt? "0x":"", val_u4 >> 16);
                         code_comma = ',';
-                        fprintf(efp, "%c\n%s%04x", code_comma, write_incl_fmt? "0x":"", val & 0xffff);
+                        fprintf(efp, "%c\n%s%04x", code_comma, write_incl_fmt? "0x":"", val_u4 & 0xffff);
                     }
                 } else
                 if (tp->num == 8) {
-                    if (val) asm_panic("u64 non-zero decl initializer not supported yet");
-                    val = 0;
-                    if (debug || show_bin) printf("%08x|%08x", /* val >> 32 */ 0, val & 0xffffffff);
-                    write(bfd, &val, 4);
-                    write(bfd, &val, 4);
+                    if (val_u4) asm_panic("u64 non-zero decl initializer not supported yet");
+                    val_u4 = 0;
+                    if (debug || show_bin) printf("%08x|%08x", /* val_u4 >> 32 */ 0, val_u4 & 0xffffffff);
+                    write(bfd, &val_u4, 4);
+                    write(bfd, &val_u4, 4);
                     if (write_code_coe) {
                         fprintf(efp, "%c\nno u64 yet!", code_comma);
                         code_comma = ',';
@@ -1243,7 +1245,7 @@ int main(int argc, char *argv[])
 	}
 	
 	if (write_data_coe) {
-	    if (data_comma == ' ') fprintf(tfp, "\n%s%08x", write_incl_fmt? "0x":"", 0);    // no data
+	    fprintf(tfp, "%c\n%s%08x", data_comma, write_incl_fmt? "0x":"", 0);    // no data
 		fprintf(tfp, "%s\n", write_incl_fmt? "" : ";");
 		fclose(tfp);
 	}

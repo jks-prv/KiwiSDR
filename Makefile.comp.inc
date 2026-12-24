@@ -272,7 +272,7 @@ endif
 ifeq ($(BYAI),true)
     ARCH := jacinto
     CPU := AM67
-    PLATFORMS := beaglebone beagleY_ai
+    PLATFORMS := beaglebone beagleY_AI
     PLAT := BYAI
     PLAT_BACKUP := BYAI-FIXME
     BINARY_INSTALL := true
@@ -284,7 +284,7 @@ ifeq ($(BYAI),true)
 else ifeq ($(BBAI_64),true)
     ARCH := jacinto
     CPU := TDA4VM
-    PLATFORMS := beaglebone beaglebone_ai64
+    PLATFORMS := beaglebone beaglebone_AI64
     PLAT := BBAI_64
     PLAT_BACKUP := bbai64
     BINARY_INSTALL := true
@@ -296,7 +296,7 @@ else ifeq ($(BBAI_64),true)
 else ifeq ($(BBAI),true)
     ARCH := sitara
     CPU := AM5729
-    PLATFORMS := beaglebone beaglebone_ai
+    PLATFORMS := beaglebone beaglebone_AI
     PLAT := BBAI
     PLAT_BACKUP := bbai
     BINARY_INSTALL := true

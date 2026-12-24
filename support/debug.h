@@ -56,7 +56,7 @@ extern bool ev_snapshot;
 
 
 // special profile to find performance problems
-#if 0 && defined(PLATFORM_beaglebone_ai64)
+#if 0 && defined(PLATFORM_beaglebone_AI64)
 	#define EV_MEAS
 	#define EV_MEAS_NEXTTASK
 	#define EV_MEAS_LATENCY

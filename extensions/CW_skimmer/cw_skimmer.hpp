@@ -1,6 +1,6 @@
 #include "csdr/ringbuffer.hpp"
 #include "csdr/cw.hpp"
-#include "fftw3.h"
+#include <fftw3.h>
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
@@ -24,7 +24,7 @@ typedef std::function<void(int, char, int)> OutputCallback;
 
 class CwSkimmer {
 public:
-    CwSkimmer(unsigned int srate)
+    explicit CwSkimmer(unsigned int srate)
         : sampleRate(srate) {
         printf("CwSkimmer(%d)\n", sampleRate);
         max_channels = sampleRate / 2 / 100;

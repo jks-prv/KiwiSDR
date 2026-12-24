@@ -266,7 +266,7 @@ static void dx_flag(dx_t *dxp, const char *flag)
 	if (strcmp(flag, "MK") == 0) dxp->flags |= DX_MASKED; else
 	
 	// new format
-	if (sscanf(flag, "T%d", &type) == 1) {
+	if (sscanf(flag, "T%u", &type) == 1) {
 	    dxp->flags |= (type << DX_TYPE_SFT) & DX_TYPE;
 	} else
 	

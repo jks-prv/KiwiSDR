@@ -25,6 +25,12 @@
 #define printf ALT_PRINTF
 void alt_printf(const char *fmt, ...);
 
+#if defined(__GNUC__) || defined(__clang__)
+    #define NORETURN __attribute__((noreturn))
+#else
+    #define NORETURN _Noreturn  // c11
+#endif
+
 void printf_init();
 
 // versions of printf & lprintf that preface message with rx channel
@@ -49,9 +55,9 @@ int esnprintf(char *str, size_t slen, const char *fmt, ...);
 void printf_highlight(int which, const char *prefix);
 
 void kiwi_backtrace(const char *id, u4_t printf_type=0);
-void _panic(const char *str, bool coreFile, const char *file, int line);
-void _real_panic(const char *str, bool coreFile, const char *file, int line);
-void _sys_panic(const char *str, const char *file, int line);
+NORETURN void _panic(const char *str, bool coreFile, const char *file, int line);
+NORETURN void _real_panic(const char *str, bool coreFile, const char *file, int line);
+NORETURN void _sys_panic(const char *str, const char *file, int line);
 
 #ifdef KIWI
  #define ALT_EXIT kiwi_exit_dont_use
@@ -60,7 +66,7 @@ void _sys_panic(const char *str, const char *file, int line);
 #endif
 
 #define exit ALT_EXIT
-void kiwi_exit(int err);
+NORETURN void kiwi_exit(int err);
 void kiwi_exit_dont_use(int err);
 
 extern bool log_foreground_mode;

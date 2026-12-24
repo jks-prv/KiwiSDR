@@ -187,7 +187,7 @@ static u2_t code2[4096];
 int fpga_init(int check, int fpga_sim_fail) {
 
     FILE *fp;
-    int n, i, j;
+    int n, i;
 
 	spi_dev_init(spi_clkg, spi_speed);
 

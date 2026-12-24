@@ -206,7 +206,7 @@ protected:
     }
 
 private:
-    timecode(int rx_chan)
+    explicit timecode(int rx_chan)
         : _rx_chan(rx_chan)
         , _points(1024)
         , _nsamp(0)

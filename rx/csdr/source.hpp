@@ -45,7 +45,7 @@ namespace Csdr {
 
     class NetworkException: public std::runtime_error {
         public:
-            NetworkException(const std::string& reason): std::runtime_error(reason) {}
+            explicit NetworkException(const std::string& reason): std::runtime_error(reason) {}
     };
 
 #ifdef KIWISDR

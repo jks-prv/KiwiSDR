@@ -27,7 +27,7 @@ namespace Csdr {
     class complex: public std::complex<T> {
         public:
             complex(const T& i = T(), const T& q = T()): std::complex<T>(i, q) {}
-            complex(const std::complex<T>& c): complex(c.real(), c.imag()) {}
+            explicit complex(const std::complex<T>& c): complex(c.real(), c.imag()) {}
             // in-phase
             T i() const { return std::complex<T>::real(); }
             void i(T value) { std::complex<T>::real(value); }

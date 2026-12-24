@@ -37,7 +37,7 @@ namespace Csdr {
     template <typename T>
     class CwDecoder: public Module<T, unsigned char> {
         public:
-            CwDecoder(unsigned int sampleRate, bool showCw=false, unsigned int inst=0);
+            explicit CwDecoder(unsigned int sampleRate, bool showCw=false, unsigned int inst=0);
 
             bool canProcess() override;
             void process() override;

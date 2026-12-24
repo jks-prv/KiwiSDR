@@ -65,7 +65,7 @@ u1_t E1B_code1[NUM_E1B_SATS][E1B_CODELEN];
 struct E1BCODE {
     int sat_i, codep;
 
-    E1BCODE(int prn) {
+    explicit E1BCODE(int prn) {
         int i;
         sat_i = prn-1;
         

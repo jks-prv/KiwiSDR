@@ -44,7 +44,7 @@ namespace Csdr {
     class StdoutWriter: public Writer<T> {
         public:
             StdoutWriter();
-            StdoutWriter(size_t buffer_size);
+            explicit StdoutWriter(size_t buffer_size);
             ~StdoutWriter();
             size_t writeable() override;
             T* getWritePointer() override;

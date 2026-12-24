@@ -897,7 +897,7 @@ void c2s_sound(void *param)
                         float iL = conn->last_sample.re, qL = conn->last_sample.im;
                         float pwr = i*i + q*q;
                         out = pwr? (max_val * FMDEMOD_QUADRI_K * (i*(q-qL) - q*(i-iL)) / pwr) : 0;
-                        if (clipper_val > 0) out = PN_CLAMP(out, clipper_val);
+                        out = PN_CLAMP(out, clipper_val);
                         *demod_samps_r = out;
                         agc_samps_c++; demod_samps_r++;
                         
@@ -906,7 +906,7 @@ void c2s_sound(void *param)
                             iL = agc_samps_c[-1].re, qL = agc_samps_c[-1].im;
                             pwr = i*i + q*q;
                             out = pwr? (max_val * FMDEMOD_QUADRI_K * (i*(q-qL) - q*(i-iL)) / pwr) : 0;
-                            if (clipper_val > 0) out = PN_CLAMP(out, clipper_val);
+                            out = PN_CLAMP(out, clipper_val);
         
                             //#define SHOW_MAX_MIN_FM_OUT
                             #ifdef SHOW_MAX_MIN_FM_OUT

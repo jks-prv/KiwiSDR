@@ -40,7 +40,7 @@ public:
     struct firfilter {
         enum Bandwidth {NARROW, MIDDLE, WIDE};
         firfilter() {}
-        firfilter(enum Bandwidth b) : bandwidth(b), current(0)
+        explicit firfilter(enum Bandwidth b) : bandwidth(b), current(0)
             { for(int i=0; i<17; i++) buffer[i] = 0; }
         enum Bandwidth bandwidth;
         TYPEREAL buffer[17];

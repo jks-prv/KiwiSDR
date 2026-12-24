@@ -19,7 +19,7 @@ Boston, MA  02110-1301, USA.
 
 #pragma once
 
-#ifdef PLATFORM_beagleY_ai
+#ifdef PLATFORM_beagleY_AI
  #define GPIO_HAT
 #else
  #define GPIO_P8_P9

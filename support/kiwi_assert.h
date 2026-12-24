@@ -1,9 +1,29 @@
 #pragma once
 
-#define panic(s) _panic(s, FALSE, __FILE__, __LINE__);
-#define real_panic(s) _real_panic(s, FALSE, __FILE__, __LINE__);
-#define dump_panic(s) _panic(s, TRUE, __FILE__, __LINE__);
-#define sys_panic(s) _sys_panic(s, __FILE__, __LINE__);
+// __builtin_unreachable() is for the benefit of cppcheck so it knows these don't return
+#define panic(...) \
+    do { \
+        _panic(__VA_ARGS__, FALSE, __FILE__, __LINE__); \
+        __builtin_unreachable(); \
+    } while (0)
+
+#define real_panic(...) \
+    do { \
+         _real_panic(__VA_ARGS__, FALSE, __FILE__, __LINE__); \
+        __builtin_unreachable(); \
+    } while (0)
+
+#define dump_panic(...) \
+    do { \
+        _panic(__VA_ARGS__, TRUE, __FILE__, __LINE__); \
+        __builtin_unreachable(); \
+    } while (0)
+
+#define sys_panic(...) \
+    do { \
+        _sys_panic(__VA_ARGS__, __FILE__, __LINE__); \
+        __builtin_unreachable(); \
+    } while (0)
 
 #define check(e) \
 	if (!(e)) { \
@@ -20,7 +40,8 @@
         panic("assert"); \
     }
 	
-	#ifndef assert
+	#ifdef assert
+	#undef assert
 		#define assert(e) \
 			if (!(e)) { \
 			    assert_msg("assertion failed", e); \
@@ -91,7 +112,8 @@
 	#define D_PRF(x)
 	#define D_STMT(x)
 
-	#ifndef assert
+	#ifdef assert
+	#undef assert
 		#define assert(e)
 	#endif
 	

@@ -112,7 +112,7 @@ retry:
 		next_serno = serno + 1;
 	
 	rewind(fp);
-	if ((n = fprintf(fp, "%d\n", next_serno)) <= 0) {
+	if (fprintf(fp, "%d\n", next_serno) <= 0) {
 		mlprintf("EEPROM next: write %s\n", strerror(errno));
 	    fclose(fp);
 		return -1;
@@ -372,7 +372,7 @@ int restore_user_key(eeprom_t *e, const char *key, bool *upd_cfg = NULL)
 
 void eeprom_update(eeprom_action_e action)
 {
-	int i, n, serno;
+	int n, serno;
 	eeprom_t *e = &eeprom;
 	
 	if (action == EE_RESET) {

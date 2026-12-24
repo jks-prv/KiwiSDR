@@ -150,7 +150,6 @@ void CwDecoder<T>::process() {
 template <typename T>
 void CwDecoder<T>::processInternal(bool newState) {
     unsigned long millis = msecs();
-    unsigned int i, j;
     double duration;
 
     // Filter out jitter based on nbTime

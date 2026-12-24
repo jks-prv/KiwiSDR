@@ -153,15 +153,15 @@ int main(int argc, char *argv[])
 	    kiwi.platform = PLATFORM_BBG_BBB;
 	#endif
 	
-	#ifdef PLATFORM_beaglebone_ai
+	#ifdef PLATFORM_beaglebone_AI
 	    kiwi.platform = PLATFORM_BBAI;
 	#endif
 	
-	#ifdef PLATFORM_beaglebone_ai64
+	#ifdef PLATFORM_beaglebone_AI64
 	    kiwi.platform = PLATFORM_BBAI_64;
 	#endif
 	
-	#ifdef PLATFORM_beagleY_ai
+	#ifdef PLATFORM_beagleY_AI
 	    kiwi.platform = PLATFORM_BYAI;
 	#endif
 	
@@ -309,7 +309,7 @@ int main(int argc, char *argv[])
         _exit(0);
     #endif
     
-    #if (defined(DEVSYS))
+    #if (defined(DEVSYS) && 0)
         printf("DEVSYS: nothing to do, exiting..\n");
         _exit(0);
     #endif

@@ -9,7 +9,7 @@
 class SinglePointPositionSolver : public PositionSolverBase {
 public:
     // state = (x,y,z,ct) [m]
-    SinglePointPositionSolver(int max_iter,
+    explicit SinglePointPositionSolver(int max_iter,
                               kiwi_yield::wptr yield=kiwi_yield::wptr())
         : PositionSolverBase(4, yield)
         , _max_iter(max_iter) {}

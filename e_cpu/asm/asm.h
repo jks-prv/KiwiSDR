@@ -90,7 +90,6 @@ typedef struct {
 
 extern tokens_t *tp_start, *tp_end;
 
-const char *ttype(token_type_e ttype_e);
 char *token(tokens_t *tp);
 void token_dump(tokens_t *tp);
 void dump_tokens(const char *pass, tokens_t *f, tokens_t *l);

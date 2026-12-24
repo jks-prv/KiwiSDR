@@ -213,16 +213,16 @@ int day(char *s)
 
 int main(int argc, char *argv[])
 {
-    int i, j, n;
-    char c, *s;
+    int i, n;
+    char c;
     int max_ident = 0;
     int types_total = 0;
     
     FILE *fi, *fo;
     fi = fopen(fi_s, "rb");
-    if (!fi) sys_panic("fi");
+    if (fi == NULL) sys_panic("fi");
     fo = fopen(fo_s, "wb");
-    if (!fo) sys_panic("fo");
+    if (fo == NULL) sys_panic("fo");
     
     char lbuf[256];
     u1_t *lp = (u1_t *) lbuf;

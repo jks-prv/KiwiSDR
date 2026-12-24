@@ -40,7 +40,7 @@ template<class TData> class CVector : public std::vector<TData>
 {
 public:
 	CVector() : iBitArrayCounter(0), iVectorSize(0) {pData = this->begin();}
-	CVector(const int iNeSi) {Init(iNeSi);}
+	explicit CVector(const int iNeSi) {Init(iNeSi);}
 	CVector(const int iNeSi, const TData tInVa) {Init(iNeSi, tInVa);}
 	virtual	~CVector() {}
 
@@ -210,7 +210,7 @@ template<class TData> class CShiftRegister : public CVector<TData>
 {
 public:
 	CShiftRegister() : CVector<TData>() {}
-	CShiftRegister(const int iNeSi) : CVector<TData>(iNeSi) {}
+	explicit CShiftRegister(const int iNeSi) : CVector<TData>(iNeSi) {}
 	CShiftRegister(const int iNeSi, const TData tInVa) :
 		CVector<TData>(iNeSi, tInVa) {}
 
@@ -271,7 +271,7 @@ template<class TData> class CFIFO : public CVector<TData>
 {
 public:
 	CFIFO() : CVector<TData>(), iCurIdx(0) {}
-	CFIFO(const int iNeSi) : CVector<TData>(iNeSi), iCurIdx(0) {}
+	explicit CFIFO(const int iNeSi) : CVector<TData>(iNeSi), iCurIdx(0) {}
 	CFIFO(const int iNeSi, const TData tInVa) :
 		CVector<TData>(iNeSi, tInVa), iCurIdx(0) {}
 
@@ -316,7 +316,7 @@ template<class TData> class CMovingAv : public CVector<TData>
 {
 public:
 	CMovingAv() : CVector<TData>(), iCurIdx(0) {}
-	CMovingAv(const int iNeSi) : CVector<TData>(iNeSi), iCurIdx(0) {}
+	explicit CMovingAv(const int iNeSi) : CVector<TData>(iNeSi), iCurIdx(0) {}
 	CMovingAv(const int iNeSi, const TData tInVa) :
 		CVector<TData>(iNeSi, tInVa), iCurIdx(0) {}
 
