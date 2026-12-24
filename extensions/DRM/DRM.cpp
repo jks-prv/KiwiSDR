@@ -1,5 +1,13 @@
 // Copyright (c) 2017-2025 John Seamons, ZL4VO/KF6VO
 
+#ifdef DRM_SKIP
+
+void DRM_main() {}
+bool DRM_vars() { return false; }
+bool DRM_enable;
+
+#else
+
 #include "ext.h"	// all calls to the extension interface begin with "ext_", e.g. ext_register()
 
 #include "DRM.h"
@@ -621,3 +629,5 @@ void DRM_main()
         return;
     #endif
 }
+
+#endif

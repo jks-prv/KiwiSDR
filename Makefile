@@ -82,6 +82,11 @@ KIWI_XC_HOST_PORT ?= 22
 ################################
 # "all" target must be first
 ################################
+
+ifeq ($(DEBIAN_DEVSYS),$(DEVSYS))
+    KIWI_SKIP_LINK=true
+endif
+
 .PHONY: all
 all: check_detect make_prereq
 	@make $(MAKE_ARGS) build_makefile_inc
@@ -95,6 +100,13 @@ all: check_detect make_prereq
 skip: skip_cert_check check_detect make_prereq
 	@make $(MAKE_ARGS) build_makefile_inc
 	@make $(MAKE_ARGS) make_all
+
+# have to skip in the Makefile as well as at compile time hence both *_SKIP=true and -D*_SKIP
+ NO_DRM_HFDL = DRM_SKIP=true HFDL_SKIP=true SKIP="-DDRM_SKIP -DHFDL_SKIP"
+.PHONY: link
+link: check_detect make_prereq
+	@make $(MAKE_ARGS) $(NO_DRM_HFDL) build_makefile_inc
+	@make $(MAKE_ARGS) $(NO_DRM_HFDL) KIWI_SKIP_LINK=false make_all
 
 .PHONY: debug
 debug: check_detect make_prereq
@@ -650,6 +662,7 @@ build_makefile_inc:
 	@echo "DEBUG = $(DEBUG)"
 	@echo "GDB = $(GDB)"
 	@echo "XC = $(XC)"
+	@echo "SKIP = $(SKIP)"
 	@echo
 #
 	@echo $(I) $(START_MF_INC)
@@ -661,7 +674,7 @@ build_makefile_inc:
 	@echo $(CPP_FLAGS) $(APPEND_MF_INC)
 #
 	@echo $(APPEND_MF_INC)
-	@echo $(EXT_DEFINES) $(APPEND_MF_INC)
+	@echo $(EXT_DEFINES) $(SKIP) $(APPEND_MF_INC)
 #
 	@echo $(APPEND_MF_INC)
 	@echo $(INT_FLAGS) $(APPEND_MF_INC)
@@ -889,6 +902,7 @@ make_vars: check_detect
 	@echo
 	@echo PROJECT = $(PROJECT)
 	@echo ARCH = $(ARCH)
+	@echo LIB_ARCH = $(LIB_ARCH)
 	@echo CPU = $(CPU)
 	@echo PLAT = $(PLAT)
 	@echo PLATFORMS = $(PLATFORMS)
@@ -1011,20 +1025,33 @@ build_log blog:
 # cppcheck.sourceforge.io/manual.pdf
 ################################
 
-CHK_OPTS := --quiet
-#CHK_OPTS := --quiet --enable=all --suppress=variableScope
-#CHK_OPTS := --check-config
+CHK_OPTS_QUICK := --quiet
+CHK_OPTS_ALL := --quiet --enable=all --suppress=variableScope --suppress=unusedFunction
+CHK_OPTS_CFG := --quiet --check-config --suppress=missingIncludeSystem
 
 CHK_DIR := --cppcheck-build-dir=$(BUILD_DIR)/cppcheck
 CHK_EARLY := --include=types.h --include=config.h --include=support/printf.h --include=ansi.h \
     --include=net/ip_blacklist.h --include=support/debug.h --include=pkgs/mongoose/mongoose/mongoose_7.14.h
-CHK_INC := $(subst -I,-I ,$(I))
+CHK_INC := $(subst -I,-I ,$(I)) -I e_cpu
 CHK_EXCLUDE := -i pkgs/jsmn/example/jsondump.c -i extensions/DRM -i extensions/HFDL -i pkgs/mongoose -i rx/CMSIS -i tools
 CHK_DEFS = -DCPPCHECK_FORCE -DCPPCHECK -D__GNUC__ -UMG_ENABLE_LINES $(CPP_FLAGS) $(EXT_DEFINES) $(INT_FLAGS)
 
-chk:
+chk_quick:
 	mkdir -p $(BUILD_DIR)/cppcheck
-	-/usr/bin/cppcheck $(CHK_DIR) $(CHK_OPTS) $(CHK_EARLY) $(CHK_EXCLUDE) $(CHK_DEFS) $(CHK_INC) .
+	-/usr/bin/cppcheck $(CHK_DIR) $(CHK_OPTS_QUICK) $(CHK_EARLY) $(CHK_EXCLUDE) $(CHK_DEFS) $(CHK_INC) .
+
+chk_all chk:
+	mkdir -p $(BUILD_DIR)/cppcheck
+	-/usr/bin/cppcheck $(CHK_DIR) $(CHK_OPTS_ALL) $(CHK_EARLY) $(CHK_EXCLUDE) $(CHK_DEFS) $(CHK_INC) .
+
+# finds missing or incorrectly attributed include files, e.g. "fftw3.h" => <fftw3.h>
+chk_cfg:
+# yes, need to clear cache each time
+	rm -f $(BUILD_DIR)/cppcheck/*
+	-/usr/bin/cppcheck $(CHK_DIR) $(CHK_OPTS_CFG) $(CHK_EARLY) $(CHK_EXCLUDE) $(CHK_DEFS) $(CHK_INC) .
+
+chk_clean:
+	rm -f $(BUILD_DIR)/cppcheck/*
 
 
 ################################
@@ -1070,8 +1097,9 @@ ALL_OBJECTS = $(OBJECTS) $(O3_OBJECTS) $(KEEP_OBJECTS)
 
 $(BUILD_DIR)/kiwi.bin: $(OBJ_DIR) $(OBJ_DIR_O3) $(KEEP_DIR) $(ALL_OBJECTS) $(BIN_DEPS) $(DEVEL_DEPS) $(GEN_DEPS)
 ifneq ($(SAN),1)
+	@echo "KIWI_SKIP_LINK = $(KIWI_SKIP_LINK)"
     ifeq ($(KIWI_SKIP_LINK),true)
-	    @echo "DEVSYS: SKIP OF kiwi.bin LINK STEP"
+	    @echo "DEVSYS: SKIP LINK OF kiwi.bin"
 	    touch $@
     else
 	    @echo $(CPP) $(LDFLAGS) "..." $(DEVEL_DEPS) $(GEN_DEPS) $(LIBS) -o $(BUILD_OBJ)
@@ -1084,7 +1112,7 @@ endif
 $(BUILD_DIR)/kiwid.bin: $(FOPTIM_DEP) $(OTHER_DEP) $(OBJ_DIR) $(OBJ_DIR_O3) $(KEEP_DIR) $(ALL_OBJECTS) $(BIN_DEPS) $(EMBED_DEPS) $(GEN_DEPS)
 ifneq ($(SAN),1)
     ifeq ($(KIWI_SKIP_LINK),true)
-	    @echo "DEVSYS: SKIP OF kiwid.bin LINK STEP"
+	    @echo "DEVSYS: SKIP LINK OF kiwid.bin"
 	    touch $@
     else
 	    @echo $(CPP) $(LDFLAGS) "..." $(EMBED_DEPS) $(GEN_DEPS) $(LIBS) -o $@

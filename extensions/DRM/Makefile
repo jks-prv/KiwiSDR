@@ -12,10 +12,10 @@ ifeq ($(DRM_SKIP),true)
     EXT_DEFINES += -DHAVE_STDINT_H -DHAVE_INTTYPES_H -DHAVE_STDLIB_H -DHAVE_STRINGS_H -DSTDC_HEADERS
 else
     DRM_SUBDIR = . linux sourcedecoders sound chanest datadecoding datadecoding/journaline drmchannel \
-        FAC interleaver matlib MDI MLC MSC OFDMcellmapping resample SDC sync tables util FDK-AAC
+        FAC interleaver matlib MDI MLC MSC OFDMcellmapping resample SDC sync tables util
     
     # this code is so slow to compile that we cache it across updates
-    EXT_SUBDIRS_KEEP += $(addprefix extensions/DRM/dream/,$(DRM_SUBDIR))
+    EXT_SUBDIRS_KEEP += $(addprefix extensions/DRM/dream/,$(DRM_SUBDIR)) extensions/DRM/FDK-AAC
     
     EXT_DEFINES += -DDRM -DHAVE_DLFCN_H -DHAVE_MEMORY_H -DHAVE_STDINT_H -DHAVE_STDLIB_H -DHAVE_STRINGS_H \
         -DHAVE_STRING_H -DSTDC_HEADERS -DHAVE_INTTYPES_H -DHAVE_SYS_STAT_H \
