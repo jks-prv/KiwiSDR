@@ -28,6 +28,7 @@
 #include "peri.h"
 #include "coroutines.h"
 #include "debug.h"
+#include "ansi.h"
 
 #include <stdio.h>
 #include <unistd.h>
@@ -56,6 +57,47 @@ static void spi_seq(SPI_T status)
 	for (j=0; i > 0; i--, j++) {
 		ack_seq |= (status & (1 << i))? (1 << j) : 0;
 	}
+}
+#endif
+
+#if 0
+void cmd_dump(SPI_MOSI *mosi)
+{
+	uint16_t cmd = mosi->data.cmd;
+    u2_t p1 = mosi->data2.wparam;
+    u2_t p2 = mosi->data2.w2param;
+    	
+	switch (cmd) {
+	    case CmdWFReset:
+	        real_printf(GREEN "WFReset: ddc=%d %04x ", p1, p2);
+	        if (p2 & WF_SAMP_WR_RST) { real_printf("WR_RST "); p2 &= ~WF_SAMP_WR_RST; }
+	        if (p2) { real_printf("DANGER!!! p2=%04x ", p2); }
+	        break;
+	
+	    case CmdWFReset2:
+	        real_printf(GREEN "WFReset2: ddc=%d %04x ", p1, p2);
+	        if (p2 & WF_SAMP_RD_RST) { real_printf("RD_RST "); p2 &= ~WF_SAMP_RD_RST; }
+	        if (p2 & WF_SAMP_FIR_RUN) { real_printf("FIR_RUN "); p2 &= ~WF_SAMP_FIR_RUN; }
+	        if (p2) { real_printf("DANGER!!! p2=%04x ", p2); }
+	        break;
+	
+	    case CmdGetWFSamples:
+	        real_printf(MAGENTA "GetWFSamples: ddc=%d", p1);
+	        break;
+
+	    case CmdGetRX:
+	        real_printf(YELLOW "GetRX: len=%04x(%d)", p1, p1);
+	        break;
+
+	    case CmdPumpFlush:
+	        break;
+	    
+	    default:
+	        real_printf(RED "%s(%d): %04x|%04x", &cmds[cmd][3], cmd,
+	            mosi->data2.wparam, mosi->data2.w2param);
+	        break;
+    }
+    real_printf(NORM " "); fflush(stdout);
 }
 #endif
 
@@ -192,7 +234,7 @@ static void spi_scan(int wait, SPI_MOSI *mosi, int tbytes=0, SPI_MISO *miso=junk
 	int bytes = MAX(tx_bytes, prev->len_bytes);
 	spi.bytes += bytes;
 	
-	#if 0 && defined(PLATFORM_beagleY_ai)
+	#if 0 && defined(PLATFORM_beagleY_AI)
         //if (cmd == CmdPing || cmd == CmdPing2)
             printf("%s(%d): tx%d(%dX)|Prx%d(%dX) = T%d(%dX) R%d(%dX)\n", cmds[cmd], cmd,
                 tx_bytes, tx_xfers, prev->len_bytes, SPI_B2X(prev->len_bytes), bytes, SPI_B2X(bytes),
@@ -216,7 +258,7 @@ static void spi_scan(int wait, SPI_MOSI *mosi, int tbytes=0, SPI_MISO *miso=junk
         #endif
 		assert((prev->status & SPI_BUSY_MASK) == SPI_BUSY);
         //printf("spi_dev T%dx|R%dx\n", tx_xfers, prx_xfers);
-        //if (cmd != CmdFlush) { real_printf(RED "%s " NORM, &cmds[cmd][3]); fflush(stdout); }
+        //if (cmd != CmdFlush) cmd_dump(mosi);
 
         spi_dev(SPI_HOST,
             mosi, tx_xfers,     // MOSI: new request
