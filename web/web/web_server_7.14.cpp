@@ -304,11 +304,22 @@ static void ev_handler_http(struct mg_connection *mc, int ev, void *ev_data)
                 mc->uri = mg_str_to_cstr(&hm->uri);
                 mc->query = mg_str_to_cstr(&hm->query);
                 
-                // must capture these before mg_ws_upgrade() below
+                // must capture these before MG_EV_WS_MSG() below
+                // because headers are not available after that point
                 mc->x_real_ip = mg_str_to_cstr(mg_http_get_header(hm, "X-Real-IP"));
                 mc->x_fwd_for = mg_str_to_cstr(mg_http_get_header(hm, "X-Forwarded-For"));
                 mc->hm = hm;
                 mc->init = true;
+                
+                //#define DUMP_HTTP_HEADERS
+                #ifdef DUMP_HTTP_HEADERS
+                    if (mc->x_real_ip || mc->x_fwd_for) {
+                        printf("############################################\n");
+                        printf("%s?%s x_real_ip=%s x_fwd_for=%s\n", mc->uri, mc->query, mc->x_real_ip, mc->x_fwd_for);
+                        mg_show_headers(hm);
+                        printf("############################################\n");
+                    }
+                #endif
             }
             
             char *type_m = NULL, *uri_m = NULL;
@@ -317,11 +328,11 @@ static void ev_handler_http(struct mg_connection *mc, int ev, void *ev_data)
                 // newer ws format web socket
                 kiwi_str_begins_with(mc->uri, "/ws/") ||
                 // kiwirecorder
-                sscanf(mc->uri, "/%lld/", &tstamp) == 1 ||
+                sscanf(mc->uri, "/%llu/", &tstamp) == 1 ||
                 // wideband
                 kiwi_str_begins_with(mc->uri, "/wb/") ||
                 // older non ws format web socket still used by 3rd party applications
-                sscanf(mc->uri, "/%8m[^/]/%lld/%256m[^\?]", &type_m, &tstamp, &uri_m) == 3
+                sscanf(mc->uri, "/%8m[^/]/%llu/%256m[^\?]", &type_m, &tstamp, &uri_m) == 3
                 ) {
                 mg_ws_upgrade(mc, hm, NULL);
                 //ev_http_prf("ev_handler_http WEBSOCKET upgrade <%s>\n", mc->uri);
@@ -358,6 +369,17 @@ static void ev_handler_http(struct mg_connection *mc, int ev, void *ev_data)
             mc->connection_param = NULL;
             return;
 
+/*
+        case MG_EV_ERROR: {
+            char *err_msg = (char *) ev_data;
+            if (kiwi_str_begins_with(err_msg, "unknown WS op")) {
+                printf("MG_EV_ERROR %s (ignored)\n", err_msg);
+                mc->is_closing = 0;
+            }
+            return;
+        }
+*/
+
         default:
             //ev_http_prf("ev_handler_http %s %s:%d => %d\n", mg_ev_names[ev], mc->remote_ip, mc->remote_port, mc->loc.port);
             ev_http_prf("ev_handler_http %s\n", mg_ev_names[ev]);
@@ -368,7 +390,6 @@ static void ev_handler_http(struct mg_connection *mc, int ev, void *ev_data)
 void web_server(void *param)
 {
     struct mg_mgr *server = (struct mg_mgr *) param;;
-	const char *err;
 	
 	while (1) {
 		mg_mgr_poll(server, 0);
@@ -399,12 +420,11 @@ void web_server(void *param)
 	}
 }
 
-static struct mg_mgr _mgr;
-static struct mg_mgr *server = &_mgr;
+static struct mg_mgr kiwi_server;
 
 void mg_send_flush()
 {
-    mg_mgr_poll(server, 0);
+    mg_mgr_poll(&kiwi_server, 0);
 }
 
 // UDP
@@ -421,7 +441,7 @@ static void ev_handler_udp(struct mg_connection *mc, int ev, void *ev_data)
 
 void *udp_connect(char *url)
 {
-    struct mg_connection *mg = mg_connect(server, url, ev_handler_udp, NULL);
+    struct mg_connection *mg = mg_connect(&kiwi_server, url, ev_handler_udp, NULL);
     return mg;
 }
 
@@ -434,7 +454,6 @@ char *web_server_hdr;
 
 void web_server_init(ws_init_t type)
 {
-	int i;
 	static bool init;
 	
 	if (!init) {
@@ -489,8 +508,8 @@ void web_server_init(ws_init_t type)
 
 	// create webserver port(s)
     if (type == WS_INIT_CREATE) {
-        mg_mgr_init(server);
-        //mg_set_option(server, "document_root", "./");		// if serving from file system
+        mg_mgr_init(&kiwi_server);
+        //mg_set_option(&kiwi_server, "document_root", "./");		// if serving from file system
 
         #define SSL_CERT DIR_CFG "/cert.pem"
 
@@ -501,10 +520,10 @@ void web_server_init(ws_init_t type)
             asprintf(&s_port, "[::]:%d", net.port);
         
         #ifdef SDRPP_SERVER
-            sdrpp_server_init(server);
+            sdrpp_server_init(&kiwi_server);
         #endif
 
-        if (mg_http_listen(server, s_port, ev_handler_http, NULL) == NULL) {
+        if (mg_http_listen(&kiwi_server, s_port, ev_handler_http, NULL) == NULL) {
             lprintf("network port(s) %s in use\n", s_port);
             lprintf("app already running in background?\ntry \"make stop\" (or \"m stop\") first\n");
             kiwi_exit(-1);
@@ -517,6 +536,6 @@ void web_server_init(ws_init_t type)
         bool test_webserver_prio = cfg_bool("test_webserver_prio", &err, CFG_OPTIONAL);
         printf("test_webserver_prio=%d err=%d\n", test_webserver_prio, err);
         if (err) test_webserver_prio = false;
-        CreateTask(web_server, server, test_webserver_prio? SND_PRIORITY : WEBSERVER_PRIORITY);
+        CreateTask(web_server, &kiwi_server, test_webserver_prio? SND_PRIORITY : WEBSERVER_PRIORITY);
     }
 }

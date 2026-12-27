@@ -497,7 +497,7 @@ static bool index_params_cb(cfg_t *cfg, void *param1, void *param2, jsmntok_t *j
 void iparams_build_gen_css(char *uri)
 {
     if (bg || use_foptim) return;
-    printf(GREEN "iparams_build_gen_css %s" NONL, uri);
+    //printf(GREEN "iparams_build_gen_css %s" NONL, uri);
 
     const char *cat_list_css[8] = {
         // order is very important here
@@ -775,12 +775,9 @@ int web_request(struct mg_connection *mc, int ev)
 
     if (ev == MG_EV_CACHE_INFO) web_printf_all("----\n");
     char ip_forwarded[NET_ADDRSTRLEN];
-    bool is_loopback;
-    check_if_forwarded("WEB", mc, ip_forwarded, &is_loopback);
-    if (is_loopback) {
-        lprintf("WARNING: WEB connection attempt using forwarded local/loopback address!\n");
-        lprintf("WARNING: check_if_forwarded: mc=%p ip_unforwarded=%s ip_forwarded=%s url=<%s> qs=<%s>\n",
-            mc, ip_unforwarded, ip_forwarded, mc->uri, mc->query);
+    bool error;
+    check_if_forwarded("WEB", mc, ip_forwarded, &error);
+    if (error) {
         mg_http_reply(mc, 403, NULL, "");   // 403 = "forbidden"
         mg_connection_close(mc);
         return MG_TRUE;
