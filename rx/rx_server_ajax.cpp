@@ -56,6 +56,7 @@ Boston, MA  02110-1301, USA.
 
 // process non-websocket connections
 // check_ip_blacklist() done by caller
+// NB: the potentially spoofed ip_forwarded is only ever used by printf() here, along with ip_unforwarded
 char *rx_server_ajax(struct mg_connection *mc, char *ip_unforwarded, char *ip_forwarded, const char **ajax_mime_type, void *ev_data)
 {
 	int i, j, n;
@@ -553,10 +554,15 @@ fail:
         }
 		
         SPI_MISO *adc_ctr = get_misc_miso(MISO_ADC_CTR);
+            if (!adc_ctr) {
+                asprintf(&sb, "/adc: get_misc_miso() failed\n");
+                printf("%s", sb);
+                break;
+            }
             spi_get_noduplex(CmdGetADCCtr, adc_ctr, sizeof(u2_t[3]));
-        release_misc_miso();
-        c = (ctr_t*) &adc_ctr->word[0];
-        u4_t adc_count = (c->d3 << 24) | (c->d2 << 16) | (c->d1 << 8) | c->d0;
+            c = (ctr_t*) &adc_ctr->word[0];
+            u4_t adc_count = (c->d3 << 24) | (c->d2 << 16) | (c->d1 << 8) | c->d0;
+        release_misc_miso(MISO_ADC_CTR);
         
         //printf("/adc qs=<%s>\n", mc->query);
         u4_t level = 0;
@@ -614,9 +620,9 @@ fail:
         n = sscanf(mc->query, "%lf%16ms", &dial_freq_kHz, &mode_m);
         if (n == 1 || n == 2) {
             if (!rx_freq_inRange(dial_freq_kHz)) {
-                printf("/s-meter dial_freq_kHz=%.2f freq.offset_kHz=%.2f freq.offmax_kHz=%.2f\n", dial_freq_kHz, freq.offset_kHz, freq.offmax_kHz);
+                printf("/s-meter dial_freq_kHz=%.2f kiwi.offset_kHz=%.2f kiwi.offmax_kHz=%.2f\n", dial_freq_kHz, kiwi.offset_kHz, kiwi.offmax_kHz);
                 asprintf(&sb, "/s-meter: freq \"%s\" outside configured receiver range of %.2f - %.2f kHz\n",
-                    mc->query, freq.offset_kHz, freq.offmax_kHz);
+                    mc->query, kiwi.offset_kHz, kiwi.offmax_kHz);
                 printf("%s\n", sb);
                 break;
             }
@@ -631,7 +637,7 @@ fail:
         if (mode_i == NOT_FOUND) { mode_m = strdup("cwn"); mode_i = MODE_CWN; }
         int pbl = modes[mode_i].bfo - modes[mode_i].hbw;
         int pbh = modes[mode_i].bfo + modes[mode_i].hbw;
-        if_freq_kHz = dial_freq_kHz - ((double) modes[mode_i].bfo /1e3) - freq.offset_kHz;
+        if_freq_kHz = dial_freq_kHz - ((double) modes[mode_i].bfo /1e3) - kiwi.offset_kHz;
         if_freq_kHz = CLAMP(if_freq_kHz, 0, ui_srate_kHz);
         printf("/s-meter %.2f %s if=%.2f bfo=%d pb=%d|%d\n", dial_freq_kHz, mode_m, if_freq_kHz, modes[mode_i].bfo, pbl, pbh);
 
@@ -808,10 +814,10 @@ fail:
 		bool has_WB = (kiwi.firmware_sel == FW_SEL_SDR_WB);
 		bool has_GPS = (clk.adc_gps_clk_corrections > 8);
 		bool has_tlimit = (inactivity_timeout_mins || ip_limit_mins);
-		bool has_masked = (dx.masked_len > 0);
+		bool has_masked = (dxlist.masked_len > 0);
 		bool has_limits = (has_tlimit || has_masked);
 		bool has_DRM_ext = (DRM_enable && (snd_rate == SND_RATE_4CH));
-		dx_db_t *dx_db = &dx.dx_db[DB_STORED];
+		dx_db_t *dx_db = &dxlist.dx_db[DB_STORED];
 		
 		asprintf(&sb,
 			"status=%s\n%soffline=%s\n"
@@ -867,7 +873,7 @@ fail:
 			antsw.isConfigured?     " ⁣ 📶 Ant-Switch" : "",
 
 			(s3 = cfg_string("admin_email", NULL, CFG_OPTIONAL)),
-			(float) kiwi_reg_lo_kHz * kHz, (float) kiwi_reg_hi_kHz * kHz, freq.offset_kHz,
+			(float) kiwi_reg_lo_kHz * kHz, (float) kiwi_reg_hi_kHz * kHz, kiwi.offset_kHz,
 			kiwi.mode_id,
 			users, users_max, ext_api_ch, preempt,
 			avatar_ctime,

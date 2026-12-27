@@ -96,30 +96,27 @@ int median_i(int *i, int len, int *pct_1, int *pct_2)
      return i[len/2];
 }
 
-static int misc_miso_busy[N_MISC_MISO], misc_miso_user[N_MISC_MISO];
-static char misc_miso_tname[N_MISC_MISO][16];
+static bool misc_miso_busy[N_MISC_MISO];
+static char misc_miso_last[N_MISC_MISO][16];
 
-SPI_MISO *get_misc_miso(int caller, int which)
+SPI_MISO *get_misc_miso(int which)
 {
     check(which >= 0 && which < N_MISC_MISO);
     if (misc_miso_busy[which]) {
-        printf("BUSY: caller=%s(%d) user=%s(%d) which=%d\n",
-            TaskName(), caller, misc_miso_tname[which], misc_miso_user[which], which);
-        dump(DUMP_PANIC);
-        while (1) NextTask("get_misc_miso");
+        printf("BUSY: caller_task=%s which=%d last_task=%s\n",
+            TaskName(), which, misc_miso_last[which]);
+        return NULL;
     }
-    misc_miso_user[which] = caller;
-    strcpy(misc_miso_tname[which], TaskName());
-    misc_miso_busy[which]++;
+    misc_miso_busy[which] = true;
+    kiwi_strncpy(misc_miso_last[which], TaskName(), 16);
     return &SPI_SHMEM->misc_miso[which];
 }
 
 void release_misc_miso(int which)
 {
     check(which >= 0 && which < N_MISC_MISO);
-    misc_miso_busy[which]--;
-    misc_miso_user[which] = 0;
-    misc_miso_tname[which][0] = '\0';
+    misc_miso_busy[which] = false;
+    misc_miso_last[which][0] = '\0';
 }
 
 static int misc_mosi_busy;
@@ -399,11 +396,12 @@ float ecpu_use()
 	if (!kiwi.hw || down) return 0;
 
 	SPI_MISO *cpu = get_misc_miso(MISO_ECPU_CTR);
-	spi_get_noduplex(CmdGetCPUCtr, cpu, sizeof(u2_t[3]));
-	release_misc_miso();
-	c = (ctr_t*) &cpu->word[0];
-	u4_t gated = (c->g3 << 24) | (c->g2 << 16) | (c->g1 << 8) | c->g0;
-	u4_t free_run = (c->f3 << 24) | (c->f2 << 16) | (c->f1 << 8) | c->f0;
+        if (!cpu) return 0;
+        spi_get_noduplex(CmdGetCPUCtr, cpu, sizeof(u2_t[3]));
+        c = (ctr_t*) &cpu->word[0];
+        u4_t gated = (c->g3 << 24) | (c->g2 << 16) | (c->g1 << 8) | c->g0;
+        u4_t free_run = (c->f3 << 24) | (c->f2 << 16) | (c->f1 << 8) | c->f0;
+	release_misc_miso(MISO_ECPU_CTR);
 
 	if (free_run == 0) return 0;
 	return ((float) gated / (float) free_run * 100);
@@ -432,7 +430,7 @@ static print_max_min_int_t *print_max_min_init(void **state)
 void print_max_min_stream_i(void **state, int flags, const char *name, int index, int nargs, ...)
 {
 	print_max_min_int_t *p = print_max_min_init(state);
-	bool dump = (flags & P_MAX_MIN_DUMP);
+	bool do_dump = (flags & P_MAX_MIN_DUMP);
 	bool update = false;
 
 	if (flags & P_MAX_MIN_RESET) {
@@ -444,7 +442,7 @@ void print_max_min_stream_i(void **state, int flags, const char *name, int index
 
 	va_list ap;
 	va_start(ap, nargs);
-	if (!dump) for (int i=0; i < nargs; i++) {
+	if (!do_dump) for (int i=0; i < nargs; i++) {
 		int arg_i = va_arg(ap, int);
 		if (arg_i > p->max_i) {
 			p->max_i = arg_i;
@@ -459,7 +457,7 @@ void print_max_min_stream_i(void **state, int flags, const char *name, int index
 	}
 	va_end(ap);
 	
-	if (dump || ((flags & P_MAX_MIN_RANGE) && update)) {
+	if (do_dump || ((flags & P_MAX_MIN_RANGE) && update)) {
 		printf("min/max %s: %d(%d)..%d(%d)\n", name, p->min_i, p->min_idx, p->max_i, p->max_idx);
 	}
 }
@@ -467,7 +465,7 @@ void print_max_min_stream_i(void **state, int flags, const char *name, int index
 void print_max_min_stream_f(void **state, int flags, const char *name, int index, int nargs, ...)
 {
 	print_max_min_int_t *p = print_max_min_init(state);
-	bool dump = (flags & P_MAX_MIN_DUMP);
+	bool do_dump = (flags & P_MAX_MIN_DUMP);
 	bool update = false;
 	
 	if (flags & P_MAX_MIN_RESET) {
@@ -479,7 +477,7 @@ void print_max_min_stream_f(void **state, int flags, const char *name, int index
 
 	va_list ap;
 	va_start(ap, nargs);
-	if (!dump) for (int i=0; i < nargs; i++) {
+	if (!do_dump) for (int i=0; i < nargs; i++) {
 		double arg_f = va_arg(ap, double);
 		if (arg_f > p->max_f) {
 			p->max_f = arg_f;
@@ -494,7 +492,7 @@ void print_max_min_stream_f(void **state, int flags, const char *name, int index
 	}
 	va_end(ap);
 	
-	if (dump || ((flags & P_MAX_MIN_RANGE) && update)) {
+	if (do_dump || ((flags & P_MAX_MIN_RANGE) && update)) {
 		//printf("min/max %s: %e(%d)..%e(%d)\n", name, p->min_f, p->min_idx, p->max_f, p->max_idx);
 		printf("min/max %s: %f(%d)..%f(%d)\n", name, p->min_f, p->min_idx, p->max_f, p->max_idx);
 	}
@@ -599,7 +597,7 @@ int bits_required(u4_t v)
 	if (v == 0) return 1;
 	int bits;
     for (bits = 31; bits >= 0; bits--)
-        if (v & (1 << bits)) break;
+        if (v & (1U << bits)) break;
     bits++;
 	return bits;
 }

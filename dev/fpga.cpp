@@ -42,10 +42,10 @@ Boston, MA  02110-1301, USA.
 u2_t ctrl_get()
 {
 	SPI_MISO *ctrl = get_misc_miso(MISO_CTRL);
-	
-	spi_get_noduplex(CmdCtrlGet, ctrl, sizeof(ctrl->word[0]));
-	u2_t rv = ctrl->word[0];
-	release_misc_miso();
+        if (!ctrl) panic("ctrl_get");
+        spi_get_noduplex(CmdCtrlGet, ctrl, sizeof(ctrl->word[0]));
+        u2_t rv = ctrl->word[0];
+	release_misc_miso(MISO_CTRL);
 	return rv;
 }
 
@@ -104,11 +104,12 @@ stat_reg_t stat_get(int which)
 {
     if (which == -1) which = 1;
     //real_printf("G-%s ", TaskName()); fflush(stdout);
-    SPI_MISO *status = get_misc_miso(MISO_STAT, which);
-    stat_reg_t stat;
-    spi_get_noduplex(CmdGetStatus, status, sizeof(stat));
-    stat.word = status->word[0];
-	release_misc_miso(which);
+    SPI_MISO *status = get_misc_miso(MISO_STAT);
+        if (!status) panic("stat_get");
+        stat_reg_t stat;
+        spi_get_noduplex(CmdGetStatus, status, sizeof(stat));
+        stat.word = status->word[0];
+    release_misc_miso(MISO_STAT);
     //real_printf("R-%s ", TaskName()); fflush(stdout);
 
     return stat;
@@ -118,10 +119,10 @@ u2_t getmem(u2_t addr)
 {
     if (!kiwi.hw) return 0;
 	SPI_MISO *mem = get_misc_miso(MISO_GETMEM);
-	
-	memset(mem->word, 0x55, sizeof(mem->word));
-	spi_get_noduplex(CmdGetMem, mem, 4, addr);
-	release_misc_miso();
+        if (!mem) panic("getmem");
+        memset(mem->word, 0x55, sizeof(mem->word));
+        spi_get_noduplex(CmdGetMem, mem, 4, addr);
+	release_misc_miso(MISO_GETMEM);
 	assert(addr == mem->word[1]);
 	
 	return mem->word[0];
