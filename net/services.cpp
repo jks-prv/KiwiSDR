@@ -158,8 +158,10 @@ retry_tz:
 	    json_release(&cfg_tz);
 
 retry:
-		if (report) lprintf("TIMEZONE: will retry..\n");
-		if (report) report--;
+		if (report) {
+		    lprintf("TIMEZONE: will retry..\n");
+		    report--;
+		}
 		TaskSleepSec(MINUTES_TO_SEC(1));
 	}
 }
@@ -262,10 +264,12 @@ void proxy_frpc_setup(const char *proxy_server, const char *user, const char *ho
     if (kiwi_emptyStr(user) || kiwi_emptyStr(host) || kiwi_emptyStr(proxy_server))
         return;
 
-    // criteria for using secondary proxy server(s)
-    #define PROXY2_ENABLE
-    //#define PROXY2_TEST
-    #ifdef PROXY2_ENABLE
+    //#define FRP_TEST
+    #ifdef FRP_TEST
+        actual_proxy_server = "frp.kiwisdr.com";
+        //#define FRPC_BIN "frpc_test"
+        #define FRPC_BIN "frpc"
+    #else
         // redirect selected NNNNN.proxy.kiwisdr.com => proxy2.kiwisdr.com
         bool proxy2 = false;
         if (isdigit(host[0])) {
@@ -273,11 +277,7 @@ void proxy_frpc_setup(const char *proxy_server, const char *user, const char *ho
             if (serno >= 21000 && serno <= 22499) proxy2 = true;
         }
         actual_proxy_server = proxy2? "proxy2.kiwisdr.com" : proxy_server;
-    #elif PROXY2_TEST
-        actual_proxy_server = strcmp(host, "jks")? proxy_server : "proxy2.kiwisdr.com";
-    #else
-        // no redirection
-        actual_proxy_server = proxy_server;
+        #define FRPC_BIN "frpc"
     #endif
 
     lprintf("PROXY: init frpc.ini: actual_proxy_server=%s\n", actual_proxy_server);
@@ -510,7 +510,7 @@ static void misc_NET(void *param)
 
 void proxy_frpc_restart()
 {
-    system("killall -q frpc");
+    system("killall -q " FRPC_BIN);
     system("sleep 1");
     TaskWakeup(kiwi.proxy_task_tid);
 }
@@ -529,8 +529,7 @@ static void proxy_task(void *param)
     char *cmd_p;
     int rv;
 
-    //asprintf(&cmd_p, "/usr/local/bin/frpc -L /var/log/frpc.log --log-level=debug -c " DIR_CFG "/frpc.ini");
-    asprintf(&cmd_p, "/usr/local/bin/frpc -L /var/log/frpc.log -c " DIR_CFG "/frpc.ini");
+    asprintf(&cmd_p, "/usr/local/bin/" FRPC_BIN " -c " DIR_CFG "/frpc.ini");
     
     // Wait for wakeup on server restart or when admin makes proxy cfg changes.
     // Never stops after that (until next server restart with proxy disabled).
@@ -788,7 +787,7 @@ void UPnP_port(nat_delete_e nat_delete)
 
 static void pvt_NET(void *param)
 {
-	int i, n, retry;
+	int n, retry;
 	char *reply;
 
     // make sure /etc/resolv.conf exists
@@ -815,7 +814,7 @@ static void pvt_NET(void *param)
             reply = read_file_string_reply("/sys/class/net/eth0/address");
             if (reply != NULL) {
                 n = sscanf(kstr_sp(reply), "%17s", net.mac);
-                assert(n == 1);
+                check(n == 1);
                 kstr_free(reply);
                 kiwi_snprintf_buf(net.mac_no_delim, "%.2s%.2s%.2s%.2s%.2s%.2s",
                     &net.mac[0], &net.mac[3], &net.mac[6], &net.mac[9], &net.mac[12], &net.mac[15]);

@@ -257,7 +257,6 @@ bool find_local_IPs(int retry)
 		net.nm_bits = net.nm_bits6LL;
 	}
 
-rtn:	
 	freeifaddrs(ifaddr);
     net_dprintf("RTN ip4_valid=%d ip4_6_valid=%d ip6_valid=%d ip6LL_valid=%d\n",
         net.ip4_valid, net.ip4_6_valid, net.ip6_valid, net.ip6LL_valid);
@@ -352,7 +351,7 @@ isLocal_t isLocal_if_ip(conn_t *conn, char *remote_ip_s, const char *log_prefix)
 		// get numeric name string for this address
 		char ip_client_s[NET_ADDRSTRLEN];
 		ip_client_s[0] = 0;
-		int rc = getnameinfo(sa_p, salen, ip_client_s, NET_ADDRSTRLEN, NULL, 0, NI_NUMERICHOST);
+		rc = getnameinfo(sa_p, salen, ip_client_s, NET_ADDRSTRLEN, NULL, 0, NI_NUMERICHOST);
 		if (rc != 0) {
 			if (log_prefix) clprintf(conn, "%s isLocal_if_ip: getnameinfo() failed: %s\n", log_prefix, gai_strerror(rc));
 			continue;
@@ -534,21 +533,21 @@ u4_t inet4_d2h_strict(char *inet4_str, bool *error, u1_t *ap, u1_t *bp, u1_t *cp
 	
 	sl = strlen(inet4_str);
 	int consumed;   // guard against presence of any junk at the end
-    n = sscanf(inet4_str, "::ffff:%d.%d.%d.%d%n", &a, &b, &c, &d, &consumed);   // IPv4-mapped address
+    n = sscanf(inet4_str, "::ffff:%u.%u.%u.%u%n", &a, &b, &c, &d, &consumed);   // IPv4-mapped address
     if (n != 4 || consumed != sl) {
         if (inet4_str[0] != '+' && !isdigit(inet4_str[0])) {    // '+' is whitelist override indicator
             goto err;
         }
-        n = sscanf(inet4_str, "%d.%d.%d.%d/%d%n", &a, &b, &c, &d, &nm, &consumed);
+        n = sscanf(inet4_str, "%u.%u.%u.%u/%u%n", &a, &b, &c, &d, &nm, &consumed);
         if (n != 5 || consumed != sl) {
-            n = sscanf(inet4_str, "%d.%d.%d.%d%n", &a, &b, &c, &d, &consumed);
+            n = sscanf(inet4_str, "%u.%u.%u.%u%n", &a, &b, &c, &d, &consumed);
             if (n != 4 || consumed != sl) {
                 goto err;  // IPv6 or invalid
             }
             nm = 32;
         }
 	}
-	if (!RANGE(a,0,255) || !RANGE(b,0,255) || !RANGE(c,0,255) || !RANGE(d,0,255) || !RANGE(nm,0,32))
+	if (a > 255 || b > 255 || c > 255 || d > 255 || nm > 32)
 	    goto err;
 	if (debug) printf(GREEN "inet4_d2h_strict: accepted \"%s\"" NONL, inet4_str);
 
@@ -577,9 +576,9 @@ char *inet4_h2s(u4_t inet4, int port, int which)
     u1_t a,b,c,d;
     inet4_h2d(inet4, &a,&b,&c,&d);
     if (port < 0)
-        return stnprintf(which, "%d.%d.%d.%d", a,b,c,d);
+        return stnprintf(which, "%u.%u.%u.%u", a,b,c,d);
     else
-        return stnprintf(which, "%d.%d.%d.%d:%d", a,b,c,d, port);
+        return stnprintf(which, "%u.%u.%u.%u:%d", a,b,c,d, port);
 }
 
 // ::ffff:a.b.c.d/96
@@ -597,9 +596,11 @@ bool is_inet4_map_6(u1_t *a)
 }
 
 // be very strict about content of inet6_str
-bool is_valid_ipv6_strict(char *inet6_str)
+bool is_valid_ipv6_strict(char *inet6_str, bool *is_local, bool *is_loopback)
 {
-	if (kiwi_emptyStr(inet6_str)) return false;
+    if (is_local) *is_local = false;
+    if (is_loopback) *is_loopback = false;
+    if (kiwi_emptyStr(inet6_str)) return false;
 
     // The glibc version of inet_pton() considers the entire sting, so junk after a valid ip
     // will cause failure. But because this may not always be the case double check by using
@@ -615,7 +616,11 @@ bool is_valid_ipv6_strict(char *inet6_str)
         printf(RED "WARNING is_valid_ipv6_strict: BAD inet6_str \"%s\"" NONL, inet6_str);
         return false;
     }
-
+    
+    bool local = ((addr.s6_addr[0] & 0xfe) == 0xfc);    // fc00::/7
+    local = local || IN6_IS_ADDR_LINKLOCAL(&addr);      // fe80::/10
+    if (is_local) *is_local = local;
+    if (is_loopback) *is_loopback = IN6_IS_ADDR_LOOPBACK(&addr);
     return true;
 }
 
@@ -655,7 +660,7 @@ int inet4_nm_bits(u4_t nm)
 	int i;
 
     for (i=0; i < 32; i++) {
-        if (nm & (1 << i))
+        if (nm & (1U << i))
             break;
     }
     return 32 - i;
@@ -669,7 +674,7 @@ int inet6_nm_bits(u1_t *nm)
         u1_t nm_ = nm[b];
         if (nm_) {
             for (i=0; i < 8; i++) {
-                if (nm_ & (1 << i))
+                if (nm_ & (1U << i))
                     break;
             }
             if (i < 8)
@@ -684,15 +689,18 @@ int inet6_nm_bits(u1_t *nm)
 
 bool isLocal_ip(char *ip_str, bool *is_loopback, u4_t *ipv4, bool *error, bool *kiwisdr_com)
 {
-    bool err;
-    if (error) *error = false;
-    u4_t ip = inet4_d2h_strict(ip_str, &err);
+    bool is_local;
+    if (is_loopback) *is_loopback = false;
     if (ipv4) *ipv4 = 0;
+    if (error) *error = false;
+    if (kiwisdr_com) *kiwisdr_com = false;
+    bool err = false;
+    u4_t ip = inet4_d2h_strict(ip_str, &err);
     
     if (!err) {
         // ipv4
-        if (is_loopback)
-            *is_loopback = (ip == INET4_DTOH(127,0,0,1));
+        bool is_loop = ((ip & 0xff000000) == INET4_DTOH(127,0,0,0));    // 127.0.0.0/8
+        if (is_loopback) *is_loopback = is_loop;
         
         if (kiwisdr_com) {
             *kiwisdr_com =
@@ -701,24 +709,20 @@ bool isLocal_ip(char *ip_str, bool *is_loopback, u4_t *ipv4, bool *error, bool *
                 ip_match(ip, &net.ips_freedv_kiwisdr_com);
         }
         
-        if (
+        is_local = is_loop ||
             (ip >= INET4_DTOH(10,0,0,0) && ip <= INET4_DTOH(10,255,255,255)) ||
             (ip >= INET4_DTOH(172,16,0,0) && ip <= INET4_DTOH(172,31,255,255)) ||
-            (ip >= INET4_DTOH(192,168,0,0) && ip <= INET4_DTOH(192,168,255,255)) ) {
-            if (ipv4) *ipv4 = ip;
-            return true;    // is a local IP (*error set false)
-        }
+            (ip >= INET4_DTOH(192,168,0,0) && ip <= INET4_DTOH(192,168,255,255)) ||
+            (ip >= INET4_DTOH(169,254,0,0) && ip <= INET4_DTOH(169,254,255,255));   // ipv4 link-local
+        
+        if (ipv4) *ipv4 = ip;
+        return is_local;    // is a local IP (*error set false)
     } else {
-        if (!is_valid_ipv6_strict(ip_str)) {
+        if (!is_valid_ipv6_strict(ip_str, &is_local, is_loopback)) {
             if (error) *error = true;   // ipv4 or ipv6 address has a format error
             return false;
         }
-        
-        // ipv6
-        if (is_loopback)
-            *is_loopback = (strcmp(ip_str, "::1") == 0 || strcmp(ip_str, ":0:0:0:0:0:0:0:1") == 0);
-        if (strncasecmp(ip_str, "fd", 2) == 0)
-            return true;    // is a local IP (*error set false)
+        return is_local;    // *error set previously
     }
     
     return false;   // is not a local IP (*error set false)
@@ -751,6 +755,7 @@ bool ip_match_s(const char *ip, ip_lookup_t *ips)
 int DNS_lookup(const char *domain_name, ip_lookup_t *r_ips, const char *ip_backup)
 {
     int i, n, status;
+    bool err;
     char *cmd_p;
     char **ip_list = r_ips->ip_list;
 
@@ -769,7 +774,7 @@ int DNS_lookup(const char *domain_name, ip_lookup_t *r_ips, const char *ip_backu
             int slen = strlen(ip_list[i]);
             if (ip_list[i][slen-1] == '\n') ip_list[i][slen-1] = '\0';    // remove trailing \n
 	        printf("LOOKUP: \"%s\" %s\n", domain_name, ip_list[i]);
-	        r_ips->ip[i] = inet4_d2h_strict(ip_list[i]);
+	        r_ips->ip[i] = inet4_d2h_strict(ip_list[i], &err);
         }
         
         kiwi_ifree(r_buf, "DNS_lookup");
@@ -777,7 +782,7 @@ int DNS_lookup(const char *domain_name, ip_lookup_t *r_ips, const char *ip_backu
 	} else {
 	    if (ip_backup != NULL) {
             ip_list[0] = (char *) ip_backup;
-	        r_ips->ip[0] = inet4_d2h_strict(ip_list[0]);
+	        r_ips->ip[0] = inet4_d2h_strict(ip_list[0], &err);
             n = 1;
             r_ips->valid = r_ips->backup = true;
             lprintf("WARNING: lookup for \"%s\" failed, using backup IPv4 address %s\n", domain_name, ip_backup);
@@ -803,73 +808,110 @@ char *ip_remote(struct mg_connection *mc)
     return kiwi_skip_over(mc->remote_ip, "::ffff:");
 }
 
-// CAUTION: returned remote_ip could be fake if X-Real-IP or X-Forwarded-For are spoofed
-bool check_if_forwarded(const char *id, struct mg_connection *mc, char *remote_ip, bool *is_loopback)
+#define cif_printf(fmt, ...) \
+    lprintf(fmt, ## __VA_ARGS__)
+
+//#define CIF_DEBUG
+#ifdef CIF_DEBUG
+    #define cif_dprintf(fmt, ...) \
+        lprintf(fmt, ## __VA_ARGS__)
+#else
+    #define cif_dprintf(fmt, ...)
+#endif
+
+// We avoid X-Real-IP and X-Forwarded-For spoofing with the following check:
+// It is essentially impossible for Internet packets to have a loopback TCP source address.
+// The network stack ingress filtering checks this.
+// But frpc runs on the local Kiwi and so has a loopback source address by definition.
+// So we check for that here before processing any X-* headers.
+
+bool check_if_forwarded(const char *id, struct mg_connection *mc, char *remote_ip, bool *error)
 {
-    if (is_loopback) *is_loopback = false;
+    if (error) *error = false;
+    bool is_local, is_loopback;
     kiwi_strncpy(remote_ip, ip_remote(mc), NET_ADDRSTRLEN);     // unforwarded
     
-    //#define TEST_X_REAL_IP_INJECTION
-    #ifdef TEST_X_REAL_IP_INJECTION
-        const char *x_real_ip = "1.1.1.1\"detect_injected_junk_at_the_end";
-    #else
-        const char *x_real_ip = mg_get_header(mc, "X-Real-IP");
-    #endif
-    const char *x_forwarded_for = mg_get_header(mc, "X-Forwarded-For");
-    //printf("check_if_forwarded: x_real_ip=<%s> x_forwarded_for=<%s>\n", x_real_ip, x_forwarded_for);
-    if (x_real_ip == NULL && x_forwarded_for == NULL) return false;
-
-    int n = 0;
-    char *ip_r = NULL;
-    bool is_local, is_loop, local_or_loopback, error;
-    
-    if (x_real_ip != NULL) {
-        //printf("check_if_forwarded %s: %s X-Real-IP %s\n", id, remote_ip, x_real_ip);
-        n = sscanf(x_real_ip, "%" NET_ADDRSTRLEN_S "ms", &ip_r);
-        is_local = isLocal_ip(ip_r, &is_loop, NULL, &error);
-        local_or_loopback = is_local || is_loop;
-        if (error) {
-            lprintf("check_if_forwarded %s ERROR: BAD IP ADDR FORMAT? (from %s) X-Real-IP %s\n", id, remote_ip, ip_r);
-            n = 0;
-        } else
-            if (local_or_loopback) {
-            lprintf("check_if_forwarded %s ERROR: FWD IS LOCAL/LOOPBACK? X-Real-IP %s is_loopback=%d\n", id, ip_r, is_loop);
-            if (is_loop && is_loopback) *is_loopback = true;
-            n = 0;
-        }
+    isLocal_ip(remote_ip, &is_loopback);
+    if (!is_loopback) {
+        cif_dprintf("check_if_forwarded %s, unforwarded NOT LOOPBACK so not from frpc: remote_ip %s\n", id, remote_ip);
+        return false;
     }
     
+    //#define TEST_FRP_USER_SUPPLIED_X_RIP
+    #ifdef TEST_FRP_USER_SUPPLIED_X_RIP
+        const char *x_real_ip = "10.1.2.3";
+        //const char *x_real_ip = "bad_ip_address";
+        const char *x_forwarded_for = "";
+    #else
+        //#define TEST_X_REAL_IP_INJECTION
+        #ifdef TEST_X_REAL_IP_INJECTION
+            const char *x_real_ip = "1.1.1.1\"detect_injected_junk_at_the_end";
+        #else
+            const char *x_real_ip = mg_get_header(mc, "X-Real-IP");
+        #endif
+
+        const char *x_forwarded_for = mg_get_header(mc, "X-Forwarded-For");
+    #endif
+
+    if (x_real_ip == NULL && x_forwarded_for == NULL) return false;
+    cif_dprintf("check_if_forwarded %s: x_real_ip=<%s> x_forwarded_for=<%s>\n", id, x_real_ip, x_forwarded_for);
+
+    char *ip_rip = NULL;
+    bool xip_local_or_loopback = false, xip_error = false;
+    int xip_scanf = 0;
+    if (x_real_ip != NULL) {
+        cif_dprintf("check_if_forwarded %s: %s X-Real-IP %s\n", id, remote_ip, x_real_ip);
+        xip_scanf = sscanf(x_real_ip, "%" NET_ADDRSTRLEN_S "ms", &ip_rip);
+        is_local = isLocal_ip(ip_rip, &is_loopback, NULL, &xip_error);
+        xip_local_or_loopback = is_local || is_loopback;
+        if (xip_error) {
+            cif_printf("check_if_forwarded %s, ERROR: BAD IP ADDR FORMAT? (from %s) X-Real-IP %s\n", id, remote_ip, ip_rip);
+        } else
+            if (xip_local_or_loopback) {
+            cif_printf("check_if_forwarded %s, ERROR: FWD IS LOCAL/LOOPBACK? X-Real-IP %s is_loopback=%d\n", id, ip_rip, is_loopback);
+        }
+    }
+
+    char *ip_fip = NULL;
+    bool xff_local_or_loopback = false, xff_error = false;
+    int xff_scanf = 0;
     if (x_forwarded_for != NULL) {
-        //printf("check_if_forwarded %s: %s X-Forwarded-For %s\n", id, remote_ip, x_forwarded_for);
-        if (x_real_ip == NULL || n != 1) {      // i.e. X-Real-IP check above failed
-            // take only client ip in case "X-Forwarded-For: client, proxy1, proxy2 ..."
-            n = sscanf(x_forwarded_for, "%" NET_ADDRSTRLEN_S "m[^, ]", &ip_r);
-            is_local = isLocal_ip(ip_r, &is_loop, NULL, &error);
-            local_or_loopback = is_local || is_loop;
-            if (error) {
-                lprintf("check_if_forwarded %s ERROR: BAD IP ADDR FORMAT? (from %s) X-Forwarded-For %s\n", id, remote_ip, ip_r);
-                n = 0;
-            } else
-            if (local_or_loopback) {
-                lprintf("check_if_forwarded %s ERROR: FWD IS LOCAL/LOOPBACK? X-Forwarded-For %s is_loopback=%d\n", id, ip_r, is_loop);
-                if (is_loop && is_loopback) *is_loopback = true;
-                n = 0;
-            }
+        cif_dprintf("check_if_forwarded %s: %s X-Forwarded-For %s\n", id, remote_ip, x_forwarded_for);
+        // take only client ip in case "X-Forwarded-For: client, proxy1, proxy2 ..."
+        xff_scanf = sscanf(x_forwarded_for, "%" NET_ADDRSTRLEN_S "m[^, ]", &ip_fip);
+        is_local = isLocal_ip(ip_fip, &is_loopback, NULL, &xff_error);
+        xff_local_or_loopback = is_local || is_loopback;
+        if (xff_error) {
+            cif_printf("check_if_forwarded %s, ERROR: BAD IP ADDR FORMAT? (from %s) X-Forwarded-For %s\n", id, remote_ip, ip_fip);
+        } else
+        if (xff_local_or_loopback) {
+            cif_printf("check_if_forwarded %s, ERROR: FWD IS LOCAL/LOOPBACK? X-Forwarded-For %s is_loopback=%d\n", id, ip_fip, is_loopback);
         }
     }
 
     bool forwarded = false;
-    if (n == 1) {
-        kiwi_strncpy(remote_ip, ip_r, NET_ADDRSTRLEN);
+    if (xip_error || xip_local_or_loopback || xff_error || xff_local_or_loopback) {
+        cif_printf("check_if_forwarded %s, SECURITY: uri=<%s> query=<%s>\n", id, mc->uri, mc->query);
+    } else
+    if (xff_scanf == 1) {   // prefer X-Forwarded-For over X-Real-IP
+        kiwi_strncpy(remote_ip, ip_fip, NET_ADDRSTRLEN);
+        forwarded = true;
+    } else
+    if (xip_scanf == 1) {
+        kiwi_strncpy(remote_ip, ip_rip, NET_ADDRSTRLEN);
         forwarded = true;
     }
-    
-    #ifdef TEST_X_REAL_IP_INJECTION
+    cif_dprintf("check_if_forwarded %s: %s remote_ip %s\n", id, forwarded? "FORWARDED" : "UNCHANGED", remote_ip);
+
+    #ifdef TEST_FRP_USER_SUPPLIED_X_RIP
     #else
-        mg_free_header(x_real_ip);
+        #ifdef TEST_X_REAL_IP_INJECTION
+        #else
+            mg_free_header(x_real_ip);
+        #endif
+        mg_free_header(x_forwarded_for);
     #endif
-    mg_free_header(x_forwarded_for);
-    kiwi_asfree(ip_r);
+    kiwi_asfree(ip_rip); kiwi_asfree(ip_fip);
     return forwarded;
 }
 

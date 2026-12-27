@@ -185,14 +185,14 @@ void rx_common_init(conn_t *conn)
 
 bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
 {
-	int i, j, k, n, seq;
+	int i, j, k, n;
 	const char *stream_name = rx_streams[stream_type].uri;
 	struct mg_connection *mc = conn->mc;
     int chan = conn->rx_channel;
     int chan_a = (conn->type == STREAM_ADMIN)? MAX_RX_CHANS : chan;
 	char *sb;
 	int slen;
-	bool ok, err;
+	bool err;
 	
     if (keep_alive) *keep_alive = false;
 	
@@ -306,7 +306,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
 	// arg check: OK
 	case CMD_OPTIONS:
 	    u4_t options;
-        n = sscanf(cmd, "SET options=%d", &options);
+        n = sscanf(cmd, "SET options=%u", &options);
         if (n == 1) {
             //printf("CMD_OPTIONS 0x%x\n", options);
             #define OPT_NOLOCAL 1
@@ -546,6 +546,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
 
             #ifdef CRYPT_PW
                 char *salt = NULL, *hash = NULL;
+                int seq;
             #endif
             
             bool pwd_not_required = false, allow_pwd_reset = false;
@@ -635,7 +636,12 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
                 pwd_lfprintf(prior_auth? PRINTF_REG : PRINTF_LOG, "PWD %s config pwd set %s, auto-login %s\n",
                     type_m, no_pwd? "FALSE":"TRUE", cfg_auto_login? "TRUE":"FALSE");
             
-                if (type_admin && reset_serno != 0) {
+                if (reset_serno != 0) {
+                    // DANGER: check is_local here NOT conn->isLocal_ip
+                    if (!is_local) {
+                        cprintf(conn, "PWD RESET: NOT LOCAL NET\n");
+                        badp = BADP_RESET_NOT_LOCAL;
+                    } else
                     if (timer_sec() > 5*60) {
                         cprintf(conn, "PWD RESET: TOO LATE\n");
                         badp = BADP_RESET_TOO_LATE;
@@ -643,10 +649,6 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
                     if (reset_serno != kiwi.serno) {
                         cprintf(conn, "PWD RESET: WRONG SERNO reset_serno=%d serno=%d\n", reset_serno, kiwi.serno);
                         badp = BADP_RESET_NOT_SERNO;
-                    } else
-                    if (!conn->isLocal_ip) {
-                        cprintf(conn, "PWD RESET: NOT LOCAL NET\n");
-                        badp = BADP_RESET_NOT_LOCAL;
                     } else
                     if (rx_count_server_conns(ADMIN_CONN) != 0) {
                         cprintf(conn, "PWD RESET: ADMIN ALREADY OPEN\n");
@@ -700,8 +702,8 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
                 pwd_s = NULL;
             }
         
-            pdb_printf("PWD %s %s RESULT: allow=%d pwd_s=<%s> pwd_m=<%s> cant_determine=%d is_local=%d is_local_e=%d %s\n",
-                type_m, uri, allow, pwd_s, pwd_m, cant_determine, is_local, is_local_e, conn->remote_ip);
+            pdb_printf("PWD %s %s RESULT: allow=%d pwd_s=<%s> pwd_m=<%s> r=%d cant_determine=%d is_local=%d is_local_e=%d %s\n",
+                type_m, uri, allow, pwd_s, pwd_m, reset_serno, cant_determine, is_local, is_local_e, conn->remote_ip);
 
             if (type_admin && allow_pwd_reset) {
                 badp = BADP_RESET_OK;
@@ -734,7 +736,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
                 pwd_lprintf("PWD %s %s RESULT REJECTED: no config password set, from %s\n", type_m, uri, conn->remote_ip);
                 badp = BADP_TRY_AGAIN;
             } else {
-                if (pwd_m == NULL || pwd_s == NULL) {
+                if (pwd_m == NULL) {
                     pdb_printf("PWD %s %s probably auto-login check, from %s\n", type_m, uri, conn->remote_ip);
                     badp = BADP_TRY_AGAIN;
                 } else {
@@ -827,7 +829,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
                     // give admin auth to all associated conns of this chan
                     if (!stream_admin_or_mfg && chan != -1) {
                         conn_t *c = conns;
-                        for (int i=0; i < N_CONNS; i++, c++) {
+                        for (i=0; i < N_CONNS; i++, c++) {
                             if (!c->valid || !(c->type == STREAM_SOUND || c->type == STREAM_WATERFALL || c->type == STREAM_EXT))
                                 continue;
                             if (c->rx_channel == chan || (c->type == STREAM_EXT && c->rx_channel == chan)) {
@@ -847,8 +849,8 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
                         //printf("model=%d serno=%d has_attn=%d\n", kiwi.model, kiwi.serno, kiwi.pcb_has_attn);
                         send_msg(conn, SM_NO_DEBUG, "MSG version_maj=%d version_min=%d debian_ver=%d model=%d platform=%d hw=%d ext_clk=%d freq_offset=%.3f "
                             "abyy=%s dx_db_name=%s has_attn=%d",
-                            version_maj, version_min, debian_ver, kiwi.model, kiwi.platform, kiwi.hw, kiwi.ext_clk, freq.offset_kHz,
-                            eibi_abyy, kiwi_str_encode_static(dx.dx_db[DB_STORED].db_name), kiwi.pcb_has_attn);
+                            version_maj, version_min, debian_ver, kiwi.model, kiwi.platform, kiwi.hw, kiwi.ext_clk, kiwi.offset_kHz,
+                            eibi_abyy, kiwi_str_encode_static(dxlist.dx_db[DB_STORED].db_name), kiwi.pcb_has_attn);
                     }
 
                     // send cfg once to javascript
@@ -856,9 +858,9 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
                     
                         // If freq offset was specified in URL apply it if conditions allow.
                         // Doesn't change configuration offset, just current software offset.
-                        double foff = freq.offset_kHz;
+                        double foff = kiwi.offset_kHz;
                         if (conn->foff_set_in_URL && conn->foff_in_URL != foff) {
-                            cprintf(conn, "foff: foff_set_in_URL=%d foff_in_URL=%.2f freq.offset_kHz=%.2f\n", conn->foff_set_in_URL, conn->foff_in_URL, foff);
+                            cprintf(conn, "foff: foff_set_in_URL=%d foff_in_URL=%.2f kiwi.offset_kHz=%.2f\n", conn->foff_set_in_URL, conn->foff_in_URL, foff);
                             cprintf(conn, "foff: URL %.3lf current %.3lf\n", conn->foff_in_URL, foff);
                             if (!conn->isLocal) {
                                 cprintf(conn, "foff: not local conn\n");
@@ -936,7 +938,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
 #define DX_SPACING_ZOOM_THRESHOLD	5
 #define DX_SPACING_THRESHOLD_PX		10
 
-    dx_t *dp, *ldp, *upd;
+    dx_t *dp;
 
 	// SECURITY: should be okay: checks for conn->auth_admin first
 	// arg check: FIXME
@@ -947,7 +949,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
                 return true;
             }
         
-            dx_db_t *dx_db = dx.rx_db[chan_a];
+            dx_db_t *dx_db = dxlist.rx_db[chan_a];
             double f_kHz = 0;
             int gid = -999;
             int low_cut, high_cut, mkr_off, sig_bw, flags, begin, end, new_len;
@@ -1005,7 +1007,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
             //  -9  x       one-time addition of frequency offset
             
             if (gid == -9) {
-                if (freq.offset_kHz != 0) {
+                if (kiwi.offset_kHz != 0) {
                     system("cp " DIR_CFG "/dx.json " DIR_CFG "/dx.pre_convert.json");
                     dx_save_as_json(dx_db, DX_LABEL_FOFF_CONVERT);
                     kiwi_restart();
@@ -1129,7 +1131,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
             }
 
             kiwi_asfree(text_m); kiwi_asfree(notes_m); kiwi_asfree(params_m);
-            dx.types_n_counted = false;
+            dxlist.types_n_counted = false;
             return true;
         }
 	    break;
@@ -1264,17 +1266,17 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
             dx_lastx = 0;
             const char *db_s[] = { "stored", "EiBi", "community" };
         
-            dx_db_t *dx_db = dx.rx_db[chan_a];
+            dx_db_t *dx_db = dxlist.rx_db[chan_a];
             if (db != dx_db->db) {
                 if (db < 0 || db >= DB_N) db = 0;
-                dx_db = &dx.dx_db[db];
-                dx.rx_db[chan_a] = dx_db;
+                dx_db = &dxlist.dx_db[db];
+                dxlist.rx_db[chan_a] = dx_db;
                 if (dx_db->db == DB_EiBi && !dx_db->init) {
                     dx_eibi_init();
                     dx_db->init = true;
                 }
                 first = true;
-                dx.types_n_counted = false;
+                dxlist.types_n_counted = false;
                 dx_print_debug(true, "DX_MKR: db SWITCHED to %s\n", db_s[dx_db->db]);
             }
             dx_print_debug(true, "DX_MKR: SET MARKER db=%s func=%d admin=%d\n",
@@ -1287,7 +1289,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
                 int cur_len = dx_db->actual_len;
                 dx_list_first = &cur_list[0];
                 dx_list_last = &cur_list[cur_len];      // NB: addr of LAST+1 in list
-                dx_t *dp = (dx_t *) bsearch(&dx_min, cur_list, cur_len, sizeof(dx_t), bsearch_freqcomp);
+                dp = (dx_t *) bsearch(&dx_min, cur_list, cur_len, sizeof(dx_t), bsearch_freqcomp);
                 dx_print_search(true, "DX_ADM_SEARCH_FREQ %.2f found #%d %.2f\n", f_kHz, dp->idx, dp->freq);
                 send_msg(conn, false, "MSG mkr_search_pos=0,%d", dp->idx);
                 DX_DONE();
@@ -1304,7 +1306,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
 
                     // search starting from given index
                     dx_print_search(true, "DX_ADM_SEARCH_IDENT idx1=%d\n", idx1);
-                    dx_t *dp = &cur_list[idx1];
+                    dp = &cur_list[idx1];
                     for (i = idx1; dp < &cur_list[cur_len]; i++, dp++) {
                         dx_print_search(true, "DX_ADM_SEARCH_IDENT LOOP1 %.2f <%s> <%s> #%d\n", dp->freq, dp->ident_s, ident, i);
                         if (strcasestr(dp->ident_s, ident) != NULL) {
@@ -1315,7 +1317,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
 
                     // if not found, try searching full list
                     if (pos == -1) {
-                        dx_t *dp = &cur_list[0];
+                        dp = &cur_list[0];
                         for (i = 0; dp < &cur_list[cur_len]; i++, dp++) {
                             dx_print_search(true, "DX_ADM_SEARCH_IDENT LOOP2 %.2f <%s> <%s> #%d\n", dp->freq, dp->ident_s, ident, i);
                             if (strcasestr(dp->ident_s, ident) != NULL) {
@@ -1341,7 +1343,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
 
                     // search starting from given index
                     dx_print_search(true, "DX_ADM_SEARCH_NOTES idx1=%d\n", idx1);
-                    dx_t *dp = &cur_list[idx1];
+                    dp = &cur_list[idx1];
                     for (i = idx1; dp < &cur_list[cur_len]; i++, dp++) {
                         dx_print_search(dp->notes, "DX_ADM_SEARCH_NOTES LOOP1 %.2f <%s> <%s> #%d\n", dp->freq, dp->notes_s, notes, i);
                         if (dp->notes && strcasestr(dp->notes_s, notes) != NULL) {
@@ -1352,7 +1354,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
 
                     // if not found, try searching full list
                     if (pos == -1) {
-                        dx_t *dp = &cur_list[0];
+                        dp = &cur_list[0];
                         for (i = 0; dp < &cur_list[cur_len]; i++, dp++) {
                             dx_print_search(dp->notes, "DX_ADM_SEARCH_NOTES LOOP2 %.2f <%s> <%s> #%d\n", dp->freq, dp->notes_s, notes, i);
                             if (dp->notes && strcasestr(dp->notes_s, notes) != NULL) {
@@ -1374,7 +1376,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
                 bool comma = false;
                 dx_t *cur_list = dx_db->list;
                 int cur_len = dx_db->actual_len;
-                dx_t *dp = &cur_list[0];
+                dp = &cur_list[0];
                 for (i = 0; dp < &cur_list[cur_len]; i++, dp++) {
                     //dx_print_search(true, "DX_FREQ_LIST %d: %.2f <%s> <%s>\n", i, dp->freq, dp->ident, ident);
                     if (strcasecmp(dp->ident, ident) == 0) {    // compares URL encoded versions
@@ -1416,17 +1418,17 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
 
                 // count of label entries using each type
                 sb = kstr_cat(sb, ",\"tc\":[");
-                if (!dx.types_n_counted) {
-                    memset(dx.stored_types_n, 0, sizeof(dx.stored_types_n));
-                    dx_t *dp = dx_db->list;
+                if (!dxlist.types_n_counted) {
+                    memset(dxlist.stored_types_n, 0, sizeof(dxlist.stored_types_n));
+                    dp = dx_db->list;
                     for (i = 0; i < dx_db->actual_len; i++, dp++) {
-                        dx.stored_types_n[DX_STORED_FLAGS_TYPEIDX(dp->flags)]++;
+                        dxlist.stored_types_n[DX_STORED_FLAGS_TYPEIDX(dp->flags)]++;
                         //if (db_comm) printf("DX %d type_idx %d\n", i, DX_STORED_FLAGS_TYPEIDX(dp->flags));
                     }
-                    dx.types_n_counted = true;
+                    dxlist.types_n_counted = true;
                 }
                 for (i = 0; i < DX_N_STORED; i++) {
-                    sb = kstr_asprintf(sb, "%d%s", dx.stored_types_n[i], (i < (DX_N_STORED-1))? "," : "");
+                    sb = kstr_asprintf(sb, "%d%s", dxlist.stored_types_n[i], (i < (DX_N_STORED-1))? "," : "");
                 }
                 sb = kstr_cat(sb, "]");
             }
@@ -1478,7 +1480,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
                 dx_list_first = &cur_list[0];
                 dx_list_last = &cur_list[cur_len - DX_HIDDEN_SLOT];     // NB: addr of LAST in list
 
-                dx_t *dp = (dx_t *) bsearch(&dx_min, cur_list, cur_len, sizeof(dx_t), bsearch_freqcomp);
+                dp = (dx_t *) bsearch(&dx_min, cur_list, cur_len, sizeof(dx_t), bsearch_freqcomp);
                 if (dp == NULL) panic("DX bsearch");
                 dx_print_search(true, "DX_MKR key=%.2f bsearch=%.2f(%d/%d) min=%.2f max=%.2f\n",
                     dx_min.freq, dp->freq + ((double) dp->offset / 1000.0), dp->idx, cur_len, min, max);
@@ -1662,8 +1664,8 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
                 // get SND & WF to re-evaluate masked areas
                 if (func == DX_MKRS) {
                     update_masked_freqs();
-                    dx.masked_update_seq++;
-                    dx_print_masked("DX_MKR dx.masked_update_seq++=%d\n", dx.masked_update_seq);
+                    dxlist.masked_update_seq++;
+                    dx_print_masked("DX_MKR dxlist.masked_update_seq++=%d\n", dxlist.masked_update_seq);
                 }
             }
             kstr_free(sb);
@@ -1679,7 +1681,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
     case CMD_GET_DX:
         if (strcmp(cmd, "SET GET_DX_SIZE") == 0) {
             // send just the database entry count, as entries will be incrementally read
-            send_msg(conn, false, "MSG dx_size=%d", dx.dx_db[DB_STORED].actual_len);
+            send_msg(conn, false, "MSG dx_size=%d", dxlist.dx_db[DB_STORED].actual_len);
             return true;
         }
 	    break;
@@ -1743,7 +1745,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
                 if (loc_free) cfg_string_free(loc);
                 if (grid_free) cfg_string_free(grid);
 
-                sb = kstr_asprintf(sb, ",\"sa\":%d,\"sh\":%d,\"tr\":%d,\"sl\":%d", snr_all, freq.isOffset? -1 : snr_HF,
+                sb = kstr_asprintf(sb, ",\"sa\":%d,\"sh\":%d,\"tr\":%d,\"sl\":%d", snr_all, kiwi.isOffset? -1 : snr_HF,
                     kiwi.snr_meas_active? -1 : (u4_t) (TaskWakeupF(SNR_meas_tid, TWF_TIME_REMAINING) / 1000000LL),
                     kiwi.spectral_inversion_lockout? 1:0);
             #endif

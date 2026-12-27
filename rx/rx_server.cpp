@@ -421,20 +421,16 @@ conn_t *rx_server_websocket(websocket_mode_e mode, struct mg_connection *mc, u4_
 	// And against invalid/injected junk in the forwarded address.
 
 	char ip_forwarded[NET_ADDRSTRLEN];
-	bool is_loopback;
-    check_if_forwarded("CONN", mc, ip_forwarded, &is_loopback);
+	bool error;
+    check_if_forwarded("CONN", mc, ip_forwarded, &error);
+    if (error) return NULL;
 	char *ip_unforwarded = ip_remote(mc);
-    if (is_loopback) {
-        lprintf("WARNING: CONN connection attempt using forwarded local/loopback address!\n");
-        lprintf("WARNING: check_if_forwarded: mc=%p mc->remote_ip=%s ip_unforwarded=%s ip_forwarded=%s %s\n",
-            mc, mc->remote_ip, ip_unforwarded, ip_forwarded, mc->uri);
-        return NULL;
-    }
     
     if (check_ip_blacklist(ip_forwarded) || check_ip_blacklist(ip_unforwarded)) return NULL;
+    conn_printf("CONN FINAL ip_forwarded %s (ip_unforwarded %s)\n", ip_forwarded, ip_unforwarded);
     
     // limit non-Kiwi API (e.g. kiwirecorder) connections
-    bool is_kiwisdr_com = false;
+    bool is_loopback, is_kiwisdr_com = false;
     if (isKrec) {
         bool isLocal = isLocal_ip(ip_forwarded, &is_loopback, NULL, NULL, &is_kiwisdr_com);
         if (is_loopback) isLocal = true;
@@ -482,7 +478,6 @@ conn_t *rx_server_websocket(websocket_mode_e mode, struct mg_connection *mc, u4_
 			if (!down && backup_in_progress) {
 				type = 2;
 			} else {
-				bool error;
 				reason_disabled = cfg_string("reason_disabled", &error, CFG_OPTIONAL);
 				if (error) reason_disabled = "";
 				type = 0;
@@ -834,6 +829,8 @@ retry:
 	c->remote_port = mc->remote_port;
 	c->isLocal_ip = isLocal_ip(c->remote_ip, &is_loopback);
 	if (is_loopback) c->isLocal_ip = true;
+	conn_printf("CONN FINAL ip %s:%d is_loopback=%d c->isLocal_ip=%d\n", c->remote_ip, c->remote_port, is_loopback, c->isLocal_ip);
+	
 	c->tstamp = tstamp;
 	ndesc_init(&c->s2c, mc);
 	ndesc_init(&c->c2s, mc);

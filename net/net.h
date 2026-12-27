@@ -190,8 +190,8 @@ struct conn_st;
 isLocal_t isLocal_if_ip(struct conn_st *conn, char *ip_addr, const char *log_prefix);
 
 bool inet4_d_valid(int a, int b, int c, int d, int port = -1);
-u4_t inet4_d2h_strict(char *inet4_str, bool *error = NULL, u1_t *ap = NULL, u1_t *bp = NULL, u1_t *cp = NULL, u1_t *dp = NULL, bool debug = false);
-bool is_valid_ipv6_strict(char *inet6_str);
+u4_t inet4_d2h_strict(char *inet4_str, bool *error, u1_t *ap = NULL, u1_t *bp = NULL, u1_t *cp = NULL, u1_t *dp = NULL, bool debug = false);
+bool is_valid_ipv6_strict(char *inet6_str, bool *is_local = NULL, bool *is_loopback = NULL);
 
 //#define TEST_IP_PARSE_STRICT
 #ifdef TEST_IP_PARSE_STRICT
@@ -212,7 +212,7 @@ bool ip_match(u4_t ip, ip_lookup_t *ips);
 bool ip_match_s(const char *ip, ip_lookup_t *ips);
 
 char *ip_remote(struct mg_connection *mc);
-bool check_if_forwarded(const char *id, struct mg_connection *mc, char *remote_ip, bool *is_loopback = NULL);
+bool check_if_forwarded(const char *id, struct mg_connection *mc, char *remote_ip, bool *error = NULL);
 
 
 typedef struct {
