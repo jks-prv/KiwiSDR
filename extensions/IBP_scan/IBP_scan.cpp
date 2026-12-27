@@ -20,7 +20,6 @@ bool ibp_scan_msgs(char *msg, int rx_chan)
 {
 	ibp_scan_t *e = &ibp_scan[rx_chan];
     e->rx_chan = rx_chan;	// remember our receiver channel number
-	int n;
 	
 	//printf("### ibp_scan_msgs RX%d <%s>\n", rx_chan, msg);
 	

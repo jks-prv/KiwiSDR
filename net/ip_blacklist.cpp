@@ -93,14 +93,14 @@ static int ip_blacklist_add(char *ips, bool *whitelist)
         ips++;
         *whitelist = true;
     }
-    int n = sscanf(ips, "%[^/]/%d", ip_str, &cidr);
+    int n = sscanf(ips, "%[^/]/%u", ip_str, &cidr);     // FIXME cppcheck use %m/free/NET_ADDRSTRLEN
     if (n == 0 || n > 2) return -1;
     if (n == 1) cidr = 32;
     bool error;
     u1_t a,b,c,d;
     u4_t ip = inet4_d2h_strict(ip_str, &error, &a, &b, &c, &d);
     if (error || cidr < 1 || cidr > 32) return -1;
-    u4_t nm = ~( (1 << (32-cidr)) -1 );
+    u4_t nm = ~( (1U << (32-cidr)) -1 );
     ip &= nm;       // make consistent with netmask
     
     if (ip == (net.ips_kiwisdr_com.ip[0] & nm)) {
@@ -139,8 +139,9 @@ int ip_blacklist_add_iptables(char *ip_s, bool use_iptables)
 
     #ifdef TEST_IP_BLACKLIST_USING_LOCAL_IPs
     #else
-        bool is_loopback;
-        if (isLocal_ip(ip_s, &is_loopback) || is_loopback) {
+        bool is_loopback = false;
+        bool is_local = isLocal_ip(ip_s, &is_loopback);
+        if (is_local || is_loopback) {
             lprintf("ip_blacklist_add_iptables: DANGER! local ip ignored: %s\n", ip_s);
             return -1;
         }
@@ -269,7 +270,6 @@ bool ip_blacklist_get(bool download_diff_restart)
 	const char *bl_old, *bl_new;
 	int slen, dlen, diff;
 	cfg_t bl_json = {0};
-	kstr_t *sb;
 	bool failed = true, first, ip_err;
     u4_t mtime;
 	

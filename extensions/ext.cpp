@@ -66,7 +66,7 @@ double ext_get_displayed_freq_kHz(int rx_chan)
 {
     conn_t *conn = rx_channels[rx_chan].conn;
     if (conn == NULL) return 0;
-    return ((double) conn->freqHz / kHz + freq.offset_kHz);
+    return ((double) conn->freqHz / kHz + kiwi.offset_kHz);
 }
 
 int ext_get_mode(int rx_chan)
@@ -366,7 +366,7 @@ void extint_setup_c2s(void *param)
 
 void extint_c2s(void *param)
 {
-	int n, i, j;
+	int n, i;
 	conn_t *conn_ext = (conn_t *) param;    // STREAM_EXT conn_t
 	rx_common_init(conn_ext);
 	
@@ -455,7 +455,7 @@ void extint_c2s(void *param)
                     send_msg(conn_ext, false, "MSG ext_client_users=%d,%d,%d,%d", extu->nusers_ok, users_cur, users_max, local);
                     if (!extu->nusers_ok)
                         rcprintf(conn_ext->rx_channel, "%sEXT ext_client_users %s nusers_ok=%d users_cur=%d users_max=%d local=%d" NONL,
-                            extu->nusers_ok? GREEN : RED, ext->cfg_prefix, extu->nusers_ok, users_cur, users_max, local);
+                            RED, ext->cfg_prefix, extu->nusers_ok, users_cur, users_max, local);
 
                     // Automatically let extension server-side know the connection has been established and
                     // our stream thread is running. Only called ONCE per client session.

@@ -42,7 +42,7 @@ int SNR_calc(SNR_meas_t *meas, int band, double f_lo, double f_hi, int zoom, boo
 
     static int dB[WF_WIDTH];
     int i, j, rv = 0, masked = 0;
-    double lo_kHz = f_lo - freq.offset_kHz, hi_kHz = f_hi - freq.offset_kHz;
+    double lo_kHz = f_lo - kiwi.offset_kHz, hi_kHz = f_hi - kiwi.offset_kHz;
 
     zoom = CLAMP(zoom, 0, ZOOM_CAP);
     double span_kHz = (ui_srate_kHz / (1 << zoom));
@@ -69,7 +69,7 @@ int SNR_calc(SNR_meas_t *meas, int band, double f_lo, double f_hi, int zoom, boo
         dB[i] = dB_raw[i];
     }
     printf("SNR_calc-%d f=%.0f-%.0f z=%d bb=%.0f-%.0f fo=%.0f cf=%.0f span=%.3f left=%.3f start|stop=%d|%d masked_bins=%d\n",
-        band, f_lo, f_hi, zoom, lo_kHz, hi_kHz, freq.offset_kHz, cf_kHz, span_kHz, left_kHz, start, stop, masked);
+        band, f_lo, f_hi, zoom, lo_kHz, hi_kHz, kiwi.offset_kHz, cf_kHz, span_kHz, left_kHz, start, stop, masked);
 
     // dB[bins = start:stop]
     
@@ -152,7 +152,7 @@ int SNR_calc(SNR_meas_t *meas, int band, double f_lo, double f_hi, int zoom, boo
         // Antenna disconnect detector
         // Rules based on observed cases. Avoiding false-positives is very important.
         // Disconnected if:
-        // 1) freq.offset_kHz == 0 (via band == SNR_BAND_HF),
+        // 1) kiwi.offset_kHz == 0 (via band == SNR_BAND_HF),
         //      i.e. no V/UHF transverter setups that might be inherently quiet when no signals.
         // 2) HF snr <= 3
         // 3) Not greater than 2 peaks stronger than -100 dBm
@@ -230,7 +230,7 @@ void SNR_meas(void *param)
 
         for (int loop = 0; loop == 0 && (snr_meas_interval_min || on_demand); loop++) {     // so break can be used below
 
-            int f_lo = freq.offset_kHz, f_hi = freq.offmax_kHz;
+            int f_lo = kiwi.offset_kHz, f_hi = kiwi.offmax_kHz;
             int itu = cfg_int_("init.ITU_region") + 1;
         
             #define SNR_setup(b, lo, hi, z) \
@@ -396,9 +396,9 @@ void SNR_meas(void *param)
             #endif
 
             if (on_demand) {
-                printf("SNR_meas: admin MEASURE NOW %d:%d\n", snr_all, freq.offset_kHz? -1 : snr_HF);
+                printf("SNR_meas: admin MEASURE NOW %d:%d\n", snr_all, kiwi.offset_kHz? -1 : snr_HF);
                 snd_send_msg(SM_SND_ADM_ALL, SM_NO_DEBUG,
-                    "MSG snr_stats=%d,%d", snr_all, freq.offset_kHz? -1 : snr_HF);
+                    "MSG snr_stats=%d,%d", snr_all, kiwi.offset_kHz? -1 : snr_HF);
             }
         }
         

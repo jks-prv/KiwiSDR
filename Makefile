@@ -1025,30 +1025,39 @@ build_log blog:
 # cppcheck.sourceforge.io/manual.pdf
 ################################
 
+CHK_SUPPRESS = --suppress=variableScope --suppress=unusedFunction --suppress=memsetClassFloat \
+    --suppress=unusedStructMember --suppress=asctimeCalled --suppress=cstyleCast \
+    --suppress=missingIncludeSystem --supress=dangerousTypeCast
+
+CHK_IGNORE := -i pkgs/jsmn/example/jsondump.c -i extensions/DRM -i extensions/HFDL -i pkgs/mongoose \
+    -i rx/CMSIS --suppress=*:rx/CMSIS/arm_math.h \
+    -i pkgs/TNT_JAMA --suppress=*:pkgs/TNT_JAMA/jama/qr.h --suppress=*:pkgs/TNT_JAMA/tnt/i_refvec.h \
+    --suppress=*:pkgs/TNT_JAMA/jama/lu.h --suppress=*:pkgs/TNT_JAMA/jama/cholesky.h \
+    -i tools -i pkgs/noip2/noip2.c -i pkgs/parson/parson.c -i gps/GNSS-SDRLIB
+
 CHK_OPTS_QUICK := --quiet
-CHK_OPTS_ALL := --quiet --enable=all --suppress=variableScope --suppress=unusedFunction
+CHK_OPTS_ALL := --quiet --enable=all --check-level=exhaustive $(CHK_SUPPRESS)
 CHK_OPTS_CFG := --quiet --check-config --suppress=missingIncludeSystem
 
 CHK_DIR := --cppcheck-build-dir=$(BUILD_DIR)/cppcheck
 CHK_EARLY := --include=types.h --include=config.h --include=support/printf.h --include=ansi.h \
     --include=net/ip_blacklist.h --include=support/debug.h --include=pkgs/mongoose/mongoose/mongoose_7.14.h
 CHK_INC := $(subst -I,-I ,$(I)) -I e_cpu
-CHK_EXCLUDE := -i pkgs/jsmn/example/jsondump.c -i extensions/DRM -i extensions/HFDL -i pkgs/mongoose -i rx/CMSIS -i tools
 CHK_DEFS = -DCPPCHECK_FORCE -DCPPCHECK -D__GNUC__ -UMG_ENABLE_LINES $(CPP_FLAGS) $(EXT_DEFINES) $(INT_FLAGS)
 
 chk_quick:
 	mkdir -p $(BUILD_DIR)/cppcheck
-	-/usr/bin/cppcheck $(CHK_DIR) $(CHK_OPTS_QUICK) $(CHK_EARLY) $(CHK_EXCLUDE) $(CHK_DEFS) $(CHK_INC) .
+	-cppcheck $(CHK_DIR) $(CHK_OPTS_QUICK) $(CHK_EARLY) $(CHK_IGNORE) $(CHK_DEFS) $(CHK_INC) .
 
 chk_all chk:
 	mkdir -p $(BUILD_DIR)/cppcheck
-	-/usr/bin/cppcheck $(CHK_DIR) $(CHK_OPTS_ALL) $(CHK_EARLY) $(CHK_EXCLUDE) $(CHK_DEFS) $(CHK_INC) .
+	-cppcheck $(CHK_DIR) $(CHK_OPTS_ALL) $(CHK_EARLY) $(CHK_IGNORE) $(CHK_DEFS) $(CHK_INC) .
 
 # finds missing or incorrectly attributed include files, e.g. "fftw3.h" => <fftw3.h>
 chk_cfg:
 # yes, need to clear cache each time
 	rm -f $(BUILD_DIR)/cppcheck/*
-	-/usr/bin/cppcheck $(CHK_DIR) $(CHK_OPTS_CFG) $(CHK_EARLY) $(CHK_EXCLUDE) $(CHK_DEFS) $(CHK_INC) .
+	-cppcheck $(CHK_DIR) $(CHK_OPTS_CFG) $(CHK_EARLY) $(CHK_IGNORE) $(CHK_DEFS) $(CHK_INC) .
 
 chk_clean:
 	rm -f $(BUILD_DIR)/cppcheck/*

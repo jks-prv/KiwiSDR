@@ -66,7 +66,7 @@ void errmsg(tokens_t *t, const char *fmt, ...)
     _errmsg(YELLOW, buf, t);
 }
 
-void sys_panic(const char *str)
+void asm_sys_panic(const char *str)
 {
 	printf(RED "panic: ");
 	perror(str);

@@ -439,17 +439,17 @@ void c2s_sound(void *param)
             rx_server_send_config(conn);
         }
 
-		if (s->check_masked || dx_update_seq != dx.update_seq || masked_update_seq != dx.masked_update_seq) {
+		if (s->check_masked || dx_update_seq != dxlist.update_seq || masked_update_seq != dxlist.masked_update_seq) {
 
             // apply masked frequencies
             masked = masked_area = false;
-            if (dx.masked_len != 0) {
+            if (dxlist.masked_len != 0) {
                 int f = round(s->freq_kHz * kHz);
                 int pb_lo = f + s->locut;
                 int pb_hi = f + s->hicut;
                 //printf("SND masked f=%d lo=%.0f|%d hi=%.0f|%d", f, s->locut, pb_lo, s->hicut, pb_hi);
-                for (j=0; j < dx.masked_len; j++) {
-                    dx_mask_t *dmp = &dx.masked_list[j];
+                for (j=0; j < dxlist.masked_len; j++) {
+                    dx_mask_t *dmp = &dxlist.masked_list[j];
                     //printf(" TOD %04d|%04d %s", dmp->time_begin, dmp->time_end, dmp->active? "ACTIVE" : "no");
                     if (!dmp->active) continue;
                     if (!(pb_hi < dmp->masked_lo || pb_lo > dmp->masked_hi)) {
@@ -461,8 +461,8 @@ void c2s_sound(void *param)
                 //printf("\n");
             }
             s->check_masked = false;
-		    dx_update_seq = dx.update_seq;
-		    masked_update_seq = dx.masked_update_seq;
+		    dx_update_seq = dxlist.update_seq;
+		    masked_update_seq = dxlist.masked_update_seq;
         }
 
 		#define	SND_FLAG_LPF		    0x01

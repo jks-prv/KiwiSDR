@@ -97,22 +97,22 @@ bool ant_switch_cfg(bool called_at_init)
     int n;
     for (n = 1; n <= ANTSW_N_MAX; n++) {
         bool err;
-        char *s;
-        asprintf(&s, "ant_switch.ant%dhigh_side", n);
-        int hi_side_inj = cfg_bool(s, &err, CFG_OPTIONAL);
-        //printf("$ %s hi_side_inj=%d err=%d\n", s, hi_side_inj, err);
+        char *s1;
+        asprintf(&s1, "ant_switch.ant%dhigh_side", n);
+        int hi_side_inj = cfg_bool(s1, &err, CFG_OPTIONAL);
+        //printf("$ %s hi_side_inj=%d err=%d\n", s1, hi_side_inj, err);
         int mode = ANTSW_NO_OFFSET;
         if (!err) {
             if (hi_side_inj) mode = ANTSW_HI_INJ;
-            cfg_rem_bool(s);
+            cfg_rem_bool(s1);
         }
-        kiwi_asfree(s);
+        kiwi_asfree(s1);
 
         // NB: will only set if a value doesn't already exist
-        asprintf(&s, "ant_switch.ant%dmode", n);
-        cfg_default_int(s, mode, &upd_cfg);
-        //printf("$ %s mode=%d upd_cfg=%d\n", s, mode, upd_cfg);
-        kiwi_asfree(s);
+        asprintf(&s1, "ant_switch.ant%dmode", n);
+        cfg_default_int(s1, mode, &upd_cfg);
+        //printf("$ %s mode=%d upd_cfg=%d\n", s1, mode, upd_cfg);
+        kiwi_asfree(s1);
     }
 
     return upd_cfg;
@@ -553,7 +553,7 @@ void ant_switch_check_set_default()
 // called from rx_common_cmd():CMD_ANT_SWITCH
 bool ant_switch_msgs(char *msg, int rx_chan)
 {
-	int i, n = 0;
+	int n = 0;
 
     if (rx_chan == -1) return true;
 	antsw_rcprintf(rx_chan, "ant_switch_msgs rx=%d <%s>\n", rx_chan, msg);
@@ -742,7 +742,7 @@ bool ant_switch_admin_msgs(conn_t *conn, char *cmd)
 	char *antenna;
     n = sscanf(cmd, "ADM antsw_SetBackend=%63ms", &antenna);
     if (n == 1) {
-        char *cmd, *reply;
+        char *reply;
         asprintf(&cmd, FRONTEND " bs %s", antenna);
         kiwi_asfree(antenna);
         reply = non_blocking_cmd(cmd, NULL, poll_msec);
@@ -758,7 +758,7 @@ bool ant_switch_admin_msgs(conn_t *conn, char *cmd)
 	char *ip_or_url;
     n = sscanf(cmd, "ADM antsw_SetIP_or_URL=%63ms", &ip_or_url);
     if (n == 1) {
-        char *cmd, *reply;
+        char *reply;
         asprintf(&cmd, FRONTEND " sa %s", ip_or_url);
         kiwi_asfree(ip_or_url);
         reply = non_blocking_cmd(cmd, NULL, poll_msec);

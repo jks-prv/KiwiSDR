@@ -75,7 +75,7 @@ static void sync_and_demodulate(wspr_t *w,
 		dphi1, cdphi1, sdphi1,
 		dphi2, cdphi2, sdphi2,
 		dphi3, cdphi3, sdphi3;
-    float f0=0.0, fp, ss, fbest=0.0, fsum=0.0, f2sum=0.0, fsymb[NSYM_162];
+    float f0, fp, ss, fbest=0.0, fsum=0.0, f2sum=0.0, fsymb[NSYM_162];
     int best_shift = 0, ifreq;
     
     syncmax=-1e30;
@@ -85,7 +85,7 @@ static void sync_and_demodulate(wspr_t *w,
     if (mode == CALC_SOFT_SYMS)     { lagmin=*shift1; lagmax=*shift1; ifmin=0; ifmax=0; }
 
     for(ifreq=ifmin; ifreq<=ifmax; ifreq++) {
-        f0=*f1+ifreq*fstep;
+        f0 = *f1+ifreq*fstep;
         for(lag=lagmin; lag<=lagmax; lag=lag+lagstep) {
             ss=0.0;
             totp=0.0;
@@ -283,7 +283,7 @@ static void subtract_signal(float *id, float *qd, long np,
         
         for (j=0; j<SPS; j++) {
             k=shift0+i*SPS+j;
-            if( (k>0) & (k<np) ) {
+            if( (k>0) && (k<np) ) {
                 i0=i0 + id[k]*c0[j] + qd[k]*s0[j];
                 q0=q0 - id[k]*s0[j] + qd[k]*c0[j];
             }
@@ -297,7 +297,7 @@ static void subtract_signal(float *id, float *qd, long np,
         
         for (j=0; j<SPS; j++) {
             k=shift0+i*SPS+j;
-            if( (k>0) & (k<np) ) {
+            if( (k>0) && (k<np) ) {
                 id[k]=id[k]- (i0*c0[j] - q0*s0[j]);
                 qd[k]=qd[k]- (q0*c0[j] + i0*s0[j]);
             }
@@ -505,7 +505,7 @@ void wspr_decode(int rx_chan)
     unsigned int maxcycles=200;				//Decoder timeout limit
     float minsync1=0.10;					//First sync limit
     float minsync2=0.12;					//Second sync limit
-    int iifac=2;							//Step size in final DT peakup
+    int iifac;							    //Step size in final DT peakup
     int jig_range=128;
     int symfac=50;							//Soft-symbol normalizing factor
     int maxdrift=4;							//Maximum (+/-) drift
@@ -537,6 +537,7 @@ void wspr_decode(int rx_chan)
     for (ipass=0; (npasses == 0 || ipass < npasses) && !w->abort_decode; ipass++) {
 
 		#if defined(SUBTRACT_SIGNAL)
+        	iifac = 2;
         	if (ipass > 0 && ndecodes_pass == 0) break;
         #elif defined(MORE_EFFORT)
         	if (ipass == 0) {

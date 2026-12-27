@@ -61,11 +61,13 @@ static void fsk_file_data(int rx_chan, int chan, int nsamps, TYPEMONO16 *samps, 
             e->s2p++;
         }
 
-        int pct = e->nsamps * 100 / fsk.tsamps;
+        #if 0
+            int pct = e->nsamps * 100 / fsk.tsamps;
+            pct += 3;
+            if (pct > 100) pct = 100;
+            ext_send_msg(rx_chan, false, "EXT bar_pct=%d", pct);
+        #endif
         e->nsamps += nsamps;
-        pct += 3;
-        if (pct > 100) pct = 100;
-        //ext_send_msg(rx_chan, false, "EXT bar_pct=%d", pct);
     }
 
 }

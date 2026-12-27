@@ -70,8 +70,7 @@ static int _sd_cmd_func(void *param)
 static int sd_cmd(conn_t *conn, const char *cmd, const char *kill1, const char *kill2, const char *cleanup,
     bool from_admin, bool change_espeed)
 {
-	char *sb, *sb2;
-	char *cmd_p, *buf_m;
+	char *sb;
 	
     backup_in_progress = true;  // NB: must be before rx_server_kick() to prevent new connections
     rx_server_kick(KICK_ALL);      // kick everything (including autorun) off to speed up copy
@@ -94,7 +93,7 @@ static int sd_cmd(conn_t *conn, const char *cmd, const char *kill1, const char *
     send_msg(conn, false, "MSG user_cb=%s", kstr_sp(sb));
     kstr_free(sb);
     
-    int i, n, err;
+    int err;
     
     sd_copy_in_progress = true;
 

@@ -60,7 +60,7 @@ int jelinek(
     unsigned int nbuckets = 1000;
     unsigned int low_bucket = nbuckets-1; //will be set on first run-through
     unsigned int high_bucket = 0;
-    unsigned int *buckets, bucket = 0;
+    unsigned int *buckets, bucket;
     buckets = (unsigned int *) kiwi_imalloc("jelinek", nbuckets*sizeof(unsigned int));
     memset(buckets,0,nbuckets*sizeof(unsigned int));
     unsigned int ptr = 1;
@@ -71,11 +71,16 @@ int jelinek(
     unsigned int ncycles = maxcycles*nbits;
 
     /********************* Start the stack decoder *****************/
+    //#define BUCKET_STATS
+    #ifdef BUCKET_STATS
+        bucket = 0;
+    #endif
+    
     for (i=1; i <= ncycles; i++) {
-#if 0
-        printf("WSPR jelinek stackptr=%ud, depth=%d, gamma=%ld, encstate=%llx, bucket %d, low_bucket %d, high_bucket %d\n",
-               stackptr, depth, gamma, encstate, bucket, low_bucket, high_bucket);
-#endif
+        #ifdef BUCKET_STATS
+            printf("WSPR jelinek stackptr=%ud, depth=%d, gamma=%ld, encstate=%llx, bucket %d, low_bucket %d, high_bucket %d\n",
+                   stackptr, depth, gamma, encstate, bucket, low_bucket, high_bucket);
+        #endif
         // no need to store more than 7 bytes (56 bits) for encoder state because
         // only 50 bits are not 0's.
         if (depth < 56) {

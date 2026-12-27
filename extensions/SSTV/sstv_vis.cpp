@@ -19,19 +19,18 @@
 
 u1_t sstv_get_vis(sstv_chan_t *e)
 {
-    int       selmode;
-    int       VIS = 0, VIS2 = 0, Parity = 0, Parity2 = 0;
+    int       VIS, VIS2 = 0, Parity, Parity2 = 0;
     u4_t      HedrPtr = 0;
     const int FFTLen = 2048;
-    int       i=0, j=0, k=0;
-    u4_t      MaxBin = 0;
+    int       i=0, j, k;
+    u4_t      MaxBin;
 
     #define N_POWER 2048
     #define N_HDRBUF 100
     #define N_TONE 100
     SSTV_REAL Power[N_POWER] = {0}, HeaderBuf[N_HDRBUF] = {0}, tone[N_TONE] = {0}, Hann[SSTV_MS_2_MAX_SAMPS(20)] = {0};
-    bool      gotvis = false, parerr = false;
-    u1_t      Bit[16] = {0}, ParityBit = 0, ParityBit2 = 0;
+    bool      gotvis, parerr = false;
+    u1_t      Bit[16] = {0}, ParityBit, ParityBit2 = 0;
     int       nbits = 0;
     u1_t      mode = UNKNOWN;
     int       tone_win = 45;    // 450 ms 8-bit VIS
@@ -224,12 +223,15 @@ u1_t sstv_get_vis(sstv_chan_t *e)
                                 mode = VISXmap[VIS2];
                                 m = &ModeSpec[mode];
                             }
-                            bool skip = (e->mmsstv_only && (mode < MR73 || mode > MP175));
+                            
+                            // for debugging, only capture MMSSTV
+                            bool skip = (e->mmsstv_only && (mode < MR73 || mode > ML320));
                             printf("SSTV: \"%s\"%s %dx%d\n", m->Name, skip? " (skipped)":"", m->ImgWidth, m->NumLines);
                             if (skip) {
                                 ext_send_msg_encoded(e->rx_chan, false, "EXT", "status", "skipping %s", m->Name);
                                 return UNKNOWN;
                             }
+                            
                             if (m->ImgWidth < 320 || m->ImgWidth > 640) {
                                 printf("SSTV: mode width %d not supported\n", m->ImgWidth);
                                 ext_send_msg_encoded(e->rx_chan, false, "EXT", "status", "mode width %d not supported: %s", m->ImgWidth, m->Name);

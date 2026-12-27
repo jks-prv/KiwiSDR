@@ -27,7 +27,6 @@ bool prefs_msgs(char *msg, int rx_chan)
 {
 	prefs_t *e = &prefs[rx_chan];
     e->rx_chan = rx_chan;	// remember our receiver channel number
-	int n;
 	
 	printf("### prefs_msgs RX%d <%s>\n", rx_chan, msg);
 	

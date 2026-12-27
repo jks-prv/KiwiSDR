@@ -97,7 +97,6 @@ static void freedv_file_data(int rx_chan, int chan, int nsamps, TYPEMONO16 *samp
 bool freedv_receive_cmds(u2_t key, char *cmd, int rx_chan)
 {
     if (strncmp(cmd, "SET rev_txt=", 12) == 0) {
-	    freedv_t *e = &freedv[rx_chan];
         //real_printf(BLUE "%d" NORM " ", strlen(cmd)); fflush(stdout);
         //real_printf("FreeDV (%d) %s\n", strlen(cmd), cmd); fflush(stdout);
         ext_send_msg_encoded(rx_chan, DEBUG_MSG, "EXT", "reporter_json", &cmd[12]);
@@ -114,8 +113,6 @@ bool freedv_msgs(char *msg, int rx_chan)
 {
 	freedv_t *e = &freedv[rx_chan];
     e->rx_chan = rx_chan;	// remember our receiver channel number
-	int i, n;
-    char *cmd_p;
 	
 	//printf("### freedv_msgs RX%d <%s>\n", rx_chan, msg);
 	
@@ -126,7 +123,6 @@ bool freedv_msgs(char *msg, int rx_chan)
 	
 	if (strcmp(msg, "SET freedv_setup") == 0) {
 	    e->debug = kiwi.dbgUs;
-        conn_t *conn = rx_channels[rx_chan].conn;
 
 		if (freedv_conf.tsamps != 0) {
             ext_register_receive_real_samps(freedv_file_data, rx_chan);

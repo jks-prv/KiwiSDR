@@ -100,7 +100,7 @@ Boston, MA  02110-1301, USA.
 #undef CWN
 #undef IQ
 
-dxlist_t dx;
+dxlist_t dxlist;
 
 // create JSON string from dx_t struct representation
 void dx_save_as_json(dx_db_t *dx_db, bool dx_label_foff_convert)
@@ -114,7 +114,7 @@ void dx_save_as_json(dx_db_t *dx_db, bool dx_label_foff_convert)
 	TMEAS(u4_t start = timer_ms();)
 	TMEAS(printf("DX_UPD dx_save_as_json: START saving as dx-json, %d entries\n", dx_db->actual_len);)
 	
-	if (dx_label_foff_convert && !freq.isOffset) {
+	if (dx_label_foff_convert && !kiwi.isOffset) {
 	    lprintf("dx_save_as_json: DX_LABEL_FOFF_CONVERT requested, but freq not offset. Ignored!\n");
 	    dx_label_foff_convert = false;
 	}
@@ -130,7 +130,7 @@ void dx_save_as_json(dx_db_t *dx_db, bool dx_label_foff_convert)
 	    
 	    double freq_kHz = dxp->freq;
 	    if (dx_label_foff_convert && freq_kHz <= 32000) {
-	        freq_kHz += freq.offset_kHz;
+	        freq_kHz += kiwi.offset_kHz;
 	        printf("DX CONVERT: %.2f => %.2f %s\n", dxp->freq, freq_kHz, ident);
 	    }
 	    int mode_i = DX_DECODE_MODE(dxp->flags);
@@ -281,25 +281,25 @@ void dx_setup_Mo_0()
     //#define TEST_DX_TIME_REV
     // search for TEST_DX_TIME_REV on js side to enable dx update to see debug effect once per minute 
     #ifdef TEST_DX_TIME_REV
-        dx.hr_min = 23*60 + 58 + timer_sec()/60;
-        dx.hr_min = dx.hr_min/60*100 + dx.hr_min % 60;
-        if (dx.hr_min >= 2400) {
-            dx.hr_min -= 2400;
+        dxlist.hr_min = 23*60 + 58 + timer_sec()/60;
+        dxlist.hr_min = dxlist.hr_min/60*100 + dxlist.hr_min % 60;
+        if (dxlist.hr_min >= 2400) {
+            dxlist.hr_min -= 2400;
             today_Su_0 = (today_Su_0 == 6)? 0 : (today_Su_0 + 1);
         }
         static int hr_min_last;
-        if (dx.hr_min != hr_min_last) {
-            printf("TICK hr_min=%04d\n", dx.hr_min);
-            hr_min_last = dx.hr_min;
+        if (dxlist.hr_min != hr_min_last) {
+            printf("TICK hr_min=%04d\n", dxlist.hr_min);
+            hr_min_last = dxlist.hr_min;
         }
     #else
         int _hr, _min;
         utc_hour_min_sec(&_hr, &_min);
-        dx.hr_min = _hr*100 + _min;    // NB: not *60 because value is stored base 100, e.g. "12:34" = 1234(1200 + 34)
+        dxlist.hr_min = _hr*100 + _min;     // NB: not *60 because value is stored base 100, e.g. "12:34" = 1234(1200 + 34)
     #endif
     
-    dx.today_Mo_0 = (today_Su_0 == 0)? 6 : (today_Su_0 - 1);
-    dx.yesterday_Mo_0 = (dx.today_Mo_0 == 0)? 6 : (dx.today_Mo_0 - 1);
+    dxlist.today_Mo_0 = (today_Su_0 == 0)? 6 : (today_Su_0 - 1);
+    dxlist.yesterday_Mo_0 = (dxlist.today_Mo_0 == 0)? 6 : (dxlist.today_Mo_0 - 1);
 }
 
 bool dx_dow_time_ok(const char *id, dx_t *dp, int filter_tod, u2_t *time_begin_r, u2_t *time_end_r, u4_t *flags_r)
@@ -325,7 +325,7 @@ bool dx_dow_time_ok(const char *id, dx_t *dp, int filter_tod, u2_t *time_begin_r
     
     //#define DX_TEST_TIME_END
     #ifdef DX_TEST_TIME_END
-        if (dx.hr_min & 1 && loop & 1) time_end = dx.hr_min;
+        if (dxlist.hr_min & 1 && loop & 1) time_end = dxlist.hr_min;
     #endif
     *time_begin_r = time_begin;
     *time_end_r = time_end;
@@ -339,8 +339,8 @@ bool dx_dow_time_ok(const char *id, dx_t *dp, int filter_tod, u2_t *time_begin_r
 
     u4_t dow_mask = dp->flags & DX_DOW;
     if (dow_mask == 0) dow_mask = DX_DOW;   // zero same as all dow specified (saves space in dx.json)
-    u4_t today_bit =  DX_MON >> dx.today_Mo_0;
-    u4_t yesterday_bit = DX_MON >> dx.yesterday_Mo_0;
+    u4_t today_bit =  DX_MON >> dxlist.today_Mo_0;
+    u4_t yesterday_bit = DX_MON >> dxlist.yesterday_Mo_0;
     bool today_ok = ((dow_mask & today_bit) != 0);
     bool yesterday_ok = ((dow_mask & yesterday_bit) != 0);
     bool dow_ok;
@@ -351,13 +351,13 @@ bool dx_dow_time_ok(const char *id, dx_t *dp, int filter_tod, u2_t *time_begin_r
     } else {
         // begin/end times span today and tomorrow
         // this means when we get to tomorrow we need to check for yesterday enabled in dow mask
-        dow_ok = (dx.hr_min >= time_begin)? today_ok : yesterday_ok;
+        dow_ok = (dxlist.hr_min >= time_begin)? today_ok : yesterday_ok;
     }
     
     dx_print_dow_time(!dow_ok || rev, "dx_print_dow_time %s %s today_Mo_0=%d|%d today_ok=%d|%d b=%04x|%04x m=%04x fl=%04x rev=%d %04d|%04d|%04d %s %s %.2f %s\n",
         id, !dow_ok? "DOW" : "REV",
-        dx.today_Mo_0, dx.yesterday_Mo_0, today_ok, yesterday_ok, today_bit, yesterday_bit,
-        dow_mask, dp->flags, rev, time_begin, dx.hr_min, time_end,
+        dxlist.today_Mo_0, dxlist.yesterday_Mo_0, today_ok, yesterday_ok, today_bit, yesterday_bit,
+        dow_mask, dp->flags, rev, time_begin, dxlist.hr_min, time_end,
         filter_tod? "FILTER-ON" : "FILTER-OFF", (filter_tod && !dow_ok)? "DOW-FAIL" : "DOW-PASS",
         freq, dp->ident_s);
 
@@ -371,12 +371,12 @@ bool dx_dow_time_ok(const char *id, dx_t *dp, int filter_tod, u2_t *time_begin_r
         }
     }
     
-    bool within = (dx.hr_min >= time_begin && dx.hr_min < time_end);
-    bool within_rev = (dx.hr_min >= time_end && dx.hr_min < time_begin);
+    bool within = (dxlist.hr_min >= time_begin && dxlist.hr_min < time_end);
+    bool within_rev = (dxlist.hr_min >= time_end && dxlist.hr_min < time_begin);
     bool tod_ok = ((!rev && within) || (rev && !within_rev));
     if (!tod_ok) {
         dx_print_dow_time(true, "dx_print_dow_time %s TOD %04d|%04d|%04d fl=04%x %s %s %.2f %s\n",
-            id, time_begin, dx.hr_min, time_end, dp->flags,
+            id, time_begin, dxlist.hr_min, time_end, dp->flags,
             filter_tod? "FILTER-ON" : "FILTER-OFF", (filter_tod && !tod_ok)? "TOD-FAIL" : "TOD-PASS",
             freq, dp->ident_s);
         if (filter_tod) {
@@ -400,25 +400,25 @@ void update_masked_freqs(dx_t *_dx_list, int _dx_list_len)
     
     // always use masked freqs set by admin in stored list, even when other lists currently active
     if (_dx_list == NULL) {
-        dx_db_t *dx_db = &dx.dx_db[DB_STORED];
+        dx_db_t *dx_db = &dxlist.dx_db[DB_STORED];
         _dx_list = dx_db->list;
         _dx_list_len = dx_db->actual_len;
     }
 
-    dx.masked_len = 0;
+    dxlist.masked_len = 0;
     for (i = 0, dxp = _dx_list; i < _dx_list_len; i++, dxp++) {
         if ((dxp->flags & DX_TYPE) == DX_MASKED && rx_freq_inRange(dxp->freq))
-            dx.masked_len++;
+            dxlist.masked_len++;
     }
-    kiwi_ifree(dx.masked_list, "dx masked"); dx.masked_list = NULL;
-    if (dx.masked_len > 0) dx.masked_list = (dx_mask_t *) kiwi_imalloc("update_masked_freqs", dx.masked_len * sizeof(dx_mask_t));
+    kiwi_ifree(dxlist.masked_list, "dx masked"); dxlist.masked_list = NULL;
+    if (dxlist.masked_len > 0) dxlist.masked_list = (dx_mask_t *) kiwi_imalloc("update_masked_freqs", dxlist.masked_len * sizeof(dx_mask_t));
     dx_setup_Mo_0();
 
     for (i = j = 0, dxp = _dx_list; i < _dx_list_len; i++, dxp++) {
         if ((dxp->flags & DX_TYPE) == DX_MASKED && rx_freq_inRange(dxp->freq)) {
-            dx_mask_t *dmp = &dx.masked_list[j++];
+            dx_mask_t *dmp = &dxlist.masked_list[j++];
             int mode_i = DX_DECODE_MODE(dxp->flags);
-            int masked_f = roundf((dxp->freq - freq.offset_kHz) * kHz);     // masked freq list always baseband
+            int masked_f = roundf((dxp->freq - kiwi.offset_kHz) * kHz);     // masked freq list always baseband
             int hbw = modes[mode_i].hbw;
             int offset = (modes[mode_i].flags & IS_SSB)? modes[mode_i].bfo : 0;     // NB: IS_SSB, not IS_F_PBC
             dmp->masked_lo = masked_f + offset + (dxp->low_cut? dxp->low_cut : -hbw);
@@ -515,8 +515,8 @@ void dx_prep_list(dx_db_t *dx_db, bool need_sort, dx_t *_dx_list, int _dx_list_l
 
     // this causes all active user waterfall tasks to reload the dx list when it changes
     // from dx edit panel or admin dx tab
-    dx.update_seq++;
-    dx_print_masked("DX dx_prep_list dx.update_seq++=%d\n", dx.update_seq);
+    dxlist.update_seq++;
+    dx_print_masked("DX dx_prep_list dxlist.update_seq++=%d\n", dxlist.update_seq);
 }
 
 enum { E_ARRAY = 0, E_FREQ, E_MODE, E_IDENT, E_NOTES, E_OPT_ARRAY, E_OPT_ID, E_SORT, E_UNEXPECTED } error_e;
@@ -696,7 +696,7 @@ static void dx_reload_finalize(dx_db_t *dx_db, dx_t *_dx_list, int _dx_list_len)
 	
 	// release previous
 	if (prev_dx_list) {
-        check(dx_db == &dx.dx_db[DB_STORED])
+        check(dx_db == &dxlist.dx_db[DB_STORED])
 		dx_t *dxp;
 		
 		for (i = 0, dxp = prev_dx_list; i < prev_dx_list_len; i++, dxp++) {
@@ -726,7 +726,7 @@ static void _dx_reload_file(cfg_t *cfg, int db)
     #define LBUF 512
     char lbuf[LBUF], *s;
     
-    dx_db_t *dx_db = &dx.dx_db[db];
+    dx_db_t *dx_db = &dxlist.dx_db[db];
     dx_db->lines = 1;
     dx_db->json_parse_errors = dx_db->dx_format_errors = 0;
     cfg->json = lbuf;
@@ -869,11 +869,11 @@ static bool dx_download_file(const char *host, const char *src, const char *dst)
 
 void dx_last_community_download(bool capture_time)
 {
-    if (capture_time) dx.last_community_download = utc_time();
+    if (capture_time) dxlist.last_community_download = utc_time();
     
     if (admcfg_bool("dx_comm_auto_download", NULL, CFG_OPTIONAL)) {
         snd_send_msg_encoded(SM_RX_CHAN_ALL, false, "MSG", "last_community_download", "Downloads enabled. Last checked: %s",
-            var_ctime_static(&dx.last_community_download));
+            var_ctime_static(&dxlist.last_community_download));
     } else {
         snd_send_msg_encoded(SM_RX_CHAN_ALL, false, "MSG", "last_community_download", "Downloads disabled.");
     }
@@ -905,12 +905,12 @@ void dx_label_init()
     int i;
     
     for (i = 0; i < DB_N; i++) {
-        dx_db_t *dx_db = &dx.dx_db[i];
+        dx_db_t *dx_db = &dxlist.dx_db[i];
         dx_db->db = i;
     }
     
 	for (i = 0; i <= MAX_RX_CHANS; i++) {       // <= for STREAM_ADMIN use at end
-	    dx.rx_db[i] = &dx.dx_db[DB_STORED];
+	    dxlist.rx_db[i] = &dxlist.dx_db[DB_STORED];
 	}
 
     const char *s;
@@ -984,7 +984,7 @@ void dx_eibi_init()
     }
     printf("DX_UPD dx_eibi_init: %d/%d EiBi entries\n", n, i);
 
-    dx_db_t *dx_db = &dx.dx_db[DB_EiBi];
+    dx_db_t *dx_db = &dxlist.dx_db[DB_EiBi];
     dx_db->list = eibi_db;
     dx_db->actual_len = n;
 }

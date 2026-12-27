@@ -36,7 +36,7 @@ public:
 
     std::complex<float> process_sample(TYPECPX *s) {
         std::complex<float> sample(s->re, s->im);
-        std::complex<float> recovered_carrier = 1;
+        std::complex<float> recovered_carrier;
         if (_exponent) {    // -> pll_mode != 0
             const std::complex<float> exp_sample = (std::complex<float>)(std::pow(sample, _exponent));
             const float phase = _pll.update(exp_sample);
@@ -89,9 +89,6 @@ public:
     void pll_init() {
         _pll.init(_pll_bandwidth, _pll_offset, _fs);
     }
-
-    bool test;
-    s2_t *testP;
 
     bool process_msg(const char* msg) {
 
@@ -161,20 +158,24 @@ public:
                 testEnd = testStart + words;
             }
 
-            testP = testStart;
-            test = true;
+            _testP = testStart;
+            _test = true;
             kiwi_asfree(test_file);
             kiwi_asfree(fname);
             return true;
         }
 
         if (strcmp(msg, "SET test_reset") == 0) {
-            testP = testStart;
+            _testP = testStart;
             return true;
         }
 
         return false;
     }
+
+public:
+    bool _test;
+    s2_t *_testP;
 
 protected:
     int rx_chan() const { return _rx_chan; }
@@ -215,12 +216,15 @@ private:
         , _display_mode(0)
         , _gain(0.0f)
         , _fs(12000.0f)
+        , _buf{}
         , _maN(0)
         , _ama(0)
         , _maNsend(0)
         , _pll_bandwidth(10)
         , _pll_offset(0)
         , _pll(_fs, _pll_bandwidth, _pll_offset)
+        , _test(false)
+        , _testP(NULL)
     { }
     timecode(const timecode&);
     timecode& operator=(const timecode&);
@@ -248,21 +252,21 @@ void timecode_data(int rx_chan, int instance, int nsamps, TYPECPX *samps)
 {
     if (!tc[rx_chan]) return;
     
-    if (tc[rx_chan]->test) {
+    if (tc[rx_chan]->_test) {
     
         // pushback audio samples from the test file
         TYPECPX *s = samps;
         for (int i = 0; i < nsamps; i++) {
-            if (tc[rx_chan]->testP >= testEnd) {
-                tc[rx_chan]->testP = testStart;
+            if (tc[rx_chan]->_testP >= testEnd) {
+                tc[rx_chan]->_testP = testStart;
             }
 
             u2_t t;            
-            t = (u2_t) *tc[rx_chan]->testP;
-            tc[rx_chan]->testP++;
+            t = (u2_t) *tc[rx_chan]->_testP;
+            tc[rx_chan]->_testP++;
             s->re = (TYPEREAL) (s4_t) (s2_t) FLIP16(t);
-            t = (u2_t) *tc[rx_chan]->testP;
-            tc[rx_chan]->testP++;
+            t = (u2_t) *tc[rx_chan]->_testP;
+            tc[rx_chan]->_testP++;
             s->im = (TYPEREAL) (s4_t) (s2_t) FLIP16(t);
             s++;
         }
@@ -289,7 +293,7 @@ bool timecode_msgs(char *msg, int rx_chan)
     int do_run = 0;
     if (sscanf(msg, "SET run=%d", &do_run)) {
         if (do_run) {
-            tc[rx_chan]->test = false;
+            tc[rx_chan]->_test = false;
             tc[rx_chan]->set_sample_rate(ext_update_get_sample_rateHz(rx_chan));
             ext_register_receive_iq_samps(timecode_data, rx_chan);
         } else {

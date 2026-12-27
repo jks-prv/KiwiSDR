@@ -144,6 +144,8 @@ static __inline__ u4_t round_up(u4_t val, u4_t size) {
 #define PN_CLAMP(a,n) ( ((a) < -(n))? -(n) : ( ((a) > (n))? (n) : (a) ) )
 #define SI_CLAMP(a,n) ( ((a) > ((n)-1))? ((n)-1) : ( ((a) < -(n))? -(n) : (a) ) )
 
+#define CLAMP_MAX(a,max) ( ((a) > (max))? (max) : (a) )
+
 #define RANGE(a,min,max) ( ((a) >= (min)) && ((a) <= (max)) )
 
 #define	STRINGIFY(x) #x

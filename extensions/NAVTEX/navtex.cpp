@@ -58,11 +58,13 @@ static void navtex_file_data(int rx_chan, int chan, int nsamps, TYPEMONO16 *samp
             e->s2p++;
         }
 
-        int pct = e->nsamps * 100 / navtex.tsamps;
+        #if 0
+            int pct = e->nsamps * 100 / navtex.tsamps;
+            pct += 3;
+            if (pct > 100) pct = 100;
+            ext_send_msg(rx_chan, false, "EXT bar_pct=%d", pct);
+        #endif
         e->nsamps += nsamps;
-        pct += 3;
-        if (pct > 100) pct = 100;
-        //ext_send_msg(rx_chan, false, "EXT bar_pct=%d", pct);
     }
 
 }
@@ -71,7 +73,6 @@ bool navtex_msgs(char *msg, int rx_chan)
 {
 	navtex_chan_t *e = &navtex_chan[rx_chan];
     e->rx_chan = rx_chan;	// remember our receiver channel number
-	int n;
 	
 	//printf("### navtex_msgs RX%d <%s>\n", rx_chan, msg);
 	

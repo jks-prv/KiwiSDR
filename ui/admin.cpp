@@ -195,7 +195,7 @@ static void console_task(void *param)
     
     #define NBUF 1024
     char *buf = (char *) kiwi_imalloc("console", NBUF + SPACE_FOR_NULL);
-    int i, n, err;
+    int n;
     
     scall("forkpty", (c->console_child_pid = forkpty(&c->master_pty_fd, NULL, NULL, NULL)));
     
@@ -363,7 +363,7 @@ void c2s_admin(void *param)
 	int i, j, k, n, rv, status;
 	conn_t *conn = (conn_t *) param;
 	rx_common_init(conn);
-	char *sb, *sb2;
+	char *sb;
 	char *cmd_p, *buf_m, *reply, *reply2;
 	
 	nbuf_t *nb = NULL;
@@ -506,17 +506,16 @@ void c2s_admin(void *param)
                     if (0 && cfg_true("ant_switch.enable") && (antsw.using_ground || antsw.using_tstorm)) {
                         send_msg(conn, SM_NO_DEBUG, "MSG snr_stats=-1,-1");
                     } else {
-                        if (SNR_meas_tid)
-                            TaskWakeupF(SNR_meas_tid, TWF_CANCEL_DEADLINE);
+                        TaskWakeupF(SNR_meas_tid, TWF_CANCEL_DEADLINE);
                     }
                 }
                 continue;
             }
 
             u4_t secs;
-            i = sscanf(cmd, "SET snr_interval=%d", &secs);
+            i = sscanf(cmd, "SET snr_interval=%u", &secs);
             if (i == 1) {
-                secs = CLAMP(secs, 0, 604800);
+                secs = CLAMP_MAX(secs, 604800);
                 if (SNR_meas_tid)
                     TaskWakeupFP(SNR_meas_tid, TWF_NEW_DEADLINE_SEC, TO_VOID_PARAM(secs));
                 continue;
@@ -733,7 +732,6 @@ void c2s_admin(void *param)
                 kiwi_str_decode_inplace(host_m);
                 kiwi_str_decode_inplace(pwd_m);
                 int rc = CLONED_SCP_ERROR;
-                const char *files;
                 #define CLONE_FILE "sudo sshpass -p \'%s\' scp -o \"StrictHostKeyChecking no\" root@%s:/root/kiwi.config/%s /root/kiwi.config 2>&1 >/dev/null"
 
                 if (clone_only_dx_files == 0) {
@@ -1153,7 +1151,6 @@ void c2s_admin(void *param)
             if (n == 0) {
                 int now; utc_hour_min_sec(NULL, &now);
             
-                int az, el;
                 int sat_seen[MAX_SATS], prn_seen[MAX_SATS], samp_seen[AZEL_NSAMP];
                 memset(sat_seen, 0, sizeof(sat_seen));
                 memset(prn_seen, 0, sizeof(prn_seen));
@@ -1395,7 +1392,7 @@ void c2s_admin(void *param)
             }
 
             u4_t ch;
-            i = sscanf(cmd, "SET console_oob_key=%d", &ch);
+            i = sscanf(cmd, "SET console_oob_key=%u", &ch);
             if (i == 1) {
                 if (conn->console_child_pid && conn->oob_buf != NULL && ch <= 0xff) {
                     conn->oob_buf[conn->oob_w] = ch;

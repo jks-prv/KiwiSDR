@@ -286,7 +286,7 @@ static char *pmux_deco(int i, u4_t pmux, gpio_t gpio)
 
 static bool check_pmux(const char *name, gpio_t gpio, gpio_dir_e dir, u4_t pmux_val1, u4_t pmux_val2)
 {
-    u4_t _pmux, pmux_reg_off, mode, pmux_pin_attr;
+    u4_t _pmux, pmux_reg_off, pmux_pin_attr;
     bool val1_ok, val2_ok;
     bool bad = false;
     
@@ -347,7 +347,7 @@ static bool check_pmux(const char *name, gpio_t gpio, gpio_dir_e dir, u4_t pmux_
     }
 
     _pmux = PMUX(gpio, pmux_reg_off);
-    mode = _pmux & PMUX_MODE;
+    u4_t mode = _pmux & PMUX_MODE;
     val1_ok = val2_ok = true;
     if (pmux_val1 && _pmux != pmux_val1) val1_ok = false;
     if (pmux_val2 == PMUX_NONE || _pmux != pmux_val2) val2_ok = false;

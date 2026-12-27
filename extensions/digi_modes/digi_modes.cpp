@@ -3,6 +3,7 @@
 #include "ext.h"	// all calls to the extension interface begin with "ext_", e.g. ext_register()
 
 #include "types.h"
+#include "kiwi.h"
 #include "rx_util.h"
 #include "data_pump.h"
 #include "mem.h"
@@ -122,7 +123,6 @@ void digi_reset(digi_t *e)
 
 void digi_close(int rx_chan)
 {
-    rx_util_t *r = &rx_util;
 	digi_t *e = &digi[rx_chan];
     //rcprintf(rx_chan, "digi: close rx_chan=%d task_created=%d\n",
     //    rx_chan, e->task_created);
@@ -141,7 +141,6 @@ bool digi_msgs(char *msg, int rx_chan)
 {
 	digi_t *e = &digi[rx_chan];
     e->rx_chan = rx_chan;	// remember our receiver channel number
-	int n;
 	
 	//rcprintf(rx_chan, "### digi_msgs <%s>\n", msg);
 	
@@ -155,7 +154,7 @@ bool digi_msgs(char *msg, int rx_chan)
         conn_t *conn = rx_channels[rx_chan].conn;
 		e->rsid = &m_RsId[rx_chan];
 		e->last_freq_kHz = conn->freqHz/1e3;
-        digi_conf.freq_offset_Hz = freq.offset_Hz;
+        digi_conf.freq_offset_Hz = kiwi.offset_Hz;
 		//rcprintf(rx_chan, "digi start\n");
 
 		if (digi_conf.tsamps != 0) {

@@ -32,7 +32,6 @@ static example_t example[MAX_RX_CHANS];
 
 void example_data(int rx_chan, int instance, int nsamps, TYPECPX *samps)
 {
-	example_t *e = &example[rx_chan];
 	int i;
 
     for (i=0; i<nsamps; i++) {

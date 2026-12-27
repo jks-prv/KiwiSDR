@@ -117,7 +117,7 @@ ftx_message_rc_t ftx_message_encode(ftx_message_t* msg, ftx_callsign_hash_interf
     const char* parse_position = message_text;
     parse_position = copy_token(call_to, 12, parse_position);
     parse_position = copy_token(call_de, 12, parse_position);
-    parse_position = copy_token(extra, 20, parse_position);
+              (void) copy_token(extra, 20, parse_position);
 
     if (call_to[11] != '\0')
     {
@@ -357,7 +357,7 @@ ftx_message_rc_t ftx_message_decode(const ftx_message_t* msg, ftx_callsign_hash_
                 if (field4 != NULL)
                 {
                     message = append_string(message, " ");
-                    message = append_string(message, field4);
+                       (void) append_string(message, field4);
                 }
             }
         }
@@ -699,7 +699,7 @@ static bool save_callsign(const ftx_callsign_hash_interface_t* hash_if, const ch
 {
     uint64_t n58 = 0;
     int i = 0;
-    while (callsign[i] != '\0' && i < 11)
+    while (i < 11 && callsign[i] != '\0')
     {
         int j = nchar(callsign[i], FT8_CHAR_TABLE_ALPHANUM_SPACE_SLASH);
         if (j < 0)
@@ -836,8 +836,6 @@ static int32_t pack28(const char* callsign, const ftx_callsign_hash_interface_t*
 
     if (starts_with(callsign, "CQ_") && length < 8)
     {
-        int nnum = 0, nlet = 0;
-
         // TODO: decode CQ_nnn or CQ_abcd
         LOG(LOG_WARN, "CQ_nnn/CQ_abcd detected, not implemented\n");
         return -1;

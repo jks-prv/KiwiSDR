@@ -31,8 +31,6 @@ bool tdoa_msgs(char *msg, int rx_chan)
 {
 	tdoa_t *e = &tdoa[rx_chan];
     e->rx_chan = rx_chan;	// remember our receiver channel number
-	int i, n;
-    char *cmd_p;
 	
 	//printf("### tdoa_msgs RX%d <%s>\n", rx_chan, msg);
 	

@@ -148,7 +148,7 @@ static void ale_2g_task(void *param)
             if (e->use_new_resampler) {
                 int freqHz;
                 nsamps = ale_2g_input(rx_chan, &e->inp, &freqHz);
-                double tuned_f1 = (double) freqHz / kHz + freq.offset_kHz;
+                double tuned_f1 = (double) freqHz / kHz + kiwi.offset_kHz;
                 
                 #if 0
                     double tuned_f2 = ext_get_displayed_freq_kHz(e->rx_chan);
@@ -228,13 +228,11 @@ void ale_2g_close(int rx_chan)
 // NB: this is being called in the context of the snd, wf or mon thread
 bool ale_2g_receive_cmds(u2_t key, char *cmd, int rx_chan)
 {
-    int i, n;
-    
     if (key == CMD_TUNE) {
         char *mode_m;
         double locut, hicut, freq;
         int mparam;
-        n = sscanf(cmd, "SET mod=%16ms low_cut=%lf high_cut=%lf freq=%lf param=%d", &mode_m, &locut, &hicut, &freq, &mparam);
+        int n = sscanf(cmd, "SET mod=%16ms low_cut=%lf high_cut=%lf freq=%lf param=%d", &mode_m, &locut, &hicut, &freq, &mparam);
         if (n == 4 || n == 5) {
 	        ale_2g_chan_t *e = &ale_2g_chan[rx_chan];
 	        e->tuned_f = freq;
@@ -251,7 +249,6 @@ bool ale_2g_msgs(char *msg, int rx_chan)
 {
 	ale_2g_chan_t *e = &ale_2g_chan[rx_chan];
     e->rx_chan = rx_chan;	// remember our receiver channel number
-	int n;
 	
 	//printf("### ale_2g_msgs RX%d <%s>\n", rx_chan, msg);
 	
@@ -377,7 +374,6 @@ void ALE_2G_main()
 	ext_register(&ale_2g_ext);
 
 #ifdef ALE_2G_TEST_FILE
-    int n;
     char *file;
     int fd;
     const char *fn;

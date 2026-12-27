@@ -113,8 +113,6 @@ int child_status_exit(int status, bool error_exit)
 // returns (poll_msec == NO_WAIT)? child_pid : child_status
 int child_task(const char *pname, funcP_t func, int poll_msec, void *param)
 {
-    int i;
-    
     // If the child is not going to be waited for because poll_msec == NO_WAIT then it will end up as
     // a zombie process unless we eventually wait for it.
     // We accomplish this by waiting for all child processes in the waitpid() below and detect the zombies.
@@ -152,11 +150,12 @@ int child_task(const char *pname, funcP_t func, int poll_msec, void *param)
 	    return child_pid;   // don't wait
 	}
 	
-	int pid = 0, status, polls = 0;
+	int pid = 0, status;
+	//int polls = 0;
 	do {
 	    if (pid == 0) {
             TaskSleepMsec(poll_msec);
-            polls += poll_msec;
+            //polls += poll_msec;
         }
 		status = 0;
 		pid = waitpid(child_pid, &status, WNOHANG);
@@ -239,14 +238,14 @@ int non_blocking_cmd_func_forall(const char *pname, const char *cmd, funcPR_t fu
 // child task that calls a function for every chunk of non-blocking command input read
 static void _non_blocking_cmd_foreach(void *param)
 {
-	int i, n;
+	int n;
 	nbcmd_args_t *args = (nbcmd_args_t *) param;
 
 	#define NCHUNK (1024 + 1)    // NB: must be odd
 	char chunk[NCHUNK + SPACE_FOR_NULL];
 	args->kstr = NULL;
 	bool call = false;
-	int offset = 0;
+	//int offset = 0;
 
 	FILE *pf = popen(args->cmd, "r");
 	if (pf == NULL) child_exit(EXIT_FAILURE);

@@ -43,14 +43,6 @@ typedef struct {
 
 extern rx_util_t rx_util;
 
-typedef struct {
-    u64_t  f_Hz,  baseband_Hz,  offset_Hz;
-    double f_kHz, baseband_kHz, offset_kHz, offmax_kHz;
-    bool isOffset;
-} freq_t;
-
-extern freq_t freq;
-
 int dB_wire_to_dBm(int db_value);
 
 typedef enum { LOG_ARRIVED, LOG_UPDATE, LOG_UPDATE_NC, LOG_LEAVING } logtype_e;

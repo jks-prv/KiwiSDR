@@ -64,7 +64,7 @@ void _gpio_setup(const char *name, gpio_t g, gpio_dir_e dir, u4_t initial, u4_t 
 
 void peri_init()
 {
-    int i, mem_fd;
+    int mem_fd;
 
     scall("/dev/gpiomem", mem_fd = open("/dev/gpiomem", O_RDWR|O_SYNC));
 

@@ -243,12 +243,11 @@ static void webserver_collect_print_stats(int print)
 	spi_stats();
 }
 
-//#ifdef CAT_TASK_CHILD
+//#define CAT_TASK_CHILD
 static int CAT_task_tid;
 
 static void called_every_second()
 {
-	int i;
 	conn_t *c;
 	u4_t now = timer_sec();
 	int ch;
@@ -351,7 +350,7 @@ static void called_every_second()
                 kick = 0;
             } else {
                 #ifdef OPTION_DENY_APP_FINGERPRINT_CONN
-                    float f_kHz = (float) c->freqHz / kHz + freq.offset_kHz;
+                    float f_kHz = (float) c->freqHz / kHz + kiwi.offset_kHz;
                     // 58.59 175.781
                     float floor_kHz = floorf(f_kHz);
                     bool freq_trig = (floor_kHz == 58.0f || floor_kHz == 175.0f);
@@ -691,11 +690,13 @@ void user_dump()
 static void CAT_write_tty(void *param)
 {
     int CAT_fd = (int) FROM_VOID_PARAM(param);
-    bool loop = false;
+    bool loop;
     
     #ifdef CAT_TASK_CHILD
         set_cpu_affinity(1);
         loop = true;
+    #else
+        loop = false;
     #endif
     
     do {
@@ -783,9 +784,11 @@ void stat_task(void *param)
 		#ifdef CHECK_ECPU_STACK
 		    if (kiwi.hw && ecpu_stack_check) {
                 SPI_MISO *sprp = get_misc_miso(MISO_ECPU_STK);
-                spi_get_noduplex(CmdGetSPRP, sprp, 4);
-                printf("e_cpu: SP=%04x RP=%04x\n", sprp->word[0], sprp->word[1]);
-                release_misc_miso();
+                if (sprp) {
+                    spi_get_noduplex(CmdGetSPRP, sprp, 4);
+                    printf("e_cpu: SP=%04x RP=%04x\n", sprp->word[0], sprp->word[1]);
+                    release_misc_miso(MISO_ECPU_STK);
+                }
             }
 		#endif
 

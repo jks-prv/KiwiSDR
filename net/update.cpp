@@ -49,7 +49,7 @@ fail_reason_e fail_reason;
 static void update_build_ctask(void *param)
 {
     int status;
-	bool build_normal = true;
+	bool build_normal;
 	
     //#define BUILD_SHORT_MF
     //#define BUILD_SHORT
@@ -66,6 +66,8 @@ static void update_build_ctask(void *param)
             child_status_exit(status);
 	        child_exit(EXIT_SUCCESS);
         }
+    #else
+        build_normal = true;
     #endif
 
 	if (build_normal) {

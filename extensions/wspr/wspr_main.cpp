@@ -102,7 +102,6 @@ const char *status_str[] = { "none", "idle", "sync", "running", "decoding" };
 
 static void wspr_status(wspr_t *w, int status, int resume)
 {
-    int rx_chan = w->rx_chan;
 	wspr_printf("wspr_status: set status %d-%s\n", status, status_str[status]);
 
     // Send server time to client since that's what sync is based on.
@@ -128,7 +127,12 @@ void WSPR_FFT(void *param)
     wspr_buf_t *wb = w->buf;
     assert(rx_chan == w->rx_chan);
 	int i,j,k;
-	int pgrp=0, plast=0;
+	
+	int pgrp, plast;
+    //#define CHECK_LAUNCHED
+    #ifdef CHECK_LAUNCHED
+	    pgrp=0, plast=0;
+	#endif
 	
 	while (1) {
 		
@@ -149,7 +153,7 @@ void WSPR_FFT(void *param)
 	
 		if (grp == 0) {
 		    wspr_aprintf("FFT pp=%d grp=%d (%d-%d)\n", w->fft_ping_pong, grp, first, last);
-		    #if 0
+		    #ifdef CHECK_LAUNCHED
                 if (w->not_launched) {
                     wspr_aprintf("WSPR_FFTtask decoder missed launch! pgrp=%d/%d plast=%d/%d ============================================\n",
                         rx_chan, pgrp, GROUPS, plast, nffts);
@@ -269,7 +273,7 @@ void WSPR_FFT(void *param)
                 input_msg_internal(w->arun_cext, (char *) "SET dialfreq=%.2f centerfreq=%.2f cf_offset=%.0f",
                     deco_cf_kHz - AUTORUN_BFO/1e3, deco_cf_kHz, cfo);
 
-                double if_freq_kHz = (tune_cf_kHz - AUTORUN_BFO/1e3) - freq.offset_kHz;
+                double if_freq_kHz = (tune_cf_kHz - AUTORUN_BFO/1e3) - kiwi.offset_kHz;
                 input_msg_internal(w->arun_csnd, (char *) "SET mod=usb low_cut=%d high_cut=%d freq=%.3f",
                     AUTORUN_BFO - AUTORUN_FILTER_BW/2, AUTORUN_BFO + AUTORUN_FILTER_BW/2, if_freq_kHz);
 
@@ -444,7 +448,6 @@ static int _upload_task(void *param)
 {
 	nbcmd_args_t *args = (nbcmd_args_t *) param;
 	int rx_chan = args->func_param;
-    wspr_t *w = &WSPR_SHMEM->wspr[rx_chan];
 	char *sp = kstr_sp(args->kstr);
     sp = strstr(sp, "<body>"); sp += 6 + SPACE_FOR_NL + SPACE_FOR_NULL;
     char *eol = strchr(sp, '\n'); *eol = '\0';
@@ -933,7 +936,7 @@ bool wspr_msgs(char *msg, int rx_chan)
 	
 	if (strcmp(msg, "SET autorun") == 0) {
 	    w->autorun = true;
-        wspr_c.freq_offset_Hz = freq.offset_Hz;
+        wspr_c.freq_offset_Hz = kiwi.offset_Hz;
 	    return true;
 	}
 
@@ -992,8 +995,6 @@ void wspr_update_rgrid(char *rgrid)
 // catch changes to reporter call/grid from admin page WSPR config (also called during initialization)
 bool wspr_update_vars_from_config(bool called_at_init_or_restart)
 {
-    int i, n;
-    rx_util_t *r = &rx_util;
     bool update_cfg = false;
     char *s;
     
@@ -1074,13 +1075,13 @@ void wspr_autorun(int instance, bool initial)
     }
 
     double dial_freq_kHz = center_freq_kHz - AUTORUN_BFO/1e3;
-    double if_freq_kHz = (tune_freq_kHz - AUTORUN_BFO/1e3) - freq.offset_kHz;
+    double if_freq_kHz = (tune_freq_kHz - AUTORUN_BFO/1e3) - kiwi.offset_kHz;
 	double cfo = roundf((center_freq_kHz - floorf(center_freq_kHz)) * 1e3);
 	
 	if (!rx_freq_inRange(dial_freq_kHz)) {
 	    if (!wspr_arun_seen[instance]) {
             printf("WSPR autorun: ERROR band=%d dial_freq_kHz %.2f is outside rx range %.2f - %.2f\n",
-                band, dial_freq_kHz, freq.offset_kHz, freq.offmax_kHz);
+                band, dial_freq_kHz, kiwi.offset_kHz, kiwi.offmax_kHz);
 	        wspr_arun_seen[instance] = true;
 	    }
 	    return;
@@ -1125,7 +1126,7 @@ void wspr_autorun(int instance, bool initial)
 
 	clprintf(csnd, "WSPR autorun: START instance=%d rx_chan=%d band=%d%s off=%.2f if=%.2f tf=%.2f df=%.2f cf=%.2f cfo=%.0f\n",
 	    instance, rx_chan, band, iwbp? "(IWBP)" : "",
-	    freq.offset_kHz, if_freq_kHz, tune_freq_kHz, dial_freq_kHz, center_freq_kHz, cfo);
+	    kiwi.offset_kHz, if_freq_kHz, tune_freq_kHz, dial_freq_kHz, center_freq_kHz, cfo);
 	
     conn_t *cext = iconn[instance].cext;
     w->arun_cext = cext;
@@ -1192,7 +1193,7 @@ void wspr_autorun_restart()
     printf("WSPR autorun: RESTART\n");
     wspr_c.arun_suspend_restart_victims = true;
         // shutdown all
-        for (int rx_chan = 0; rx_chan < rx_chans; rx_chan++) {
+        for (rx_chan = 0; rx_chan < rx_chans; rx_chan++) {
             wspr_p[rx_chan] = NULL;
             if (r->arun_which[rx_chan] == ARUN_WSPR) {
                 wspr_t *w = &WSPR_SHMEM->wspr[rx_chan];
@@ -1214,7 +1215,7 @@ void wspr_autorun_restart()
         TaskSleepReasonSec("wspr_autorun_stop", WSPR_PROCESS_ABORT_WAIT);
 
         // reset only autorun instances identified above (there may be non-autorun WSPR extensions running)
-        for (int rx_chan = 0; rx_chan < rx_chans; rx_chan++) {
+        for (rx_chan = 0; rx_chan < rx_chans; rx_chan++) {
             if (wspr_p[rx_chan] != NULL) {
                 //printf(RED "WSPR autorun STOP2 ch=%d w=%p" NONL, rx_chan, wspr_p[rx_chan]);
                 wspr_reset(wspr_p[rx_chan]);
@@ -1242,7 +1243,7 @@ void wspr_poll(int rx_chan)
     wspr_t *w = &WSPR_SHMEM->wspr[rx_chan];
     
     // detect when freq offset changed so autorun can be restarted
-    if (w->autorun && !wspr_c.arun_restart_offset && wspr_c.freq_offset_Hz != freq.offset_Hz) {
+    if (w->autorun && !wspr_c.arun_restart_offset && wspr_c.freq_offset_Hz != kiwi.offset_Hz) {
         wspr_c.arun_restart_offset = true;
         wspr_autorun_restart();
     }

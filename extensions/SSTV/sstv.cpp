@@ -119,8 +119,6 @@ bool sstv_msgs(char *msg, int rx_chan)
 {
 	sstv_chan_t *e = &sstv_chan[rx_chan];
     e->rx_chan = rx_chan;	// remember our receiver channel number
-	int i, n;
-    char *cmd_p;
 	
 	//printf("### sstv_msgs RX%d <%s>\n", rx_chan, msg);
 	

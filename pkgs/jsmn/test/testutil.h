@@ -9,7 +9,6 @@ static int vtokeq(const char *s, jsmntok_t *t, int numtok, va_list ap) {
 		int type;
 		char *value;
 
-		size = -1;
 		value = NULL;
 		for (i = 0; i < numtok; i++) {
 			type = va_arg(ap, int);

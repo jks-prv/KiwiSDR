@@ -604,7 +604,7 @@ static esc_HTML_t esc_HTML[] = {
 // NB: _caller_ must free str if returned value is non-NULL
 char *kiwi_str_escape_HTML(char *str, int *printable, int *UTF)
 {
-    int i, n;
+    int n;
 	char *s;
 	esc_HTML_t *esc;
 
@@ -834,7 +834,7 @@ char *kiwi_str_decode_selective_inplace(char *src, int flags)
 // not currently used by anyone
 char *kiwi_URL_enc_to_C_hex_esc_enc(char *src)
 {
-    int i, j, n, a, b;
+    int i, n, a, b;
     int slen = strlen(src);
     char *dst;
 
@@ -926,13 +926,13 @@ char *kiwi_str_clean(char *str, int type)
             s--;
             //real_printf("kiwi_str_clean %d PU2 <%c>\n", i, *s);
         } else
-        if (*s >= 0x80 || ((type & KCLEAN_DELETE2) && (clean_table[*s] & KCLEAN_DELETE2))) {
+        if ((type & KCLEAN_DELETE2) && (clean_table[*s] & KCLEAN_DELETE2)) {
             //real_printf("kiwi_str_clean %d PU1 %d <%c>\n", i, clean_table[*s], *s);
             kiwi_overlap_memcpy(s, s+1, strlen((char *) s+1) + SPACE_FOR_NULL);
             s--;
             //real_printf("kiwi_str_clean %d PU2 <%c>\n", i, *s);
         } else
-        if (*s >= 0x80 || ((type & KCLEAN_REPL_SPACE) && (clean_table[*s] & KCLEAN_REPL_SPACE))) {
+        if ((type & KCLEAN_REPL_SPACE) && (clean_table[*s] & KCLEAN_REPL_SPACE)) {
             //real_printf("kiwi_str_clean %d %d SP <%c>\n", i, clean_table[*s], *s);
             *s = ' ';
         }
@@ -1188,7 +1188,7 @@ kstr_t *kstr_list_int(const char *head, const char *fmt, const char *tail, int *
 
 void str_hash_init(const char *id, str_hash_t *hashp, str_hashes_t *hashes, bool debug)
 {
-    int i, hash_len, cidx;
+    int hash_len, cidx;
     u4_t maxval;
     bool okay = false;
     

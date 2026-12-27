@@ -37,7 +37,7 @@ SSTV_REAL sstv_sync_find(sstv_chan_t *e, int *Skip)
     int         x,y;
     int         q, d, qMost, dMost;
     u2_t        cy, cx, Retries = 0;
-    SSTV_REAL   t=0, slantAngle, s;
+    SSTV_REAL   t, slantAngle, s;
     SSTV_REAL   ConvoFilter[8] = { 1,1,1,1,-1,-1,-1,-1 };
     SSTV_REAL   convd, maxconvd;
     int         xmax=0;

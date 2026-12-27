@@ -157,11 +157,9 @@ static void loran_c_data(int rx_chan, int instance, int nsamps, TYPEMONO16 *samp
 
 			if (c->avg_algo == AVG_EMA) {
 				if (bn == 0 && c->restart) {
-					if (c->restart) {
-						//printf("ch%d restart EMA %d\n", ch, c->avg_param_i);
-						c->restart = false;
-						c->dsp_samps = 0;
-					}
+                    //printf("ch%d restart EMA %d\n", ch, c->avg_param_i);
+                    c->restart = false;
+                    c->dsp_samps = 0;
 	
 					for (j=0; j < c->nbucket; j++) {
 						c->avg[j] = 0;
@@ -176,11 +174,9 @@ static void loran_c_data(int rx_chan, int instance, int nsamps, TYPEMONO16 *samp
 
 			if (c->avg_algo == AVG_IIR) {
 				if (bn == 0 && c->restart) {
-					if (c->restart) {
-						//printf("ch%d restart IIR %.2lf\n", ch, c->avg_param_f);
-						c->restart = false;
-						c->dsp_samps = 0;
-					}
+                    //printf("ch%d restart IIR %.2lf\n", ch, c->avg_param_f);
+                    c->restart = false;
+                    c->dsp_samps = 0;
 	
 					for (j=0; j < c->nbucket; j++) {
 						c->avg[j] = 0;

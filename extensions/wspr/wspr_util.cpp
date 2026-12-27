@@ -149,20 +149,20 @@ int unpackgrid(u4_t grid_15b, char *grid)
 
 int unpackpfx(int32_t nprefix, char *call)
 {
-    char nc, pfx[4]={'\0'}, tmpcall[7];
+    char pfx[4]={'\0'}, tmpcall[7];
     int i;
-    int32_t n;
+    int32_t n, nc;
     
     strcpy(tmpcall,call);
     if( nprefix < 60000 ) {		// < 0xea60
         // add a prefix of 1 to 3 characters
-        n=nprefix;
+        n = nprefix;
         for (i=2; i>=0; i--) {
             nc = n%37;		// letter, number, space
-            if( (nc >= 0) & (nc <= 9) ) {
+            if( (nc >= 0) && (nc <= 9) ) {
                 pfx[i] = nc + '0';
             }
-            else if( (nc >= 10) & (nc <= 35) ) {
+            else if( (nc >= 10) && (nc <= 35) ) {
                 pfx[i] = nc-10 + 'A';
             }
             else {
@@ -178,20 +178,20 @@ int unpackpfx(int32_t nprefix, char *call)
         
     } else {
         // add a suffix of 1 or 2 characters
-        nc=nprefix-60000;
-        if( (nc >= 0) & (nc <= 9) ) {
+        nc = nprefix-60000;     // nprefix >= 60000 from above, so nc >= 0
+        if(nc <= 9) {
             pfx[0] = nc + '0';
             strcpy(call,tmpcall);
             strncat(call,"/",1);
             strncat(call,pfx,1);
         }
-        else if( (nc >= 10) & (nc <= 35) ) {
+        else if( (nc >= 10) && (nc <= 35) ) {
             pfx[0] = nc-10 + 'A';
             strcpy(call,tmpcall);
             strncat(call,"/",1);
             strncat(call,pfx,1);
         }
-        else if( (nc >= 36) & (nc <= 125) ) {
+        else if( (nc >= 36) && (nc <= 125) ) {
             pfx[0]=(nc-26)/10 + '0';
             pfx[1]=(nc-26)%10 + '0';
             strcpy(call,tmpcall);
@@ -350,7 +350,7 @@ int unpk_(u1_t *decdata, char *call_loc_pow, char *callsign, char *grid, int *dB
             *dBm = ndbm = ntype-nadd;
         	kiwi_snprintf_ptr(call_loc_pow, LEN_C_L_P, "%s no_grid %2d", callsign, ndbm);
 
-            int nu = ndbm%10;
+            nu = ndbm%10;
             if (nu == 0 || nu == 3 || nu == 7 || nu == 10) { // make sure power is OK
 				hash_update(callsign);
             } else return -4;

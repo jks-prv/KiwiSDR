@@ -113,7 +113,6 @@ void other_task(void *param)
 
 int main(int argc, char *argv[])
 {
-	int i;
 	int p_gps = 0, gpio_test_pin = 0, drop_root = 0;
 	eeprom_action_e eeprom_action = EE_NORM;
 

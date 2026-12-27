@@ -291,7 +291,6 @@ static int ev_handler(struct mg_connection *mc, int ev)
 void web_server(void *param)
 {
 	struct mg_server *server = (struct mg_server *) param;
-	const char *err;
 	
 	while (1) {
         mg_poll_server(server, 0);		// passing 0 effects a poll
@@ -326,12 +325,12 @@ void web_server(void *param)
 	}
 }
 
-static struct mg_server *server;
+static struct mg_server *kiwi_server;
 
 // UDP
 void *udp_connect(char *url)
 {
-    struct mg_connection *mg = mg_connect(server, url);
+    struct mg_connection *mg = mg_connect(kiwi_server, url);
     return mg;
 }
 
@@ -344,7 +343,6 @@ char *web_server_hdr;
 
 void web_server_init(ws_init_t type)
 {
-	int i;
 	static bool init;
 	
 	if (!init) {
@@ -399,8 +397,8 @@ void web_server_init(ws_init_t type)
 
 	// create webserver port(s)
     if (type == WS_INIT_CREATE) {
-        server = mg_create_server(NULL, ev_handler);
-        //mg_set_option(server, "document_root", "./");		// if serving from file system
+        kiwi_server = mg_create_server(NULL, ev_handler);
+        //mg_set_option(kiwi_server, "document_root", "./");		// if serving from file system
 
         #define SSL_CERT DIR_CFG "/cert.pem"
 
@@ -410,7 +408,7 @@ void web_server_init(ws_init_t type)
         else
             asprintf(&s_port, "[::]:%d", net.port);
 
-        if (mg_set_option(server, "listening_port", s_port) != NULL) {
+        if (mg_set_option(kiwi_server, "listening_port", s_port) != NULL) {
             lprintf("network port(s) %s in use\n", s_port);
             lprintf("app already running in background?\ntry \"make stop\" (or \"m stop\") first\n");
             kiwi_exit(-1);
@@ -423,6 +421,6 @@ void web_server_init(ws_init_t type)
         bool test_webserver_prio = cfg_bool("test_webserver_prio", &err, CFG_OPTIONAL);
         printf("test_webserver_prio=%d err=%d\n", test_webserver_prio, err);
         if (err) test_webserver_prio = false;
-        CreateTask(web_server, server, test_webserver_prio? SND_PRIORITY : WEBSERVER_PRIORITY);
+        CreateTask(web_server, kiwi_server, test_webserver_prio? SND_PRIORITY : WEBSERVER_PRIORITY);
     }
 }

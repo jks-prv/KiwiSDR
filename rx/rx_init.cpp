@@ -140,8 +140,8 @@ void update_freqs(bool *update_cfg)
     double foff_kHz = cfg_default_float("freq_offset", 0, update_cfg);
     rx_set_freq_offset_kHz(foff_kHz);
     //printf("foff: INIT %.3f\n", foff_kHz);
-	//printf("ui_srate_Hz=%.0f ui_srate_kHz=%.3f freq.offset_kHz=%.3f freq.offmax_kHz=%.3f\n",
-	//    ui_srate_Hz, ui_srate_kHz, freq.offset_kHz, freq.offmax_kHz);
+	//printf("ui_srate_Hz=%.0f ui_srate_kHz=%.3f kiwi.offset_kHz=%.3f kiwi.offmax_kHz=%.3f\n",
+	//    ui_srate_Hz, ui_srate_kHz, kiwi.offset_kHz, kiwi.offmax_kHz);
 }
 
 void update_vars_from_config(bool called_at_init)
@@ -149,7 +149,7 @@ void update_vars_from_config(bool called_at_init)
     int n;
 	bool up_cfg = false;
 	bool update_admcfg = false;
-	const char *s, *s2, *s3;
+	const char *s;
     bool err;
 
     // When called by client-side "SET save_cfg/save_adm=":
@@ -202,9 +202,9 @@ void update_vars_from_config(bool called_at_init)
     ip_limit_mins = cfg_default_int("ip_limit_mins", 0, &up_cfg);
     
     // setup freq offset
-	double prev_freq_offset_kHz = freq.offset_kHz;
+	double prev_freq_offset_kHz = kiwi.offset_kHz;
     update_freqs(&up_cfg);
-	if (freq.offset_kHz != prev_freq_offset_kHz) {
+	if (kiwi.offset_kHz != prev_freq_offset_kHz) {
 	    update_masked_freqs();
 	}
 

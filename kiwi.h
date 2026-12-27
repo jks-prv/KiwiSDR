@@ -55,6 +55,10 @@ typedef struct {
     bool pcb_has_beads, pcb_has_attn, pcb_ths_4509, pcb_fpga_a50;
     int a50;
     
+    u64_t  f_Hz,  baseband_Hz,  offset_Hz;
+    double f_kHz, baseband_kHz, offset_kHz, offmax_kHz;
+    bool isOffset;
+
     int current_nusers, current_nusers_ui;
     int ext_api_nchans;
     bool dbgUs;

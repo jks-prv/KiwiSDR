@@ -177,7 +177,6 @@ static pr_conf_t pr_conf;
 
 static void pr_dump(const char *which, int ping_pong, u1_t *bbp, u1_t *bp, int so)
 {
-    pr_conf_t *pr = &pr_conf;
     u1_t *p = bp;
     int off = bp - bbp;
     printf("PSKReporter dump %s pp=%d pkt_o=%d|%d s/o=%d(0x%x)(%d/4)\n", which, ping_pong, off, off/4, so, so, so/4);
@@ -235,7 +234,6 @@ static u1_t * pr_info_desc(u1_t *bp)
     pr_printf("PSKReporter send info_desc\n");
     pr_conf_t *pr = &pr_conf;
     int so;
-    u2_t *lenp;
     
     // tx info desc
     so = sizeof(tx_info_desc);
@@ -266,7 +264,6 @@ static u1_t *pr_rx_info(u1_t *bp)
 {
     pr_conf_t *pr = &pr_conf;
     u1_t *bbp = bp;
-    int so;
     u2_t *lenp;
     
     *(u2_t *) bp = pr->have_ant? PR_RX_ANT_LINK : PR_RX_LINK;
@@ -329,7 +326,6 @@ int PSKReporter_spot(int rx_chan, const char *call, u4_t passband_freq, s1_t snr
         ext_send_msg_encoded(rx_chan, false, "EXT", "debug", "%s %.3f %s %s %+d %dkm %s", mode, freq_kHz, call, grid, snr, km, var_ctime_static(&time));
     
         u1_t *bp = pr->bp;
-        int so;
         u2_t *lenp;
         bp = pr_check_need_hdr(bp);
         u1_t *bbp = bp;

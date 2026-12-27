@@ -209,7 +209,7 @@ bool ft8_msgs(char *msg, int rx_chan)
 	    e->proto = proto;
         conn_t *conn = rx_channels[rx_chan].conn;
 		e->last_freq_kHz = conn->freqHz/1e3;
-        ft8_conf.freq_offset_Hz = freq.offset_Hz;
+        ft8_conf.freq_offset_Hz = kiwi.offset_Hz;
 		//rcprintf(rx_chan, "FT8 start %s\n", proto? "FT4" : "FT8");
 		decode_ft8_init(rx_chan, proto? 1:0, (int) e->debug);
 
@@ -295,8 +295,6 @@ void ft8_update_rgrid(char *rgrid)
 // catch changes to reporter call/grid from admin page FT8 config (also called during initialization)
 bool ft8_update_vars_from_config(bool called_at_init_or_restart)
 {
-    int i, n;
-    rx_util_t *r = &rx_util;
     char *s;
     bool update_cfg = false;
     
@@ -404,7 +402,7 @@ static void ft8_autorun(int instance, bool initial)
         dial_freq_kHz = cfg_float(stprintf("ft8.custom%d", instance), NULL, CFG_OPTIONAL);
         printf("FT%d autorun: CUSTOM freq %.2f instance=%d\n", ft4? 4:8, dial_freq_kHz, instance);
     }
-    double if_freq_kHz = dial_freq_kHz - freq.offset_kHz;
+    double if_freq_kHz = dial_freq_kHz - kiwi.offset_kHz;
     
     if (is_locked) {
         //printf("FT8 autorun: DRM is_locked\n");
@@ -414,7 +412,7 @@ static void ft8_autorun(int instance, bool initial)
 	if (!rx_freq_inRange(dial_freq_kHz)) {
 	    if (!ft8_arun_seen[instance]) {
             printf("FT%d autorun: ERROR instance=%d band=%d dial_freq_kHz %.2f is outside rx range %.2f - %.2f\n",
-                ft4? 4:8, instance, band, dial_freq_kHz, freq.offset_kHz, freq.offmax_kHz);
+                ft4? 4:8, instance, band, dial_freq_kHz, kiwi.offset_kHz, kiwi.offmax_kHz);
 	        ft8_arun_seen[instance] = true;
 	    }
 	    return;
@@ -560,7 +558,7 @@ void FT8_poll(int rx_chan)
     ft8_t *e = &ft8[rx_chan];
     
     // detect when freq offset changed so autorun can be restarted
-    if (e->autorun && !ft8_conf.arun_restart_offset && ft8_conf.freq_offset_Hz != freq.offset_Hz) {
+    if (e->autorun && !ft8_conf.arun_restart_offset && ft8_conf.freq_offset_Hz != kiwi.offset_Hz) {
         ft8_conf.arun_restart_offset = true;
         ft8_autorun_restart();
     }

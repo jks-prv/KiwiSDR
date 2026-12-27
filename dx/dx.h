@@ -91,7 +91,7 @@ typedef struct {
 	u4_t masked_update_seq, update_seq;
 } dxlist_t;
 
-extern dxlist_t dx;
+extern dxlist_t dxlist;
 
 #define	DX_MODE	    0x0000000f  // 32 modes
 #define DX_DECODE_MODE(flags)   (  (((flags) & DX_MODE_16)? 16:0) | ((flags) & DX_MODE) )

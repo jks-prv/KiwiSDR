@@ -77,7 +77,7 @@ bool sstv_video_get(sstv_chan_t *e, const char *from, int Skip, bool Redraw)
     SSTV_REAL   Power[1024] = {0};
     SSTV_REAL   Pvideo_plus_noise=0, Pnoise_only=0, Pnoise=0, Psignal=0;
     SSTV_REAL   SNR = 0;
-    SSTV_REAL   ChanStart[4] = {0}, ChanLen[4] = {0};
+    SSTV_REAL   ChStart[4] = {0}, ChLen[4] = {0};
     u1_t        Channel = 0, WinIdx = 0;
 
     u1_t        Mode = e->pic.Mode;
@@ -126,47 +126,47 @@ bool sstv_video_get(sstv_chan_t *e, const char *from, int Skip, bool Redraw)
 
     case FMT_420:
         // Sp00g[12]
-        ChanLen[0]   = m->PixelTime * m->ImgWidth * 2;
-        ChanLen[1]   = ChanLen[2] = m->PixelTime * m->ImgWidth;
-        ChanStart[0] = m->SyncTime + m->PorchTime;
-        ChanStart[1] = ChanStart[0] + ChanLen[0] + m->SeptrTime;
-        ChanStart[2] = ChanStart[1];
+        ChLen[0]   = m->PixelTime * m->ImgWidth * 2;
+        ChLen[1]   = ChLen[2] = m->PixelTime * m->ImgWidth;
+        ChStart[0] = m->SyncTime + m->PorchTime;
+        ChStart[1] = ChStart[0] + ChLen[0] + m->SeptrTime;
+        ChStart[2] = ChStart[1];
         break;
 
     case FMT_422:
         // Sp00g1g2
-        ChanLen[0]   = m->PixelTime * m->ImgWidth * 2;
-        ChanLen[1]   = ChanLen[2] = m->PixelTime * m->ImgWidth;
-        ChanStart[0] = m->SyncTime + m->PorchTime;
-        ChanStart[1] = ChanStart[0] + ChanLen[0] + m->SeptrTime;
-        ChanStart[2] = ChanStart[1] + ChanLen[1] + m->SeptrTime;
+        ChLen[0]   = m->PixelTime * m->ImgWidth * 2;
+        ChLen[1]   = ChLen[2] = m->PixelTime * m->ImgWidth;
+        ChStart[0] = m->SyncTime + m->PorchTime;
+        ChStart[1] = ChStart[0] + ChLen[0] + m->SeptrTime;
+        ChStart[2] = ChStart[1] + ChLen[1] + m->SeptrTime;
         break;
 
     case FMT_242:
         // S0112
         Tpixels      = m->PixelTime * m->ImgWidth * 3.0 / 4.0;
-        ChanLen[0]   = ChanLen[2] = Tpixels;
-        ChanLen[1]   = Tpixels * 2;
-        ChanStart[0] = m->SyncTime + m->PorchTime;
-        ChanStart[1] = ChanStart[0] + ChanLen[0];
-        ChanStart[2] = ChanStart[1] + ChanLen[1];
+        ChLen[0]   = ChLen[2] = Tpixels;
+        ChLen[1]   = Tpixels * 2;
+        ChStart[0] = m->SyncTime + m->PorchTime;
+        ChStart[1] = ChStart[0] + ChLen[0];
+        ChStart[2] = ChStart[1] + ChLen[1];
         break;
 
     case FMT_111_REV:
         // g0g1Sp2
-        ChanLen[0]   = ChanLen[1] = ChanLen[2] = m->PixelTime * m->ImgWidth;
-        ChanStart[0] = m->SeptrTime;
-        ChanStart[1] = ChanStart[0] + ChanLen[0] + m->SeptrTime;
-        ChanStart[2] = ChanStart[1] + ChanLen[1] + m->SyncTime + m->PorchTime;
+        ChLen[0]   = ChLen[1] = ChLen[2] = m->PixelTime * m->ImgWidth;
+        ChStart[0] = m->SeptrTime;
+        ChStart[1] = ChStart[0] + ChLen[0] + m->SeptrTime;
+        ChStart[2] = ChStart[1] + ChLen[1] + m->SyncTime + m->PorchTime;
         break;
 
     case FMT_111:
     default:
         // Sp0g1g2
-        ChanLen[0]   = ChanLen[1] = ChanLen[2] = m->PixelTime * m->ImgWidth;
-        ChanStart[0] = m->SyncTime + m->PorchTime;
-        ChanStart[1] = ChanStart[0] + ChanLen[0] + m->SeptrTime;
-        ChanStart[2] = ChanStart[1] + ChanLen[1] + m->SeptrTime;
+        ChLen[0]   = ChLen[1] = ChLen[2] = m->PixelTime * m->ImgWidth;
+        ChStart[0] = m->SyncTime + m->PorchTime;
+        ChStart[1] = ChStart[0] + ChLen[0] + m->SeptrTime;
+        ChStart[2] = ChStart[1] + ChLen[1] + m->SeptrTime;
         break;
     }
 
@@ -199,8 +199,8 @@ bool sstv_video_get(sstv_chan_t *e, const char *from, int Skip, bool Redraw)
                     PixelGrid[PixelIdx].Channel = Channel;
                 }
         
-                SSTV_REAL time = y * m->LineTime + ChanStart[Channel] +
-                    ((SSTV_REAL) x - 0.5)/m->ImgWidth * ChanLen[PixelGrid[PixelIdx].Channel];
+                SSTV_REAL time = y * m->LineTime + ChStart[Channel] +
+                    ((SSTV_REAL) x - 0.5)/m->ImgWidth * ChLen[PixelGrid[PixelIdx].Channel];
                 PixelGrid[PixelIdx].Time = (int) SSTV_MROUND(Rate * time) + Skip;
                 //if (x == 0 && Channel == 0)
                 //    { real_printf("y%d|%.3f ", y, time); fflush(stdout); }
@@ -493,7 +493,7 @@ bool sstv_video_get(sstv_chan_t *e, const char *from, int Skip, bool Redraw)
                 SET_BE_U16(hdr.h, m->NumLines * m->LineHeight);
                 
                 // double-up for 120/128 line modes or when YUVY encoding
-                for (int i = m->LineHeight; i > 0; i--)
+                for (i = m->LineHeight; i > 0; i--)
                     ext_send_msg_data2(e->rx_chan, false, Redraw? 1:0, (u1_t *) &hdr, sizeof(hdr), pixrow, m->ImgWidth*3 * sizeof(u1_t));
                 if (Redraw) TaskSleepReasonMsec("sstv redraw", 10);
             }

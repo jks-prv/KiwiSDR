@@ -40,6 +40,7 @@ int debug = 0;
 		exit(-1); \
 	}
 
+#undef sys_panic
 void sys_panic(char *str)
 {
 	printf("panic\n");

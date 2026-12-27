@@ -193,17 +193,17 @@ extern int SBAS_subframe(sdrnav_t *nav, uint64_t buffloc, uint64_t cnt, int *err
 extern int decode_l1sbas(sdrnav_t *nav, int *error, int *status)
 {
     int i, crc, crcmsg, bits[250];
-    uint8_t bin[29] = {0}, pbin[3];
+    uint8_t binary[29] = {0}, pbinary[3];
 
     /* copy navigation bits (250 bits/sec) */
     for (i = 0; i < 250; i++) bits[i] = nav->polarity * nav->fbitsdec[i];
     
-    bits2byte(&bits[0], 226, 29, 1, bin);  /* body bits (right alignment for crc) */
-    bits2byte(&bits[226], 24, 3, 0, pbin); /* crc24 */
+    bits2byte(&bits[0], 226, 29, 1, binary);  /* body bits (right alignment for crc) */
+    bits2byte(&bits[226], 24, 3, 0, pbinary); /* crc24 */
 
     /* compute and check crc24 */
-    crc = crc24q(bin, 29);
-    crcmsg = getbitu(pbin, 0, 24);
+    crc = crc24q(binary, 29);
+    crcmsg = getbitu(pbinary, 0, 24);
     if (crc != crcmsg) {
         //SDRPRINTF("%s parity crc=%d msg=%d\n", PRN(nav->sat), crc, crcmsg);
         if (error) *error = GPS_ERR_CRC;

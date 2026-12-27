@@ -307,7 +307,7 @@ void *kiwi_table_realloc(const char *id, void *cur_p, int cur_nel, int inc_nel, 
 {
     void *new_p;
     char *clr_p = NULL;
-    int new_nel = cur_nel + inc_nel, clr_bytes = 0;
+    int new_nel = cur_nel + inc_nel, clr_bytes;
     
     if ((cur_nel == 0 && cur_p != NULL) || (cur_nel != 0 && cur_p == NULL)) {
         real_printf("INVALID COMBO: cur_nel=%d cur_p=%p\n", cur_nel, cur_p);
@@ -316,6 +316,7 @@ void *kiwi_table_realloc(const char *id, void *cur_p, int cur_nel, int inc_nel, 
     
     if (cur_nel == 0) {
         new_p = kiwi_malloc(id, new_nel * el_bytes);    // kiwi_malloc() zeros mem
+        //clr_bytes = 0;
     } else {
         new_p = kiwi_realloc(id, cur_p, new_nel * el_bytes);
         clr_p = ((char *) new_p) + (cur_nel * el_bytes);
@@ -371,7 +372,7 @@ u4_t item_find(list_t *list, void *const_item, item_cmp_t item_cmp, bool *found)
 {
     int i;
     *found = false;
-    char *item_base = (char *) FROM_VOID_PARAM(list->items);
+    //char *item_base = (char *) FROM_VOID_PARAM(list->items);
 
     for (i = 0; i < list->n_items; i++) {
         //real_printf("item_find %d ", i);

@@ -46,7 +46,7 @@ void c2s_mon_init()
 
 void c2s_mon_setup(void *param)
 {
-	conn_t *conn_mon = (conn_t *) param;
+	//conn_t *conn_mon = (conn_t *) param;
 }
 
 void c2s_mon(void *param)

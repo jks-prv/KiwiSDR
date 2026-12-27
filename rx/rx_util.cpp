@@ -86,8 +86,6 @@ modes_t modes[] = {
 
 rx_util_t rx_util;
 
-freq_t freq;
-
 void rx_modes_init()
 {
     int i, j;
@@ -109,22 +107,22 @@ void rx_modes_init()
 void rx_set_freq(double freq_with_offset_kHz, double foff_kHz)
 {
     if (foff_kHz != -1) rx_set_freq_offset_kHz(foff_kHz);
-    freq.f_kHz = freq_with_offset_kHz;
-    freq.f_Hz = (u4_t) (freq.f_kHz * 1e3);
-    freq.baseband_kHz = freq_with_offset_kHz - freq.offset_kHz;
-    freq.baseband_Hz = (u4_t) (freq.baseband_kHz * 1e3);
+    kiwi.f_kHz = freq_with_offset_kHz;
+    kiwi.f_Hz = (u4_t) (kiwi.f_kHz * 1e3);
+    kiwi.baseband_kHz = freq_with_offset_kHz - kiwi.offset_kHz;
+    kiwi.baseband_Hz = (u4_t) (kiwi.baseband_kHz * 1e3);
 }
 
 void rx_set_freq_offset_kHz(double foff_kHz)
 {
     static bool init;
-    if (!init || freq.offset_kHz != foff_kHz) {
+    if (!init || kiwi.offset_kHz != foff_kHz) {
         init = true;
-        //printf(YELLOW "FOFF foff_kHz %.2f => %.2f, offset_Hz=%lld" NONL, freq.offset_kHz, foff_kHz, freq.offset_Hz);
-        freq.isOffset = (foff_kHz != 0);
-        freq.offset_kHz = foff_kHz;
-        freq.offmax_kHz = foff_kHz + ui_srate_kHz;
-        freq.offset_Hz = (u64_t) (foff_kHz * 1e3);
+        //printf(YELLOW "FOFF foff_kHz %.2f => %.2f, offset_Hz=%lld" NONL, kiwi.offset_kHz, foff_kHz, kiwi.offset_Hz);
+        kiwi.isOffset = (foff_kHz != 0);
+        kiwi.offset_kHz = foff_kHz;
+        kiwi.offmax_kHz = foff_kHz + ui_srate_kHz;
+        kiwi.offset_Hz = (u64_t) (foff_kHz * 1e3);
         
         #ifdef FREQ_OFFSET_NOTIFY
             extern void freq_offset_notify(double foff_kHz);
@@ -135,7 +133,7 @@ void rx_set_freq_offset_kHz(double foff_kHz)
 
 bool rx_freq_inRange(double freq_kHz)
 {
-    return (freq_kHz >= freq.offset_kHz && freq_kHz <= freq.offmax_kHz);
+    return (freq_kHz >= kiwi.offset_kHz && freq_kHz <= kiwi.offmax_kHz);
 }
 
 conn_t *conn_other(conn_t *conn, int type)
@@ -189,7 +187,7 @@ void rx_loguser(conn_t *c, logtype_e type)
 	if (!log_local_ip && c->isLocal_ip) {
 	    if (type == LOG_ARRIVED) {
 	        c->last_tune_time = now;
-	        c->log_offset_kHz = freq.offset_kHz;
+	        c->log_offset_kHz = kiwi.offset_kHz;
 	    }
 	    return;
 	}
@@ -203,7 +201,7 @@ void rx_loguser(conn_t *c, logtype_e type)
 	if (type == LOG_ARRIVED) {
         #ifdef OPTION_DENY_APP_FINGERPRINT_CONN
             if (strcmp(c->ident_user, "kiwi_nc.py") == 0) {
-                float f_kHz = (float) c->freqHz / kHz + freq.offset_kHz;
+                float f_kHz = (float) c->freqHz / kHz + kiwi.offset_kHz;
                 int f = (int) floorf(f_kHz);
                 if (rx_in_HFDL_bands(f)) {
                     clprintf(c, "API: non-Kiwi app fingerprint-3 was denied connection: %s\n", c->remote_ip);
@@ -215,7 +213,7 @@ void rx_loguser(conn_t *c, logtype_e type)
 
 		asprintf(&s, "(ARRIVED)");
 		c->last_tune_time = now;
-        c->log_offset_kHz = freq.offset_kHz;
+        c->log_offset_kHz = kiwi.offset_kHz;
 		user_arrive(c);
 	} else
 	if (type == LOG_LEAVING) {
@@ -744,7 +742,7 @@ bool save_config(u2_t key, conn_t *conn, char *cmd)
         if (key == CMD_SAVE_DXCFG) {
             //printf("CMD_SAVE_DXCFG {cfg,dx}.update_seq++\n");
             cfg_cfg.update_seq++;
-            dx.update_seq++;
+            dxlist.update_seq++;
         }
 
         update_vars_from_config();      // update C copies of vars
@@ -1127,7 +1125,7 @@ char *rx_users(bool isAdmin)
                     #else
                         0.,
                     #endif
-                    freq.offset_kHz, rx->n_camp,
+                    kiwi.offset_kHz, rx->n_camp,
                     extint.notify_chan, extint.notify_seq);
                 kiwi_ifree(user, "rx_users user");
                 kiwi_ifree(geo, "rx_users geo");
@@ -1142,7 +1140,7 @@ char *rx_users(bool isAdmin)
         need_comma = true;
     }
 
-    //printf("rx_users: foff %.3f\n", freq.offset_kHz);
+    //printf("rx_users: foff %.3f\n", kiwi.offset_kHz);
     sb = kstr_cat(sb, "]\n");
     return sb;
 }
