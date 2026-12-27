@@ -194,6 +194,7 @@ static drm_info_t drm_info;
 
 void DRM_close(int rx_chan)
 {
+    if (rx_chan >= drm_info.drm_max_rx) return;
     drm_t *d = &DRM_SHMEM->drm[rx_chan];
 	//rcprintf(rx_chan, "DRM close tid=%d run=%d\n", d->tid, d->run);
     assert(d->init);
@@ -259,33 +260,39 @@ bool DRM_msgs(char *msg, int rx_chan)
 	    return true;
 	}
 
-    drm_t *dp = &DRM_SHMEM->drm[rx_chan];
+    // DRM_SHMEM->drm[] only has drm_max_rx entries.
+    // For a higher channel dp is NULL so no command below can read or write past the end of drm[].
+    drm_t *dp = (rx_chan < drm_info.drm_max_rx)? &DRM_SHMEM->drm[rx_chan] : NULL;
+
     if (strcmp(msg, "SET ext_server_init") == 0) {
 		ext_send_msg(rx_chan, false, "EXT ready");
-		dp->rsci_profile = 'A';
 		
 		// extension notified of rx_chan >= drm_info.drm_max_rx in response to lock_set below
-		if (rx_chan < drm_info.drm_max_rx) {
+		if (dp) {
+		    dp->rsci_profile = 'A';
             dp->rx_chan = rx_chan;	// remember our receiver channel number
         }
         
         return true;
     }
 
-    conn_t *conn = rx_channels[rx_chan].conn;
-	if (conn == NULL) {
-	    rcprintf(rx_chan, "DRM conn == NULL?\n");
-        dump();
-	    return true;
-	}
-	rcprintf(rx_chan, "DRM conn=%p isLocal=%d\n", conn, conn->isLocal);
-	
-	// stop any non-Kiwi API attempts to run DRM if it's disabled and connection is not local
-	if (!DRM_enable && conn && !conn->isLocal) {
-	    rcprintf(rx_chan, "DRM not enabled, kicked!\n");
-	    ext_kick(rx_chan);
-        return true;
-	}
+    conn_t *conn;
+    if (dp) {
+        conn = rx_channels[rx_chan].conn;
+        if (conn == NULL) {
+            rcprintf(rx_chan, "DRM conn == NULL?\n");
+            dump();
+            return true;
+        }
+        rcprintf(rx_chan, "DRM conn=%p isLocal=%d\n", conn, conn->isLocal);
+        
+        // stop any non-Kiwi API attempts to run DRM if it's disabled and connection is not local
+        if (!DRM_enable && conn && !conn->isLocal) {
+            rcprintf(rx_chan, "DRM not enabled, kicked!\n");
+            ext_kick(rx_chan);
+            return true;
+        }
+    }
 	
 	#define DRM_HACKED              -2
 	#define DRM_MODE_NOT_SUPPORTED  -1
@@ -333,7 +340,7 @@ bool DRM_msgs(char *msg, int rx_chan)
             rv = is_locked? DRM_OK_LOCKED : DRM_CONFLICT;
         }
         
-		if (rv == DRM_OK_LOCKED) {
+		if (rv == DRM_OK_LOCKED && dp) {
             if (!dp->tid) {
                 #ifdef DRM_SHMEM_DISABLE
                     dp->tid = CreateTaskF(drm_task, TO_VOID_PARAM(rx_chan), EXT_PRIORITY, CTF_STACK_LARGE | CTF_RX_CHANNEL | (rx_chan & CTF_CHANNEL));
@@ -351,6 +358,11 @@ bool DRM_msgs(char *msg, int rx_chan)
         return true;    
     }
     
+    // DRM can't run on this channel: lock_set above has told the extension it isn't locked.
+    // Ignore every other command, including lock_clear, which would otherwise clear the
+    // is_locked of the channel actually running DRM.
+    if (dp == NULL) return true;
+
     if (strcmp(msg, "SET lock_clear") == 0) {
         is_locked = 0;
         DRM_close(rx_chan);
