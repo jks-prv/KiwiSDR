@@ -497,25 +497,32 @@ void rx_sound_cmd(conn_t *conn, double frate, int n, char *cmd)
         n = sscanf(cmd, "SET sam_pll=%d", &type);
         if (n == 1) {
             did_cmd = true;
+            if (!RANGE(type, PLL_RESET, PLL_FAST)) break;
             //cprintf(conn, "sam_pll=%d\n", type);
             wdsp_SAM_PLL(rx_chan, type);
         }
         break;
+    
+    int n_algo;
 
     case CMD_NB_ALGO:
-        n = sscanf(cmd, "SET nb algo=%d", &s->nb_algo);
+        n = sscanf(cmd, "SET nb algo=%d", &n_algo);
         if (n == 1) {
             did_cmd = true;
+            if (!RANGE(n_algo, NB_OFF, NB_WILD)) break;
             //cprintf(conn, "nb: algo=%d\n", s->nb_algo);
+            s->nb_algo = n_algo;
             memset(s->nb_enable, 0, sizeof(s->nb_enable));
             memset(wf->nb_enable, 0, sizeof(wf->nb_enable));
         }
         break;
 
     case CMD_NR_ALGO:
-        n = sscanf(cmd, "SET nr algo=%d", &s->nr_algo);
+        n = sscanf(cmd, "SET nr algo=%d", &n_algo);
         if (n == 1) {
             did_cmd = true;
+            if (!RANGE(n_algo, NR_OFF_, NR_SPECTRAL)) break;
+            s->nr_algo = n_algo;
             //cprintf(conn, "nr: algo=%d\n", s->nr_algo);
             memset(s->nr_enable, 0, sizeof(s->nr_enable));
         }
@@ -525,9 +532,13 @@ void rx_sound_cmd(conn_t *conn, double frate, int n, char *cmd)
     int n_param;
     float n_pval;
 
+    #define NOISE_TYPE_OK(t) RANGE(t, 0, NOISE_TYPES-1)
+    #define NOISE_PARAM_OK(t,p) (NOISE_TYPE_OK(t) && RANGE(p, 0, NOISE_PARAMS-1))
+
     case CMD_NB_TYPE:
         if (sscanf(cmd, "SET nb type=%d en=%d", &n_type, &n_en) == 2) {
             did_cmd = true;
+            if (!NOISE_TYPE_OK(n_type)) break;
             //cprintf(conn, "nb: type=%d en=%d\n", n_type, n_en);
             s->nb_enable[n_type] = n_en;
             wf->nb_enable[n_type] = n_en;
@@ -535,6 +546,7 @@ void rx_sound_cmd(conn_t *conn, double frate, int n, char *cmd)
 
         if (sscanf(cmd, "SET nb type=%d param=%d pval=%f", &n_type, &n_param, &n_pval) == 3) {
             did_cmd = true;
+            if (!NOISE_PARAM_OK(n_type, n_param)) break;
             //cprintf(conn, "nb: type=%d param=%d pval=%.9f\n", n_type, n_param, n_pval);
             s->nb_param[n_type][n_param] = n_pval;
 
@@ -556,12 +568,14 @@ void rx_sound_cmd(conn_t *conn, double frate, int n, char *cmd)
     case CMD_NR_TYPE:
         if (sscanf(cmd, "SET nr type=%d en=%d", &n_type, &n_en) == 2) {
             did_cmd = true;
+            if (!NOISE_TYPE_OK(n_type)) break;
             //cprintf(conn, "nr: type=%d en=%d\n", n_type, n_en);
             s->nr_enable[n_type] = n_en;
         } else
 
         if (sscanf(cmd, "SET nr type=%d param=%d pval=%f", &n_type, &n_param, &n_pval) == 3) {
             did_cmd = true;
+            if (!NOISE_PARAM_OK(n_type, n_param)) break;
             //cprintf(conn, "nr: type=%d param=%d pval=%.9f\n", n_type, n_param, n_pval);
             s->nr_param[n_type][n_param] = n_pval;
 
@@ -596,6 +610,7 @@ void rx_sound_cmd(conn_t *conn, double frate, int n, char *cmd)
         n = sscanf(cmd, "SET de_emp=%d nfm=%d", &_de_emp, &_nfm);
         if (n == 1 || n == 2) {
             did_cmd = true;
+            if (!RANGE(_de_emp, 0, N_NFM_DEEMP-1)) break;
             if (n == 1) {
                 _nfm = (modes[s->mode].flags & IS_NBFM);
                 //cprintf(conn, "DEEMP: _de_emp=%d mode=%d _nfm=%d (old kiwiclient API)\n", _de_emp, s->mode, _nfm);

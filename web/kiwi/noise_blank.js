@@ -176,13 +176,13 @@ function noise_blank_send()
    }
    snd_send('SET nb type=0 en='+ (noise_blank.algo? 1:0));
 
-   snd_send('SET nb type=1 en='+ noise_blank.wf);
+   snd_send('SET nb type=1 en='+ (noise_blank.wf? 1:0));
 
    if (noise_blank.test) {
       snd_send('SET nb type=2 param=0 pval='+ Math.pow(10, noise_blank.test_gain/20));
       snd_send('SET nb type=2 param=1 pval='+ noise_blank.test_width);
    }
-   snd_send('SET nb type=2 en='+ noise_blank.test);
+   snd_send('SET nb type=2 en='+ (noise_blank.test? 1:0));
 }
 
 function nb_algo_cb(path, idx, first, from)

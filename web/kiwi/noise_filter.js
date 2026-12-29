@@ -299,7 +299,7 @@ function noise_filter_send(type)
       snd_send('SET nr type='+ type +' param=1 pval='+ p1);
       snd_send('SET nr type='+ type +' param=2 pval='+ p2);
       snd_send('SET nr type='+ type +' param=3 pval='+ p3);
-      snd_send('SET nr type='+ type +' en='+ en);
+      snd_send('SET nr type='+ type +' en='+ (en? 1:0));
    }
    
    if (type == noise_filter.NR_DENOISE)
