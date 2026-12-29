@@ -60,6 +60,7 @@ void c2s_mon(void *param)
 
 	while (TRUE) {
         int camped_rx = conn_mon->camped_rx;
+        
         if (nb) web_to_app_done(conn_mon, nb);
         n = web_to_app(conn_mon, &nb);
             
@@ -99,7 +100,7 @@ void c2s_mon(void *param)
                             c->camp_init = false;
                             rxc->camp_conn[j] = NULL;
                             rxc->n_camp--;
-                            //cprintf(conn_mon, "CAMP: rem rx%d slot=%d/%d\n", i, rxc->camp_id[i], j+1, n_camp);
+                            //cprintf(conn_mon, "CAMP: rem rx%d slot=%d/%d\n", i, rxc->camp_id[j], j+1, n_camp);
                             stop = true;
                         }
                     }
@@ -122,7 +123,7 @@ void c2s_mon(void *param)
                         conn_mon->camped_rx = rx;
                         break;
                     }
-                    rxc->n_camp++;
+                    if (okay) rxc->n_camp++;
                 }
             
                 cprintf(conn_mon, "MON camp=%d rx=%d\n", okay, rx);
@@ -192,7 +193,7 @@ void c2s_mon(void *param)
             
             if (strncmp(cmd, "SET rev_bin=", 12) == 0) {
                 //cprintf(conn_mon, "MON %d<%s>\n", nb->len, kiwi_str_ASCII_static(nb->buf, 0, nb->len));
-                if (camped_rx == -1) {
+                if (!RANGE(camped_rx, 0, rx_chans-1)) {
                     cprintf(conn_mon, "MON no camped chan yet? size=%d\n", nb->len);
                     continue;
                 }
@@ -237,6 +238,7 @@ void c2s_mon(void *param)
                 }
                 
                 // NB: conn of the camped channel
+                if (!RANGE(camped_rx, 0, rx_chans-1)) continue;
                 conn_t *conn = rx_channels[camped_rx].conn;
                 if (conn && conn->ext_cmd != NULL) {
                     conn->ext_cmd(CMD_NO_KEY, cmd, camped_rx);
@@ -255,7 +257,7 @@ void c2s_mon(void *param)
         }
 		
         // detect camped connection has gone away
-		if (conn_mon->camped_rx != -1) {
+        if (RANGE(camped_rx, 0, rx_chans-1)) {
             rx_chan_t *rxc = &rx_channels[conn_mon->camped_rx];
             conn_t *c = rxc->conn;
             if (c == NULL || !c->valid || c->type != STREAM_SOUND) {

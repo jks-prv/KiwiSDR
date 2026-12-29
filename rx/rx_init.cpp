@@ -357,6 +357,7 @@ void update_vars_from_config(bool called_at_init)
     max_thr = (float) cfg_default_int("overload_mute", -15, &up_cfg);
     cfg_default_bool("agc_thresh_smeter", true, &up_cfg);
     n_camp = cfg_default_int("n_camp", N_CAMP, &up_cfg);
+    n_camp = CLAMP(n_camp, 0, N_CAMP);
 
     cfg_default_int("snr_meas_interval_hrs", 1, &up_cfg);
     cfg_default_bool("snr_local_time", true, &up_cfg);

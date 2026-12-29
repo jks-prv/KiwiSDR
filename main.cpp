@@ -487,6 +487,7 @@ int main(int argc, char *argv[])
     // wb       1   20  1   240k
     // wb       1   25  1   300k
     
+    assert(rx_chans < MAX_RX_CHANS);
     rx_wb_buf_chans = kiwi.isWB? v_wb_buf_chans : rx_chans;
     
     if (fpga_id == FPGA_ID_OTHER) {
