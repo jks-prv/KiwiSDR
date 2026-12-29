@@ -14,6 +14,7 @@
 //
 // Updates:
 //
+// 30 dec 26 1.193.42.0/24 (1.193.42.155/32) ext api HFDL, causing wf/audio glitching, china telecom
 // 16 nov 26 47.128.0.0/14 (128.0.0:131.255.255) spam robots.txt accesses, Amazon EC2 
 //  9 oct 26 24.214.198.0/24, 24.214.196.0/23, 24.214.192.0/22 (24.214.194.254) Cogent, public-ALE-event-research
 // 28 sep 26 23.165.56.0/24 23.165.56.180 Infocrest Systems LLC, public-ALE-event-research
@@ -129,6 +130,7 @@
 
     "1.124.107.0/24",
     "1.160.0.0/16",
+    "1.193.42.0/24",
     "3.0.0.0/9",
 // VK1HF using Amazon EC2 as VM (see email)
     "+3.105.157.51",
