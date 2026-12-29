@@ -936,7 +936,7 @@ bool internal_conn_setup(u4_t ws, internal_conn_t *iconn, int instance, int port
         mc_fail = mcs;
         mcs->connection_param = NULL;
         asprintf((char **) &mcs->uri, "ws/kiwi/%lld/SND", tstamp);
-        kiwi_strncpy(mcs->remote_ip, "127.0.0.1", NET_ADDRSTRLEN);
+        kiwi_strncpy(mcs->remote_ip, IP4_LOOPBACK_S, NET_ADDRSTRLEN);
         mcs->remote_port = local_port;
         mcs->local_port = net.port;
         //printf("internal_conn_setup: %s SND instance=%d uri=%s port=%d\n", ident_user, instance, mc_fail->uri, mc_fail->remote_port);
@@ -959,7 +959,7 @@ bool internal_conn_setup(u4_t ws, internal_conn_t *iconn, int instance, int port
         mc_fail = mcw;
         mcw->connection_param = NULL;
         asprintf((char **) &mcw->uri, "ws/kiwi/%lld/W/F", tstamp);
-        kiwi_strncpy(mcw->remote_ip, "127.0.0.1", NET_ADDRSTRLEN);
+        kiwi_strncpy(mcw->remote_ip, IP4_LOOPBACK_S, NET_ADDRSTRLEN);
         mcw->remote_port = local_port + 1;
         mcw->local_port = net.port;
         //printf("internal_conn_setup: %s WF instance=%d uri=%s port=%d\n", ident_user, instance, mc_fail->uri, mc_fail->remote_port);
@@ -985,7 +985,7 @@ bool internal_conn_setup(u4_t ws, internal_conn_t *iconn, int instance, int port
         if (csnd == NULL) goto error2;  // i.e. ICONN_WS_SND must be used together with ICONN_WS_EXT
         mce->connection_param = NULL;
         asprintf((char **) &mce->uri, "ws/kiwi/%lld/EXT", tstamp);
-        kiwi_strncpy(mce->remote_ip, "127.0.0.1", NET_ADDRSTRLEN);
+        kiwi_strncpy(mce->remote_ip, IP4_LOOPBACK_S, NET_ADDRSTRLEN);
         mce->remote_port = local_port + 2;
         mce->local_port = net.port;
         //printf("internal_conn_setup: %s EXT instance=%d uri=%s port=%d\n", ident_user, instance, mc_fail->uri, mc_fail->remote_port);

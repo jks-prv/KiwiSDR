@@ -803,7 +803,8 @@ function ext_adc_clock_nom_Hz()
 	return extint.adc_clock_nom_Hz;
 }
 
-// updated from kiwi_msg() "sample_rate=" and periodically from "stats_cb="
+// updated from kiwi_msg() "sample_rate=" sent once from c2s_sound() init
+// and periodically (10 sec) from "stats_cb="
 function ext_sample_rate()
 {
 	return extint.srate;

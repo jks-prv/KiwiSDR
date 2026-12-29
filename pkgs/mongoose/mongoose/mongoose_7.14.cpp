@@ -1362,7 +1362,7 @@ void mg_error(struct mg_connection *c, const char *fmt, ...) {
   mg_vsnprintf(buf, sizeof(buf), fmt, &ap);
   va_end(ap);
   MG_ERROR(("%lu %ld %s", c->id, c->fd, buf));
-  c->is_closing = 1;             // Set is_closing before sending MG_EV_CALL
+  c->is_closing = 1;             // Set is_closing before sending MG_EV_ERROR
   mg_call(c, MG_EV_ERROR, buf);  // Let user handler override it
 }
 
@@ -15283,8 +15283,12 @@ static void mg_ws_cb(struct mg_connection *c, int ev, void *ev_data) {
           c->is_draining = 1;
           break;
         default:
-          // Per RFC6455, close conn when an unknown op is recvd
-          mg_error(c, "unknown WS op %d", op);
+          //#define KIWI_WS_UNK_OPS
+          #ifdef KIWI_WS_UNK_OPS
+          #else
+              // Per RFC6455, close conn when an unknown op is recvd
+              mg_error(c, "unknown WS op %d", op);
+          #endif
           break;
       }
 

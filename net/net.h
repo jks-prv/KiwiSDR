@@ -86,6 +86,8 @@ typedef enum { IPV_NONE = 0, IPV4 = 4, IPV6 = 6 } ipv46_e;
 #define INET4_NTOH(u32) \
 	FLIP32(u32)
 
+#define IP4_LOOPBACK_S "127.0.0.1"
+
 typedef struct {
     bool valid, backup;
     int n_ips;
