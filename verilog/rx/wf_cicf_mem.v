@@ -38,7 +38,6 @@ module WF_CICF_MEM
         output reg  [15:0]  debug,
         
         input  wire         set_wf_fir_tap_C,
-        input  wire         rst_wf_fir_A,
         input  wire         rst_wf_fir_C,
         input  wire         run_wf_fir_A
     );
@@ -49,17 +48,32 @@ module WF_CICF_MEM
     // WF CIC FIR filter
     //////////////////////////////////////////////////////////////////////////
 
+	wire rst_wf_fir_A;
+	SYNC_PULSE rst_wf_fir_inst (.in_clk(cpu_clk), .in(rst_wf_fir_C), .out_clk(adc_clk), .out(rst_wf_fir_A));
+
 	wire set_wf_fir_tap_A;
 	SYNC_PULSE set_fir_tap_inst (.in_clk(cpu_clk), .in(set_wf_fir_tap_C), .out_clk(adc_clk), .out(set_wf_fir_tap_A));
 
-    // WF samp BRAM is 8k IQ samps.
-    // run_wf_fir_A asserted 4 times.
-    // Loops 2046 times for each assertion, processing IQ pairs (2046*4 = 8184)
+    // WF DDC samp BRAM is always 8k samples for BOTH z[01] and z2+!
+    // Why? Because CICF decim-by-2 is located here in the single WF_CICF_MEM instance,
+    // not replicated multiple times across all DDCs. So for z2+ the actual DDC value used is DDC/2
+    // so decim-by-2 gives the final DDC value. But that means 8k samples at DDC/2 are required to
+    // give 4k DDC samples for the 4f FFT of z2+!
+    //
+    // run_wf_fir_A asserted z[01] 8 times, z2+ 4 times.
+    //
+    // z[01]: Required FFT 8k
+    // Loops 1023 times for each assertion, processing IQ pairs.
+    // But no decimation, so outputs 1023 IQ pairs. Which is size of SPI buffer.
+    // Total DDC IQ sample buffer required: 1023 * 8-chunks = 8184
+    //
+    // z2+: Required FFT 4k
+    // Loops 2046 times for each assertion, processing IQ pairs.
     // But because of decim-by-2 only outputs 1023 IQ pairs. Which is size of SPI buffer.
+    // Total DDC IQ sample buffer required: 2(DDC/2) * 1023 * 4-chunks = 8184
     
     localparam LOOP_CT_Z0 = 1023;   // processes IQ pair for each loop count
 
-    // 1023*2(IQ) = 2046, *4 = 8184B, 4092W
     localparam LOOP_CT = 2046;      // processes IQ pair for each loop count
     localparam LOOP_MSB = 12;
 

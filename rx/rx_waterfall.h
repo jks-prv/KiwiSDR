@@ -109,7 +109,7 @@ Boston, MA  02110-1301, USA.
         #define wfp6(fmt, ...)
     #endif
     
-    //#if 1       // buffer selection debugging
+    //#if 1
     #if 0
         #define wfp7(fmt, ...) \
             real_printf(fmt, ## __VA_ARGS__); fflush(stdout)
@@ -126,6 +126,15 @@ Boston, MA  02110-1301, USA.
     #else
         #define wfp8(fmt, ...)
     #endif
+    
+    //#if 1       // pipelining
+    #if 0
+        #define wfp9(fmt, ...) \
+            real_printf(fmt, ## __VA_ARGS__); fflush(stdout)
+            //printf(fmt "\n", ## __VA_ARGS__);
+    #else
+        #define wfp9(fmt, ...)
+    #endif
 #else
     #define wfd(x)
     #define wfp(fmt, ...)
@@ -136,6 +145,7 @@ Boston, MA  02110-1301, USA.
     #define wfp6(fmt, ...)
     #define wfp7(fmt, ...)
     #define wfp8(fmt, ...)
+    #define wfp9(fmt, ...)
 #endif
 
 
@@ -153,8 +163,8 @@ Boston, MA  02110-1301, USA.
 #define WF_NFFT_MAX         (WF_OUTPUT * WF_FIRST_HALF_FFT * WF_BETTER_LOOKING * WF_USING_HALF_CIC)
 #define WF_NFFT_USED_MAX    (WF_NFFT_MAX / WF_FIRST_HALF_FFT)
 
-#define WF_NSAMP            WF_NFFT // max hardware sample buffer length
-#define WF_NSAMP_MAX        WF_NFFT_MAX // max hardware sample buffer length
+#define WF_NSAMP            WF_NFFT         // max FFT sample buffer length
+#define WF_NSAMP_MAX        WF_NFFT_MAX     // max FFT sample buffer length
 
 #define	WF_WIDTH            1024	// width of waterfall display
 
@@ -162,7 +172,7 @@ Boston, MA  02110-1301, USA.
 #define ZOOM_CAP        (kiwi.wf_share ? 11 : 14)
 #define	MAX_START(z)	((WF_WIDTH << MAX_ZOOM) - (WF_WIDTH << (MAX_ZOOM - z)))
 
-struct fft_t {
+struct wf_fft_t {
 	fftwf_complex hw_c_samps[WF_NSAMP];
 	fftwf_complex hw_fft[WF_NFFT];
 
@@ -218,7 +228,10 @@ enum aper_algo_t { IIR=0, MMA, EMA, OFF };
 enum wf_interp_t { WF_MAX=0, WF_MIN, WF_LAST, WF_DROP, WF_CMA };
 static const char *interp_s[] = { "max", "min", "last", "drop", "cma" };
 
-enum { WF_WAIT_DDC, WF_RESET, WF_WAIT_BUF_FULL, WF_WAIT_FRAME };
+enum { WF_NONE, WF_WAIT_DDC, WF_DDC_SETUP, WF_RESET, WF_WAIT_BUF_FULL, WF_WAIT_CICF_BUSY,
+    WF_RESET2, WF_FIR_RUN, WF_XFER, WF_WAKEUP, WF_COMPUTE_FRAME, WF_WAIT_FRAME };
+static const char *wf_state_s[] =
+    { ".", "D", "S", "R", "B", "C", "r", "F", "X", "W", "Z", "Y" };
 
 struct wf_inst_t {
 	conn_t *conn;
@@ -235,7 +248,7 @@ struct wf_inst_t {
 	float start_f;
 	u4_t mark;
 	int speed, fft_used_limit;
-	bool new_map, new_map2, new_map3, compression, isWF, isFFT;
+	bool new_map, new_map2, new_map3, compression, isWF;
 	bool cic_comp;
 	wf_interp_t interp;
 	int window_func;
@@ -299,8 +312,7 @@ struct wf_inst_t {
 
 struct ddc_inst_t {
     bool lock;
-    u1_t last_user;
-    u2_t bufsize;
+    u1_t last_rx_p1;
     int lock_rx;        // which rx has the lock 
     u4_t use_ct;
     u4_t wf_seq;
@@ -318,7 +330,7 @@ struct ddc_inst_t {
 
 struct wf_shmem_t {
     wf_inst_t wf_inst[MAX_RX_CHANS];    // NB: MAX_RX_CHANS even though there may be fewer MAX_WF_DDC
-    fft_t fft_inst[MAX_RX_CHANS];
+    wf_fft_t fft_inst[MAX_RX_CHANS];
 	fftwf_plan hw_dft_plan_8k;
 	fftwf_plan hw_dft_plan_4k;
     float window_function[WF_N_WINF][WF_N_WINSZ][WF_NSAMP_MAX];
@@ -365,4 +377,4 @@ enum wf_cmd_key_e {
 #define WF_SETUP_FREQ   0x1
 #define WF_SETUP_REM    0x2
 
-void c2s_wf_ddc_setup(int chan_or_ddc, wf_inst_t *wf, u4_t flags);
+void c2s_wf_ddc_setup(int rx_chan, int chan_or_ddc, wf_inst_t *wf, u4_t flags);

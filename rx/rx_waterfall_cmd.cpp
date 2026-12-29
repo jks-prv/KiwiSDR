@@ -251,6 +251,7 @@ void rx_waterfall_cmd(conn_t *conn, int n, char *cmd)
                 #define _1K_ADC_CLK_USEC 32
             #elif WF_NTAPS == 65
                 #define _1K_ADC_CLK_USEC 28
+                //#define _1K_ADC_CLK_USEC 32
             #endif
             int chunk_wait_scale, _1k_adc_clk_usec;
             #define CICF_WAIT_USEC(usec) ((WF_NTAPS + 5) * (usec))
@@ -284,7 +285,7 @@ void rx_waterfall_cmd(conn_t *conn, int n, char *cmd)
             if (wf->isWF) {
                 wf->decim = decim;
                 if (!kiwi.wf_share) {
-			        c2s_wf_ddc_setup(rx_chan, wf, WF_SETUP_REM);
+			        c2s_wf_ddc_setup(rx_chan, rx_chan, wf, WF_SETUP_REM);
                 } else {
                     wf->dirty++;
                 }
@@ -315,7 +316,7 @@ void rx_waterfall_cmd(conn_t *conn, int n, char *cmd)
         //wf_printf("WF z%d OFFSET %.3f kHz i_offset 0x%012llx\n", wf->zoom, wf->off_freq/kHz, wf->i_offset);
     
         if (wf->isWF && !kiwi.wf_share) {
-            c2s_wf_ddc_setup(rx_chan, wf, WF_SETUP_FREQ);
+            c2s_wf_ddc_setup(rx_chan, rx_chan, wf, WF_SETUP_FREQ);
         } else {
             wf->dirty++;
         }
@@ -491,7 +492,7 @@ void rx_waterfall_aperture_auto(wf_inst_t *wf, u1_t *bp)
 
     // FIXME: for audio FFT needs to be further limited to just passband
     int start = 0, stop = APER_PWR_LEN, len;
-    if (wf->isFFT) start = 256, stop = 768;     // audioFFT
+    if (!wf->isWF) start = 256, stop = 768;     // audioFFT
     
     if (wf->avg_clear) {
         for (i = start; i < stop; i++)

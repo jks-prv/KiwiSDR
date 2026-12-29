@@ -58,6 +58,15 @@ Boston, MA  02110-1301, USA.
 
 #ifdef USE_SDR
 
+#ifdef WF_DEBUG
+    static u4_t wft_time;
+    static void wftr() { wfp9(GREEN "%u|0" NORM, timer_us() - wft_time); wft_time = timer_us(); }
+    static void wft() { wfp9(GREEN "%u" NORM, timer_us() - wft_time); }
+#else
+    #define wftr()
+    #define wft()
+#endif
+
 int wf_rd_offset = WF_RD_OFFSET;
 int wf_slowdown;
 
@@ -119,7 +128,7 @@ void c2s_waterfall_once()
 	//
 	// NB: Using fft_inst[0] here is just for fftwf_plan_dft_1d() setup purposes.
 	// The actual channel-specific buffer values are specified by fftwf_execute_dft() later on.
-    fft_t* fft = &WF_SHMEM->fft_inst[0];
+    wf_fft_t* fft = &WF_SHMEM->fft_inst[0];
     u4_t plan = bg? FFTW_MEASURE : FFTW_ESTIMATE;
 	fftwf_set_timelimit(10);
     if (bg) printf("WF: FFTW_MEASURE...\n");
@@ -131,12 +140,6 @@ void c2s_waterfall_once()
         for (int ddc = 0; ddc < wf_chans; ddc++) {
             ddc_inst_t *ddcp = &WF_SHMEM->ddc[ddc];
             ddcp->lock_rx = -1;
-            
-            #ifdef WF_DDC_4k
-                ddcp->bufsize = ddc? WF_NFFT : WF_NFFT_MAX;     // typ: ddc0 8k, ddc[12] 4k
-            #else
-                ddcp->bufsize = WF_NFFT_MAX;
-            #endif
         }
     
         #ifdef VAR_TAPS
@@ -256,6 +259,7 @@ void c2s_waterfall_setup(void *param)
     // send wf_chans=0 to force audio FFT to be used.
     // But need to send actual value via wf_chans_real for use elsewhere.
     bool no_wf = (!conn->isWF_conn || cfg_no_wf);
+    //cprintf(conn, "no_wf=%d isWF_conn=%d cfg_no_wf=%d\n", no_wf, conn->isWF_conn, cfg_no_wf);
 	send_msg(conn, SM_WF_DEBUG, "MSG wf_fft_size=1024 wf_fps=%d wf_fps_max=%d zoom_max=%d zoom_cap=%d rx_chans=%d wf_chans=%d wf_chans_real=%d wf_share=%d wf_cal=%d wf_setup",
 		WF_SPEED_FAST, WF_SPEED_MAX, MAX_ZOOM, ZOOM_CAP, rx_chans, no_wf? 0:wf_chans, wf_chans, kiwi.wf_share, kiwi.waterfall_cal);
 	if (do_gps && !do_sdr) send_msg(conn, SM_WF_DEBUG, "MSG gps");
@@ -288,7 +292,7 @@ static void c2s_wf_stop(const char *color, const char *s, conn_t *conn, int rx_c
     panic("shouldn't return");
 }
 
-void c2s_wf_ddc_setup(int chan_or_ddc, wf_inst_t *wf, u4_t flags)
+void c2s_wf_ddc_setup(int rx_chan, int chan_or_ddc, wf_inst_t *wf, u4_t flags)
 {
     //printf(YELLOW "c2s_wf_ddc_setup IN ddc%d cicf_busy=%d" NONL, chan_or_ddc, CICF_BUSY);
     if (flags & WF_SETUP_REM) {
@@ -340,8 +344,8 @@ void c2s_waterfall(void *param)
 	wf->scale = 1;
 	wf->wband = -1;
 	wf->compression = true;
-	wf->isWF = (rx_chan < (kiwi.wf_share? rx_chans : wf_chans) && conn->isWF_conn);
-	wf->isFFT = !wf->isWF;
+    bool no_wf = (!conn->isWF_conn || cfg_no_wf);
+	wf->isWF = (!no_wf && (rx_chan < (kiwi.wf_share? rx_chans : wf_chans)));
     wf->mark = timer_ms();
     wf->prev_start = wf->prev_zoom = -1;
     wf->snd = &snd_inst[rx_chan];
@@ -391,7 +395,7 @@ void c2s_waterfall(void *param)
 			wf->i_offset = (u64_t) (s64_t) ((wf->spectral_inversion? wf->off_freq_inv : wf->off_freq) / conn->adc_clock_corrected * pow(2,48));
 			wf->i_offset = -wf->i_offset;
 			if (wf->isWF && !kiwi.wf_share) {
-			    c2s_wf_ddc_setup(rx_chan, wf, WF_SETUP_FREQ);
+			    c2s_wf_ddc_setup(rx_chan, rx_chan, wf, WF_SETUP_FREQ);
 			} else {
                 wf->dirty++;
 			}
@@ -481,7 +485,7 @@ void c2s_waterfall(void *param)
 			conn->wf_cmd_recv_ok = true;
 		}
 		
-        if (wf->isFFT) {
+        if (!wf->isWF) {
             TaskSleepMsec(250);
             continue;
         }
@@ -564,16 +568,16 @@ void c2s_waterfall(void *param)
 
         // get client to request updated dx list because admin edited masked list
         // or made any other change to dx label list
-		if (dx_update_seq != dx.update_seq) {
+		if (dx_update_seq != dxlist.update_seq) {
             send_msg(conn, false, "MSG request_dx_update");
-		    dx_print_masked("WF dx_update_seq(%d) != dx.update_seq(%d)\n", dx_update_seq, dx.update_seq);
-		    dx_update_seq = dx.update_seq;
+		    dx_print_masked("WF dx_update_seq(%d) != dxlist.update_seq(%d)\n", dx_update_seq, dxlist.update_seq);
+		    dx_update_seq = dxlist.update_seq;
 		    wf->new_scale_mask = true;
 		}
 		
-		if (masked_update_seq != dx.masked_update_seq) {
-		    dx_print_masked("WF masked_update_seq(%d) != dx.masked_update_seq(%d)\n", masked_update_seq, dx.masked_update_seq);
-		    masked_update_seq = dx.masked_update_seq;
+		if (masked_update_seq != dxlist.masked_update_seq) {
+		    dx_print_masked("WF masked_update_seq(%d) != dxlist.masked_update_seq(%d)\n", masked_update_seq, dxlist.masked_update_seq);
+		    masked_update_seq = dxlist.masked_update_seq;
 		    wf->new_scale_mask = true;
 		}
 		
@@ -606,10 +610,10 @@ void c2s_waterfall(void *param)
 			//fft_scale = (wf->zoom? 2.0 : 5.0) / (maxmag * maxmag);
 			
 			// apply masked frequencies
-			if (dx.masked_len != 0 && !(conn->other != NULL && conn->other->tlimit_exempt_by_pwd)) {
+			if (dxlist.masked_len != 0 && !(conn->other != NULL && conn->other->tlimit_exempt_by_pwd)) {
 			    #ifdef DX_PRINT
-                    for (j=0; j < dx.masked_len; j++) {
-                        dx_mask_t *dmp = &dx.masked_list[j];
+                    for (j=0; j < dxlist.masked_len; j++) {
+                        dx_mask_t *dmp = &dxlist.masked_list[j];
                         dx_print_masked("WF MASKED %.2f|%.2f TOD %04d|%04d %s\n", dmp->masked_lo/1e3, dmp->masked_hi/1e3,
                             dmp->time_begin, dmp->time_end, dmp->active? "ACTIVE" : "no");
                     }
@@ -617,8 +621,8 @@ void c2s_waterfall(void *param)
                 for (i=0; i < wf->plot_width_clamped; i++) {
                     float scale = fft_scale;
                     int f = roundf((wf->start + (i << (MAX_ZOOM - wf->zoom))) * wf->HZperStart);
-                    for (j=0; j < dx.masked_len; j++) {
-                        dx_mask_t *dmp = &dx.masked_list[j];
+                    for (j=0; j < dxlist.masked_len; j++) {
+                        dx_mask_t *dmp = &dxlist.masked_list[j];
                         if (!dmp->active) continue;
                         bool masked = (f >= dmp->masked_lo && f <= dmp->masked_hi);
                         //dx_print_masked("WF MASKED %.2f|%.2f|%.2f %04d|%04d\n", dmp->masked_lo/1e3, f/1e3, dmp->masked_hi/1e3,
@@ -688,22 +692,24 @@ void sample_wf(int rx_chan)
     }
     
     SPI_CMD first_cmd;
+    ddc_inst_t *ddcp = NULL;
     //wf_printf("z=%d nfft=%d nxfer=%d samps=%d tsamps=%d\n", wf->zoom, wf->nfft, wf->nxfer, wf->samps, wf->tsamps);
 
     // allocate waterfall DDC
     if (kiwi.wf_share) {
         evShare(EC_SNAPSHOT, EV_WF, rx_chan, "WF-share", evprintf("wf%d looking for a DDC", rx_chan));
+ 
         while (1) {
+            // jksx FIXME: instead of a linear search do an LRU to minimize calls to c2s_wf_ddc_setup() for a particular DDC
             int ddc;
             for (ddc = 0; ddc < wf_chans; ddc++) {
-                ddc_inst_t *ddcp = &WF_SHMEM->ddc[ddc];
-                if (ddcp->lock == false && ddcp->bufsize >= wf->nfft) {
-                    //wfp8(GREY "ddc%d-%d%srx%d" GREY "-%d" NORM, ddc, ddcp->bufsize, COLORS[rx_chan], rx_chan, wf->nfft);
+                ddcp = &WF_SHMEM->ddc[ddc];
+                if (ddcp->lock == false) {
+                    //wfp8(GREY "ddc%d-%srx%d" GREY "-%d" NORM, ddc, COLORS[rx_chan], rx_chan, wf->nfft);
                     ddcp->lock = true;
                     ddcp->lock_rx = rx_chan;
                     ddcp->wf_seq = wf->wf_seq;
                     ddcp->use_ct++;
-                    wf->ddc_chan = wf->last_ddc = ddc;
                     wf->lock_seq = WF_SHMEM->lock_seq_global++;     // prevent wf->lock_seq from staying old
                     evShare(EC_SNAPSHOT, EV_WF, rx_chan, "WF-share", evprintf("wf%d got DDC%d", rx_chan, ddc));
                     break;
@@ -728,6 +734,7 @@ void sample_wf(int rx_chan)
             }
             if (ddc == -1) continue;        // busted lock
             if (ddc < wf_chans) {
+                wf->ddc_chan = wf->last_ddc = ddc;
                 wfp4(GREEN ">DDC%d-%d|%d " NORM, rx_chan, wf->wf_sleep_seq, wf->wf_intr_seq);
                 break;      // got a ddc
             }
@@ -741,12 +748,15 @@ void sample_wf(int rx_chan)
             wfp4(GREEN "SL-DDC%d-%d|%d " NORM, rx_chan, wf->wf_sleep_seq, wf->wf_intr_seq);
             evShare(EC_SNAPSHOT, EV_WF, rx_chan, "WF-share", evprintf("wf%d waiting for a DDC", rx_chan));
 
+            wfp9("%sDE%d: " NORM, COLORS[rx_chan], rx_chan); wft();
             TaskSleepWakeupTest("wf_lock", &wf->lock_wakeup, 1);
+            wfp9("%sDX%d: " NORM, COLORS[rx_chan], rx_chan); wft();
 
+            wfd(wf->wf_state = WF_NONE;)
             evShare(EC_SNAPSHOT, EV_WF, rx_chan, "WF-share", evprintf("wf%d wokeup to look for a DDC", rx_chan));
             wfp4(GREEN "WU-DDC%d-%d|%d " NORM, rx_chan, wf->wf_sleep_seq, wf->wf_intr_seq);
             if (wf->conn->stop_data) {
-		        c2s_wf_stop(RED, "wf_lock", wf->conn, rx_chan, wf->ddc_chan, true);
+		        c2s_wf_stop(RED, "wf_lock", wf->conn, rx_chan, /* ddc_chan */ -1, true);
 		        // shouldn't return
             }
             if (!wf->lock_wakeup) {
@@ -756,8 +766,11 @@ void sample_wf(int rx_chan)
             wf->lock_wait = false;
             wf->num_wakeups++;
             //wfp(CYAN "Ct-%d" NORM, wf->tid);
-        }
+        }   // while (1)
         
+        assert(wf->ddc_chan != -1);
+        ddcp = &WF_SHMEM->ddc[wf->ddc_chan];
+
         //wfp("%sL%d%s ", COLORS[wf->ddc_chan], rx_chan, NORM);
         //wfp("L%d ", wf->ddc_chan);
         //wfp("%s%d%s", COLORS[rx_chan], rx_chan, NORM);
@@ -767,12 +780,17 @@ void sample_wf(int rx_chan)
         
         static int loop, trig;
         if (wf->isWF && kiwi.wf_share) {
-			if (WF_SHMEM->ddc[wf->ddc_chan].last_user != (rx_chan + 1) || wf->dirty != wf->ddc_dirty[wf->ddc_chan]) {
+			//if (ddcp->last_rx_p1 != (rx_chan + 1) || wf->dirty != wf->ddc_dirty[wf->ddc_chan]) {
+			if (1) {    // setup DDC each time (performance actually slightly better than above for some reason)
                 evShare(EC_SNAPSHOT, EV_WF, rx_chan, "WF-share", evprintf("wf%d calling c2s_wf_ddc_setup() for DDC%d", rx_chan, wf->ddc_chan));
-			    c2s_wf_ddc_setup(wf->ddc_chan, wf, WF_SETUP_FREQ | WF_SETUP_REM);
+                wfd(wf->wf_state = WF_DDC_SETUP;)
+                wfp9("%sSUE%d: " NORM, COLORS[rx_chan], rx_chan); wft();
+			    c2s_wf_ddc_setup(rx_chan, wf->ddc_chan, wf, WF_SETUP_FREQ | WF_SETUP_REM);
+                wfd(wf->wf_state = WF_NONE;)
+                wfp9("%sSUX%d: " NORM, COLORS[rx_chan], rx_chan); wft();
 
-                //wfp(RED "%d!=%d || %d!=s%d " NORM, WF_SHMEM->ddc[wf->ddc_chan].last_user, rx_chan + 1, wf->dirty, wf->ddc_dirty[wf->ddc_chan]);
-                WF_SHMEM->ddc[wf->ddc_chan].last_user = rx_chan + 1;
+                //wfp(RED "%d!=%d || %d!=s%d " NORM, ddcp->last_rx_p1, rx_chan + 1, wf->dirty, wf->ddc_dirty[wf->ddc_chan]);
+                ddcp->last_rx_p1 = rx_chan + 1;
                 wf->ddc_dirty[wf->ddc_chan] = wf->dirty;
                 wfp(RED "SETUP_DDC_%d%d_decim=%d_nsamp=%d" NORM, rx_chan, wf->ddc_chan, wf->decim, wf->samps);
                 //wfp3("%s%d%d" NORM, COLORS[rx_chan], rx_chan, wf->ddc_chan);
@@ -786,7 +804,7 @@ void sample_wf(int rx_chan)
         
         /*
         if (trig == 100) {
-            c2s_wf_ddc_setup(wf->ddc_chan, wf, WF_SETUP_FREQ | WF_SETUP_REM);
+            c2s_wf_ddc_setup(rx_chan, wf->ddc_chan, wf, WF_SETUP_FREQ | WF_SETUP_REM);
             trig = 0;
         }
         if (trig) {
@@ -797,8 +815,10 @@ void sample_wf(int rx_chan)
         
     } else {
         wf->ddc_chan = rx_chan;
+        ddcp = &WF_SHMEM->ddc[wf->ddc_chan];
         wfp4(GREEN ">DDC%d-%d|%d " NORM, rx_chan, wf->wf_sleep_seq, wf->wf_intr_seq);
     }
+    assert(ddcp != NULL);
     TaskStat(TSTAT_SET, wf->ddc_chan, "ddc");
     
     u4_t ddc_fill_usec;
@@ -812,7 +832,9 @@ void sample_wf(int rx_chan)
         evShare(EC_SNAPSHOT, EV_WF, rx_chan, "WF-share", evprintf("wf%d WF_SAMP_WR_RST DDC%d", rx_chan, wf->ddc_chan));
         ddc_fill_usec = timer_us();
 
+        wfp9("%sR1E%d: " NORM, COLORS[rx_chan], rx_chan); wft();
         spi_set_noduplex(CmdWFReset, wf->ddc_chan, WF_SAMP_WR_RST);     // reset DDC write port
+        wfp9("%sR1X%d: " NORM, COLORS[rx_chan], rx_chan); wft();
 
         wfp5("CmdWFReset ddc_chan=%d WF_SAMP_WR_RST ", wf->ddc_chan);
         wfp4(CYAN "RB%d-%d|%d " NORM, rx_chan, wf->wf_sleep_seq, wf->wf_intr_seq);
@@ -844,7 +866,9 @@ void sample_wf(int rx_chan)
         while (!wf->wake_buf_full) {
             wfp4(MAGENTA "SL%d-%d|%d " NORM, rx_chan, wf->wf_sleep_seq, wf->wf_intr_seq);
     
+            wfp9("%sWBFE%d: " NORM, COLORS[rx_chan], rx_chan); wft();
             TaskSleepWakeupTest("wait buf full", &wf->wake_buf_full, 1);
+            wfp9("%sWBFX%d: " NORM, COLORS[rx_chan], rx_chan); wft();
     
             #ifdef WF_DEBUG
                 if (wf->wake_buf_full) break;   // only need this for wfp() below
@@ -854,7 +878,7 @@ void sample_wf(int rx_chan)
         wfp4(MAGENTA "WU%d-%d|%d " NORM, rx_chan, wf->wf_sleep_seq, wf->wf_intr_seq);
         evShare(EC_SNAPSHOT, EV_WF, rx_chan, "WF-share", evprintf("wf%d ..DDC filled in %d us", rx_chan, timer_us() - ddc_fill_usec));
         if (wf->conn->stop_data) {
-            WF_SHMEM->ddc[wf->ddc_chan].lock = false;    // release DDC lock
+            ddcp->lock = false;    // release DDC lock
             c2s_wf_stop(RED, "wake_buf_full", wf->conn, rx_chan, wf->ddc_chan, true);
             // shouldn't return
         }
@@ -867,21 +891,26 @@ void sample_wf(int rx_chan)
     int n_chunks = wf->nxfer;
     bool fftL = (!kiwi.wf_share || wf->zoom <= 1);
     float *window = WF_SHMEM->window_function[wf->window_func][fftL? WF_WIN_8K : WF_WIN_4K];
-    fft_t *fft = &WF_SHMEM->fft_inst[rx_chan];
+    wf_fft_t *fft = &WF_SHMEM->fft_inst[rx_chan];
     fftwf_complex *ffts = fftL? fft->hw_c_sampsL : fft->hw_c_samps;
+    //wf_printf("z=%d ddc=%d nfft=%d nxfer=%d samps=%d tsamps=%d\n", wf->zoom, wf->ddc_chan, wf->nfft, wf->nxfer, wf->samps, wf->tsamps);
+    //assert(!kiwi.wf_share || wf->zoom > 1 || wf->ddc_chan == 0);
 
     int tsamps = wf->tsamps;
     
     if (kiwi.wf_share) {
         // CAUTION: For a wakeup test location shared between multiple tasks more than one task
         // may be woken up simultaneously. So need to check if the reason for sleeping is still present.
-        wfp7("%sS%dD%d|%p " NORM, COLORS[rx_chan], rx_chan, wf->ddc_chan, ffts);
+        //wfp7("%sS%dD%d|%p " NORM, COLORS[rx_chan], rx_chan, wf->ddc_chan, ffts);
         evShare(EC_SNAPSHOT, EV_WF, rx_chan, "WF-share", evprintf("wf%d waiting for CICF", rx_chan));
         do {
             wfp(RED "XT%d-%d " NORM, rx_chan, CICF_BUSY);
             //real_printf("%sS%d%d %p" NORM " ", COLORS[rx_chan], rx_chan, CICF_BUSY, &CICF_BUSY); fflush(stdout);
 
+            wfd(wf->wf_state = WF_WAIT_CICF_BUSY;)
+            wfp9("%sCBE%d: " NORM, COLORS[rx_chan], rx_chan); wft();
             TaskSleepWakeupTest("wf_xfer", &CICF_BUSY, 0);
+            wfp9("%sCBX%d: " NORM, COLORS[rx_chan], rx_chan); wft();
 
             //real_printf("%sW%d%d %p" NORM " ", COLORS[rx_chan], rx_chan, CICF_BUSY, &CICF_BUSY); fflush(stdout);
         } while (CICF_BUSY == 1);       // will be = 1 if another wf task got it first
@@ -889,7 +918,10 @@ void sample_wf(int rx_chan)
         wfp(GREEN "XA%d=>1 " NORM, rx_chan);
         evShare(EC_SNAPSHOT, EV_WF, rx_chan, "WF-share", evprintf("wf%d got CICF, WF_SAMP_RD_RST & wait for CICF done..", rx_chan));
 
+        wfd(wf->wf_state = WF_RESET2;)
+        wfp9("%sR2E%d: " NORM, COLORS[rx_chan], rx_chan); wft();
         spi_set_noduplex(CmdWFReset2, wf->ddc_chan, WF_SAMP_RD_RST);    // NB: also resets WF_CICF_MEM write port
+        wfp9("%sR2X%d: " NORM, COLORS[rx_chan], rx_chan); wft();
 
         wfp5("CmdWFReset2 ddc_chan=%d WF_SAMP_RD_RST ", wf->ddc_chan);
     }
@@ -907,7 +939,10 @@ void sample_wf(int rx_chan)
             evShare(EC_SNAPSHOT, EV_WF, rx_chan, "WF-share", evprintf("wf%d chunk%d WF_SAMP_FIR_RUN & sleep %d us (z%d)",
                 rx_chan, chunk, wf->cicf_wait_usec, wf->zoom));
             cfir_done_usec = timer_us();
+            wfd(wf->wf_state = WF_FIR_RUN;)
+            wfp9("%sRUNE%d: " NORM, COLORS[rx_chan], rx_chan); wft();
             spi_set_noduplex(CmdWFReset2, wf->ddc_chan, WF_SAMP_FIR_RUN);
+            wfp9("%sRUNX%d: " NORM, COLORS[rx_chan], rx_chan); wft();
             wfp5("CmdWFReset2 ddc_chan=%d WF_SAMP_FIR_RUN (chunk=%d) ", wf->ddc_chan, chunk);
             //real_printf(BLUE "%d" NORM " ", wf->cicf_wait_usec); fflush(stdout);
 
@@ -937,24 +972,34 @@ void sample_wf(int rx_chan)
             }
         }
 
+        //#define SHOW_TIMING
         //#define SHOW_DATA
-        #ifdef SHOW_DATA
+
+        //#define SHOW_DATA_DEBUG
+        #ifdef SHOW_DATA_DEBUG
             // returns value(s) from corresponding code in kiwi.sdr.asm::CmdGetDebug 
             spi_get_noduplex(CmdGetDebug, miso, 4);
             real_printf(BLUE "%d:0x%04x" NORM " ", chunk, miso->word[0]); fflush(stdout);
         #endif
         
         evShare(EC_SNAPSHOT, EV_WF, rx_chan, "WF-share", evprintf("wf%d chunk%d CmdGetWFSamples..", rx_chan, chunk));
-        if (chunk == 0) {
+ 
+        #ifdef SHOW_TIMING
+            wfp9("%s%d:" NORM, COLORS[rx_chan], rx_chan); wftr();
+            u4_t start = timer_us();
+        #endif
+       if (chunk == 0) {
             //#define WF_MEAS_OLAP
             #ifdef WF_MEAS_OLAP
                 if (wf->overlapped_sampling && rx_chan == 0 && wf->zoom >= 10) now2 = timer_us();
             #endif
 
+            wfd(wf->wf_state = WF_XFER;)
             spi_get_noduplex(first_cmd, miso, wf->samps * sizeof(iq_t), wf->ddc_chan);
             wfp5("Cmd(first_cmd)=%d size=%d ddc_chan=%d ", first_cmd, wf->samps * sizeof(iq_t), wf->ddc_chan);
         } else
         if (chunk < n_chunks) {
+            wfd(wf->wf_state = WF_XFER;)
             spi_get_noduplex(CmdGetWFSamples, miso, wf->samps * sizeof(iq_t), wf->ddc_chan);
             wfp5("CmdGetWFSamples size=%d ddc_chan=%d ", wf->samps * sizeof(iq_t), wf->ddc_chan);
         }
@@ -966,17 +1011,89 @@ void sample_wf(int rx_chan)
             wf->overlapped_sampling? "OVERLAPPED":"NON-OVERLAPPED", chunk));
         
         iqp = (iq_t*) &(miso->word[0]);
+        #ifdef SHOW_TIMING
+            u4_t stop = timer_us();
+            wfp9("%s%d-%d " NORM, COLORS[rx_chan], chunk, stop - start); wft();
+        #endif
         
-        #ifdef SHOW_DATA
-            real_printf(RED "ch%d z%d CHUNK%d" NORM "\n", wf->ddc_chan, wf->zoom, chunk); fflush(stdout);
+        //#define SHOW_DATA_SEQ
+        #ifdef SHOW_DATA_SEQ
+            real_printf(/*"%.*s*/ "%s%srx%d" NORM " %sddc%d" NORM " z%02d CHUNK-%d\n",
+                //rx_chan*3, "                                                 ",
+                rx_chan? "" : "\n",
+                COLORS[rx_chan], rx_chan, COLORS[wf->ddc_chan+4], wf->ddc_chan, wf->zoom, chunk);
+            fflush(stdout);
         #endif
 
         for (k=0; k < wf->samps; k++) {
-            #ifdef SHOW_DATA
+            #ifdef SHOW_DATA_OLD
                 // 010x = 4/5
                 // 100x = 8/9
                 // chunk4: 0:57fb|97fb - 1022:5ff7|9ff7
                 real_printf("%4d:%04x|%04x ", k, iqp->i, iqp->q); fflush(stdout);
+            #endif
+            
+            #ifdef SHOW_DATA_OFF
+                // i {1'b0, i, test_data}
+                // q {1'b1, i, (test_data ^ 13'h1fff)}
+                // chunk4: 0:57fb|97fb - 1022:5ff7|9ff7
+                real_printf("%4d:%d%c%04x|%04x ", k,
+                    bf(iqp->i,14,13), b15(iqp->i)? 'Q':'I', iqp->i & 0x1fff,
+                    //bf(iqp->q,14,13), b15(iqp->q)? 'Q':'I', iqp->q & 0x1fff);
+                    iqp->q);
+                    fflush(stdout);
+            #endif
+            
+            //#define SHOW_DATA_CHECK
+            #ifdef SHOW_DATA_CHECK
+                // i {1'b0, i, test_data}
+                // q {1'b1, i, (test_data ^ 13'h1fff)}
+                if (wf->zoom == 0 || wf->zoom == 1) {
+                } else {
+                    assert(b15(iqp->i) == I);
+                    assert(b15(iqp->q) == Q);
+                    assert(bf(iqp->i,14,13) == wf->ddc_chan);
+                    assert(bf(iqp->q,14,13) == wf->ddc_chan);
+                    int pattern = ((chunk*1023 + k) * 2) & 0x1fff;
+                    assert((iqp->i & 0x1fff) == pattern);
+                    assert((iqp->q & 0x1fff) == (pattern ^ 0x1fff));
+                    bool ok = ((iqp->i & 0x1fff) == pattern);
+                    if (1) {
+                        real_printf("%4d:%d:%04x%s%s%04x ", k,
+                            bf(iqp->i,14,13),
+                            iqp->i & 0x1fff,
+                            ok? (GREEN "==") : (RED "!="), NORM, pattern);
+                        fflush(stdout);
+                    }
+                }
+            #endif
+            
+            //#define SHOW_DATA_LFSR
+            #ifdef SHOW_DATA_LFSR
+                // i {1'b0, i, test_data}
+                // q {16'lfsr}
+                assert(bf(iqp->i,14,13) == wf->ddc_chan);
+                int skip = (wf->zoom == 0 || wf->zoom == 1)? 1:2;
+                int pattern = ((chunk*1023 + k) * skip) & 0x1fff;
+                bool ok = ((iqp->i & 0x1fff) == pattern);
+                real_printf("%4d:%d%c:%04x%s%s%04x|%04x ", k,
+                    bf(iqp->i,14,13),
+                    b15(iqp->i)? 'R':'-',
+                    iqp->i & 0x1fff,
+                    ok? (GREEN "==") : (RED "!="), NORM, pattern, iqp->q);
+                fflush(stdout);
+            #endif
+            
+            //#define SHOW_DATA_RESET
+            #ifdef SHOW_DATA_RESET
+                // i {reset_wr_A, wf_full_A, wf_full_pulse_A, freeze_tos_A[12:0]}
+                // q {count}
+                real_printf("%4d:%c%c%c:%04x|%04x ", k,
+                    b15(iqp->i)? 'R':'-',
+                    b14(iqp->i)? 'F':'-',
+                    b13(iqp->i)? 'P':'-',
+                    iqp->i & 0x1fff, iqp->q & 0xffff);
+                fflush(stdout);
             #endif
             
             ii = (s4_t) (s2_t) iqp->i;
@@ -992,7 +1109,7 @@ void sample_wf(int rx_chan)
             if (sn >= tsamps) break;
         }
         
-        #ifdef SHOW_DATA
+        #ifdef SHOW_DATA_DEBUG
             real_printf(GREEN "DONE" NORM "\n\n"); fflush(stdout);
         #endif
         wfp6(YELLOW "chunk=%d sn=%d tsamps=%d " NORM, chunk, sn, wf->tsamps);
@@ -1006,6 +1123,7 @@ void sample_wf(int rx_chan)
     }
     
     if (kiwi.wf_share) {
+        // zero fill any remaining samples
         while (sn < wf->nfft) {
             ffts[sn][I] = 0;
             ffts[sn][Q] = 0;
@@ -1013,11 +1131,9 @@ void sample_wf(int rx_chan)
             sn++;
         }
             
-        if (kiwi.wf_share) {
-            CICF_BUSY = 0;      // release it
-            wfp(CYAN "XR%d=>0 " NORM, rx_chan);
-            //real_printf("%sR%d=%d %p" NORM " ", COLORS[rx_chan], rx_chan, CICF_BUSY, &CICF_BUSY); fflush(stdout);
-        }
+        CICF_BUSY = 0;      // release it
+        wfp(CYAN "XR%d=>0 " NORM, rx_chan);
+        //real_printf("%sR%d=%d %p" NORM " ", COLORS[rx_chan], rx_chan, CICF_BUSY, &CICF_BUSY); fflush(stdout);
     
         wfp3("%s#" NORM, rx_chan? MAGENTA : GREEN);
         static u4_t progress;
@@ -1025,32 +1141,47 @@ void sample_wf(int rx_chan)
     
         // release waterfall DDC
         wf_inst_t *min_wfc = NULL;
-        if (kiwi.wf_share) {
-            WF_SHMEM->ddc[wf->ddc_chan].lock = false;
-            //wfp("%sU%d%s ", COLORS[wf->ddc_chan], rx_chan, NORM);
-            //wfp("U%d ", wf->ddc_chan);
-            
-            // find lowest lock_seq waiter and wake them up
-            u4_t min_seq = 0xffffffff;
-            for (i = 0; i < rx_chans; i++) {
-                wf_inst_t *wfc = &WF_SHMEM->wf_inst[i];
-                if (rx_channels[i].busy && wfc->lock_wait && wfc->tid && wfc->lock_seq < min_seq) {
-                    min_seq = wfc->lock_seq;
-                    min_wfc = wfc;
-                }
+        ddc_inst_t *ddcp = &WF_SHMEM->ddc[wf->ddc_chan];
+        ddcp->lock = false;
+        //wfp("%sU%d%s ", COLORS[wf->ddc_chan], rx_chan, NORM);
+        //wfp("U%d ", wf->ddc_chan);
+        
+        // find lowest lock_seq waiter and wake them up
+        u4_t min_seq = 0xffffffff;
+        int min_rx_chan = -1;
+        wfp9("%sWC%d: " NORM, COLORS[rx_chan], rx_chan); wftr();
+        for (i = 0; i < rx_chans; i++) {
+            wf_inst_t *wfc = &WF_SHMEM->wf_inst[i];
+            if (rx_channels[i].busy) {
+                wfp9("%d|%s%s%s%s|%s ", i,
+                    rx_channels[i].busy? "B":".",
+                    wfc->lock_wait? "L":".",
+                    wfc->tid? "T":".",
+                    (wfc->lock_seq < min_seq)? "S":".",
+                    wf_state_s[wfc->wf_state]
+                );  wft();
             }
-            if (min_wfc) {
-                //wfp(MAGENTA "Ut-%d" NORM, min_wfc->tid);
-            } else {
-                //wfp(GREY "n" NORM);
+            if (rx_channels[i].busy && wfc->lock_wait && wfc->tid && wfc->lock_seq < min_seq) {
+                min_seq = wfc->lock_seq;
+                min_wfc = wfc;
+                min_rx_chan = i;
             }
         }
+        if (min_wfc) {
+            //wfp(MAGENTA "Ut-%d" NORM, min_wfc->tid);
+        } else {
+            //wfp(GREY "n" NORM);
+        }
     
-        WF_SHMEM->ddc[wf->ddc_chan].lock_rx = -1;
+        ddcp->lock_rx = -1;
         wf->ddc_chan = -1;
         if (min_wfc) {
             min_wfc->lock_wakeup = 1;
+            wfd(wf->wf_state = WF_WAKEUP;)
+            wfp9("%sWE%d:c%d " NORM, COLORS[rx_chan], rx_chan, min_rx_chan); wft();
             TaskWakeup(min_wfc->tid);
+            WFNextTask("wakeup");
+            wfp9("%sWX%d:c%d " NORM, COLORS[rx_chan], rx_chan, min_rx_chan); wft();
             evShare(EC_SNAPSHOT, EV_WF, rx_chan, "WF-share", evprintf("wf%d DONE release CICF, wakeup %s", rx_chan, Task_s(min_wfc->tid)));
         } else {
             evShare(EC_SNAPSHOT, EV_WF, rx_chan, "WF-share", evprintf("wf%d DONE release CICF", rx_chan));
@@ -1096,6 +1227,7 @@ void sample_wf(int rx_chan)
             m_NoiseProc_wf[rx_chan].ProcessBlankerOneShot(wf->nfft, (TYPECPX*) ffts, (TYPECPX*) ffts);
     }
 
+    wfd(wf->wf_state = WF_COMPUTE_FRAME;)
     void compute_frame(int rx_chan);
     #ifdef WF_SHMEM_DISABLE
         compute_frame(rx_chan);
@@ -1153,6 +1285,7 @@ void sample_wf(int rx_chan)
         }
     }
     
+    wfd(wf->wf_state = WF_NONE;)
     now = timer_ms();
     wf->mark = now;
     diff = now - wf->last_frames_ms;
@@ -1171,10 +1304,10 @@ void compute_frame(int rx_chan)
 	int i;
 	wf_pkt_t *out = &wf->out;
 	float pwr[WF_NFFT_USED_MAX];
-    fft_t *fft = &WF_SHMEM->fft_inst[rx_chan];
+    wf_fft_t *fft = &WF_SHMEM->fft_inst[rx_chan];
     fftwf_complex *ffts = (!kiwi.wf_share || wf->zoom <= 1)? fft->hw_c_sampsL : fft->hw_c_samps;
     fftwf_complex *ffto = (!kiwi.wf_share || wf->zoom <= 1)? fft->hw_fftL : fft->hw_fft;
-    wfp7("%sF%dD%d|%p|%p " NORM, COLORS[rx_chan], rx_chan, wf->ddc_chan, ffts, ffto);
+    //wfp7("%sF%dD%d|%p|%p " NORM, COLORS[rx_chan], rx_chan, wf->ddc_chan, ffts, ffto);
     
     // don't use compression for zoom level zero because of bad interaction
     // of narrow strong carriers with compression algorithm

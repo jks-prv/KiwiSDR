@@ -2,11 +2,10 @@
 
 `timescale 1ns / 100ps
 
-// IQ sampler, 4K/8K x 2 x 16-bit
+// IQ sampler, 8K x 2 x 16-bit
 // clock domains: fully isolated
 
-module WF_SAMPLER_4K_8K_32B
-	#(parameter BUFSIZE = "required")
+module WF_SAMPLER_SHARE_8K_32B
     (
         input  wire wr_clk,
         input  wire wr_rst,
@@ -25,6 +24,7 @@ module WF_SAMPLER_4K_8K_32B
     
 `include "kiwi.gen.vh"
 
+    localparam BUFSIZE = 8192;
     localparam A_MSB = clog2(BUFSIZE) - 1;
         
 	// wr_clk side
@@ -59,24 +59,12 @@ module WF_SAMPLER_4K_8K_32B
 	wire [31:0] rd_diq;
 	assign rd_iq = rd_i? rd_diq[31 -:16] : rd_diq[15 -:16];
 	
-	generate
-		if (BUFSIZE == 8192) begin
-            // done as an 8kx32b (7.5 BRAM) rather than 8kx16bx2 (8 BRAM)
-            ipcore_bram_8k_32b iq_samp (
-                .clka	(wr_clk),			.clkb	(rd_clk),
-                .wea	(wr_en),
-                .addra	(wr_addr),			.addrb	(rd_next),
-                .dina	(wr_diq),			.doutb	(rd_diq)
-            );
-        end else
-		if (BUFSIZE == 4096) begin
-            ipcore_bram_4k_32b iq_samp (
-                .clka	(wr_clk),			.clkb	(rd_clk),
-                .wea	(wr_en),
-                .addra	(wr_addr),			.addrb	(rd_next),
-                .dina	(wr_diq),			.doutb	(rd_diq)
-            );
-		end
-	endgenerate
+    // done as an 8kx32b (7.5 BRAM) rather than 8kx16bx2 (8 BRAM)
+    ipcore_bram_8k_32b iq_samp (
+        .clka	(wr_clk),			.clkb	(rd_clk),
+        .wea	(wr_en),
+        .addra	(wr_addr),			.addrb	(rd_next),
+        .dina	(wr_diq),			.doutb	(rd_diq)
+    );
          
 endmodule

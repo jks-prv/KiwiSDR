@@ -1,4 +1,4 @@
-// Copyright (c) 2014-2025 John Seamons, ZL4VO/KF6VO
+// Copyright (c) 2014-2026 John Seamons, ZL4VO/KF6VO
 
 `timescale 1ns / 100ps
 
@@ -6,7 +6,6 @@
 // clock domains: fully isolated
 
 module WF_SAMPLER_8K_32B
-	#(parameter A_MSB = 12)
     (
         input  wire wr_clk,
         input  wire wr_rst,
@@ -25,6 +24,11 @@ module WF_SAMPLER_8K_32B
         input  wire [11:0] rd_offset,
         output wire [15:0] rd_iq
     );
+    
+`include "kiwi.gen.vh"
+
+    localparam BUFSIZE = 8192;
+    localparam A_MSB = clog2(BUFSIZE) - 1;
         
 	// wr_clk side
     reg [A_MSB:0] wr_addr;
@@ -63,19 +67,18 @@ module WF_SAMPLER_8K_32B
         else
         if (rd_sync)
         	rd_addr <= sync_wr_addr + rd_offset;
-        else begin
+        else
             rd_addr <= rd_next;
-		end
 	
 	wire [31:0] rd_diq;
 	assign rd_iq = rd_i? rd_diq[31 -:16] : rd_diq[15 -:16];
 	
-	// done as an 8kx32b (7.5 BRAM) rather than 8kx16bx2 (8 BRAM)
-	ipcore_bram_8k_32b iq_samp (
-		.clka	(wr_clk),			.clkb	(rd_clk),
-		.wea	(wr_en),
-		.addra	(wr_addr),			.addrb	(rd_next),
-		.dina	(wr_diq),			.doutb	(rd_diq)
-	);
+    // done as an 8kx32b (7.5 BRAM) rather than 8kx16bx2 (8 BRAM)
+    ipcore_bram_8k_32b iq_samp (
+        .clka	(wr_clk),			.clkb	(rd_clk),
+        .wea	(wr_en),
+        .addra	(wr_addr),			.addrb	(rd_next),
+        .dina	(wr_diq),			.doutb	(rd_diq)
+    );
          
 endmodule

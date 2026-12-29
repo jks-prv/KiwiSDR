@@ -20,7 +20,7 @@ Boston, MA  02110-1301, USA.
 `timescale 1ns / 100ps
 
 module WATERFALL_SHARE_1CIC
-    #(parameter BUFSIZE = "required", parameter IN_WIDTH = "required")
+    #(parameter IN_WIDTH = "required")
     (
         input  wire		   adc_clk,
         input  wire signed [IN_WIDTH-1:0] adc_data,
@@ -37,19 +37,19 @@ module WATERFALL_SHARE_1CIC
         input  wire        cpu_clk,
         input  wire [31:0] freeze_tos_A,
     
-        input  wire        rst_wf_wr_A,         // qualified with wf_sel_C below
-        input  wire        rst_wf_rd_A,         // qualified with wf_sel2_C below
+        input  wire        rst_wf_wr_C,         // qualified with wf_sel_C below
+        input  wire        rst_wf_rd_C,         // qualified with wf_sel2_C below
         input  wire        set_wf_freqH_C,      // qualified with wf_sel_C below
         input  wire        set_wf_freqL_C,      // qualified with wf_sel_C below
-        input  wire        set_wf_decim_C,      // qualified with wf_sel_C below
-        
-        input  wire        ch
+        input  wire        set_wf_decim_C       // qualified with wf_sel_C below
     );
 
 `include "kiwi.gen.vh"
 
-	wire reset_wr_A = wf_sel_C  && rst_wf_wr_A;
-	wire reset_rd_A = wf_sel2_C && rst_wf_rd_A;
+	wire reset_wr_A, reset_rd_A;
+
+	SYNC_PULSE reset_wr_inst (.in_clk(cpu_clk), .in(wf_sel_C  && rst_wf_wr_C), .out_clk(adc_clk), .out(reset_wr_A));
+	SYNC_PULSE reset_rd_inst (.in_clk(cpu_clk), .in(wf_sel2_C && rst_wf_rd_C), .out_clk(adc_clk), .out(reset_rd_A));
 
 	reg signed [47:0] wf_phase_inc;
 	wire set_wf_freqH_A, set_wf_freqL_A;
@@ -124,21 +124,27 @@ module WATERFALL_SHARE_1CIC
 
 //`define TEST_DATA
 `ifdef TEST_DATA
-    reg [12:0] test_data;
+    wire [15:0] lfsr_data;
+    lfsr32 lfsr (.clk(adc_clk), .rst(reset_wr_A), .en(wf_cic_avail), .d(lfsr_data));
+    
+    reg [15:0] test_data;
     always @ (posedge adc_clk) begin
-        if (reset_wr_A) test_data <= 0;
-        else
-        if (wf_cic_avail) test_data <= test_data + 1'b1;
+        if (reset_wr_A) begin
+            test_data <= 0;
+        end else
+        if (wf_cic_avail) begin
+            test_data <= test_data + 1'b1;
+        end
     end
 `endif
 
-    WF_SAMPLER_4K_8K_32B #(.BUFSIZE(BUFSIZE)) wf_samp(
+    WF_SAMPLER_SHARE_8K_32B wf_samp(
         .wr_clk			(adc_clk),
         .wr_rst			(reset_wr_A),
         .wr				(wf_cic_avail),
 `ifdef TEST_DATA
-        .wr_i			({ch, 2'b00, test_data}),
-        .wr_q			({ch, 2'b01, (test_data ^ 13'h1fff)}),
+        .wr_i			(test_data),
+        .wr_q			(lfsr_data),
 `else
         .wr_i			(wf_cic_out_i),
         .wr_q			(wf_cic_out_q),

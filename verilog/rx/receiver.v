@@ -335,8 +335,7 @@ module receiver
 	wire rst_wf_sampler_A;
 	SYNC_PULSE reset_wr_inst (.in_clk(cpu_clk), .in(rst_wf_sampler_C), .out_clk(adc_clk), .out(rst_wf_sampler_A));
 
-	wire rst_wf_wr_A    = rst_wf_sampler_A && freeze_tos_A[WF_SAMP_WR_RST];
-	wire rst_wf_rd_A    = rst_wf_sampler_A && freeze_tos_A[WF_SAMP_RD_RST];
+	wire rst_wf_wr_C    = rst_wf_sampler_C &&          tos[WF_SAMP_WR_RST];
 	wire rst_wf_rd_C    = rst_wf_sampler_C &&          tos[WF_SAMP_RD_RST];
 	wire run_wf_fir_A   = rst_wf_sampler_A && freeze_tos_A[WF_SAMP_FIR_RUN];
 
@@ -379,7 +378,7 @@ module receiver
         begin: wf_inst
 
         `ifdef USE_CICF_SHARE
-	        WATERFALL_SHARE_1CIC #(.BUFSIZE (i? WF_DDC_SM : WF_DDC_LG), .IN_WIDTH(RX_IN_WIDTH)) waterfall_inst (
+	        WATERFALL_SHARE_1CIC #(.IN_WIDTH(RX_IN_WIDTH)) waterfall_inst (
                 .adc_clk			(adc_clk),
                 .adc_data			(i? wf_data : wf_gen_data),
                 
@@ -396,13 +395,11 @@ module receiver
                 .cpu_clk			(cpu_clk),
                 .freeze_tos_A       (freeze_tos_A),
         
-                .rst_wf_wr_A	    (rst_wf_wr_A),
-                .rst_wf_rd_A        (rst_wf_rd_A),
+                .rst_wf_wr_C	    (rst_wf_wr_C),
+                .rst_wf_rd_C        (rst_wf_rd_C),
                 .set_wf_freqH_C		(set_wf_freqH_C),
                 .set_wf_freqL_C		(set_wf_freqL_C),
-                .set_wf_decim_C		(set_wf_decim_C),
-                
-                .ch                 ((i == 0)? 1'b0 : 1'b1)
+                .set_wf_decim_C		(set_wf_decim_C)
             );
         `else
             WATERFALL_1CIC #(.IN_WIDTH(RX_IN_WIDTH)) waterfall_inst (
@@ -454,7 +451,6 @@ module receiver
             .debug              (debug),
             
             .set_wf_fir_tap_C   (set_wf_fir_tap_C),
-            .rst_wf_fir_A       (rst_wf_rd_A),         // NB: rst_wf_rd_A driving rst_wf_fir_A
             .rst_wf_fir_C       (rst_wf_rd_C),         // NB: rst_wf_rd_C driving rst_wf_fir_C
             .run_wf_fir_A       (run_wf_fir_A)
         );
