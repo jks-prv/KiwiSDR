@@ -421,6 +421,8 @@ static void called_every_second()
 // user list
 ////////////////////////////////
 
+//#define USER_LIST_TEST
+
 //#define USER_LIST_DBG
 #ifdef USER_LIST_DBG
 	#define ul_prf(fmt, ...) \
@@ -438,13 +440,14 @@ static void called_every_second()
 #endif
     
 typedef struct {
-    u4_t idx;
-    #define UL_FL 1
-    u2_t flags;
-    u2_t connected;
+    //u4_t idx;
+    //#define UL_FL 1
+    //u2_t flags;
+    u2_t connected;         // simultaneous number of connections from this ident
 	char *ident;
-	list_t *entry_base;
-	u4_t total_time;
+	list_t *entry_base;     // chain to user_entry_t
+	u4_t total_time;        // total time connected from this ident
+	u4_t connects;          // all-time number of connects from this ident
 } user_log_t;
 
 #define N_USER_LOG_ALLOC 8
@@ -452,12 +455,11 @@ static list_t *user_base;
 u4_t user_tx_idx;
 
 typedef struct {
-    u2_t flags;
-    u2_t connected;
+    //u2_t flags;
     //u4_t ip4;
 	char *ip;
 	char *geoloc;
-	u4_t connect_time;
+	u4_t connect_time;      // connect time per ip of this ident
 } user_entry_t;
 
 #define N_USER_ENTRY_ALLOC 1
@@ -521,13 +523,15 @@ void user_arrive(conn_t *c)
         #ifdef USER_LIST_DBG
             printf_highlight(0, "user");
         #endif
+        
         user_base = list_init("user_base", sizeof(user_log_t), N_USER_LOG_ALLOC);
         init = true;
-        #if 0
+        
+        #ifdef USER_LIST_TEST
             conn_t cx;
             memset(&cx, 0, sizeof(conn_t));
-            for (i = 0; i < 128; i++) {
-                asprintf(&(cx.ident_user), "ident_%d", i);
+            for (i = 0; i < 256; i++) {
+                asprintf(&(cx.ident_user), "ident_%d", i>>2);
                 kiwi_snprintf_buf(cx.remote_ip, "%d.%d.%d.%d", i, i+1, i+2, i>>1);
                 asprintf(&(cx.geo), "geo_%d", i);
                 user_arrive(&cx);
@@ -546,7 +550,7 @@ void user_arrive(conn_t *c)
     if (isNew) {
         // new ident
         ul = (user_log_t *) FROM_VOID_PARAM(item_ptr(user_base, i));
-        ul->idx = i;
+        //ul->idx = i;
         ul->ident = strdup(ident);
         ul->entry_base = list_init("entry_base", sizeof(user_entry_t), N_USER_ENTRY_ALLOC);
     } else {
@@ -554,6 +558,7 @@ void user_arrive(conn_t *c)
         ul = (user_log_t *) FROM_VOID_PARAM(item_ptr(user_base, i));
     }
     ul->connected++;
+    ul->connects++;
     ul_prf("user %s #%d %s <%s>\n", isNew? "NEW" : "EXISTING", i, c->remote_ip, ul->ident);
     list_t *entry_base = ul->entry_base;
 
@@ -635,8 +640,8 @@ kstr_t *user_list()
         ul = user_base? ((user_log_t *) FROM_VOID_PARAM(item_ptr(user_base, idx))) : NULL;
         if (ul == NULL)
             break;
-        sb = kstr_asprintf(sb, "%s{\"s\":%d,\"i\":\"%s\",\"t\":%d,\"a\":[", comma? ",":"",
-            idx, ul->ident, ul->total_time);
+        sb = kstr_asprintf(sb, "%s{\"s\":%d,\"i\":\"%s\",\"t\":%d,\"c\":%d,\"a\":[", comma? ",":"",
+            idx, ul->ident, ul->total_time, ul->connects);
             bool comma2 = false;
             list_t *entry_base = ul->entry_base;
             for (j = 0; j < entry_base->n_items; j++) {
@@ -671,7 +676,7 @@ void user_dump()
 
     user_log_t *ul;
     for (i = 0, ul = (user_log_t *) user_base->items; i < user_base->n_items; ul++, i++) {
-        real_printf("user LIST #%d %d Tsecs <%s>\n", i, ul->total_time, ul->ident);
+        real_printf("user LIST #%d %d Tsecs %d Tconnects <%s>\n", i, ul->total_time, ul->connects, ul->ident);
         list_t *entry_base = ul->entry_base;
         for (j = 0; j < entry_base->n_items; j++) {
             user_entry_t *entry = (user_entry_t *) FROM_VOID_PARAM(item_ptr(entry_base, j));

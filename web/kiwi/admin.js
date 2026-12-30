@@ -1782,16 +1782,13 @@ function users_html()
 
 function users_focus()
 {
-	admin.users_interval = kiwi_setInterval(
-	   function() {
-	      users_get_list();
-	   }, 30000
-	);
+	admin.users_timeout = null;
+	users_get_list();
 }
 
 function users_blur()
 {
-	kiwi_clearInterval(admin.users_interval);
+	kiwi_clearInterval(admin.users_timeout);
 }
 
 function users_get_list()
@@ -1802,6 +1799,7 @@ function users_get_list()
 
 function users_clear_cb(path, idx)
 {
+	kiwi_clearInterval(admin.users_timeout);
    admin.users_new = [];
    ext_send("SET user_list_clear");
 }
@@ -1844,21 +1842,24 @@ function users_sort_cb(path, idx)
 function users_sort(a, b)
 {
    switch (admin.users_sort) {
-      case 0: return kiwi_sort_numeric(a.s, b.s);
+      case 0: return kiwi_sort_numeric(a.s, b.s);                    // connection time order
 
-      case 1: return kiwi_sort_ignore_case(a.i, b.i);
+      case 1: return kiwi_sort_ignore_case(a.i, b.i);                // name/callsign
       case 2: return kiwi_sort_ignore_case(b.i, a.i);
 
       //case 3: return users_sort_ip4(a.a[0].ip, b.a[0].ip);
       //case 4: return users_sort_ip4(b.a[0].ip, a.a[0].ip);
-      case 3: return kiwi_sort_ignore_case(a.a[0].ip, b.a[0].ip);
+      case 3: return kiwi_sort_ignore_case(a.a[0].ip, b.a[0].ip);    // ip address
       case 4: return kiwi_sort_ignore_case(b.a[0].ip, a.a[0].ip);
 
-      case 5: return kiwi_sort_ignore_case(a.a[0].g, b.a[0].g);
+      case 5: return kiwi_sort_ignore_case(a.a[0].g, b.a[0].g);      // location
       case 6: return kiwi_sort_ignore_case(b.a[0].g, a.a[0].g);
 
-      case 7: return kiwi_sort_numeric(a.t, b.t);
-      case 8: return kiwi_sort_numeric(b.t, a.t);
+      case 7: return kiwi_sort_numeric(a.c, b.c);                    // connects
+      case 8: return kiwi_sort_numeric(b.c, a.c);
+
+      case 9:  return kiwi_sort_numeric(a.t, b.t);                   // connect time
+      case 10: return kiwi_sort_numeric(b.t, a.t);
 
       default: return 0;
    }
@@ -1871,7 +1872,7 @@ function users_list(ar)
    var detail = function(ar, i) {
       var a = ar[i];
       var o = kiwi_dhms(+ar[i].t);
-      return { ip: a.ip, geo: a.g, dhms: o.dhms };
+      return { ip: a.ip, geo: a.g, c: (i? ar[0].c : a.c), dhms: o.dhms };
    };
    
    i = 1;
@@ -1889,7 +1890,7 @@ function users_list(ar)
             w3_button('w3-padding-tiny||title="sort in order of\nconnection time"',
                w3_icon('', 'fa-clock-o', 20, 'blue') + w3_icon('w3-margin-L-4', 'fa-caret-down', 20, 'blue'),
                'users_sort_cb', 0),
-            ud('name/callsign'), ud('IP address'), ud('location'), ud('connect time'), 'notes'
+            ud('name/callsign'), ud('IP address'), ud('location'), ud('connects'), ud('connect time'), 'notes'
          )
       );
 
@@ -1900,17 +1901,19 @@ function users_list(ar)
       admin.exp_vis[i] = 0;   //jksx
       var vis = admin.exp_vis[i];
       var notes = '';
-      //if (+u.c > 1) notes += ' ['+ u.c +' conns]';
       if (multi) notes += ' ['+ kiwi_dhms(+u.t).dhms +' total]';
       var d = detail(u.a, 0);
       s += w3_table_row('',
-         w3_table_cells('', multi? w3_button('id-users-icon-'+ i + fmt, w3_icon('', 'fa-chevron-circle-right', 20, 'blue'), 'users_expand_cb', i) : '',
-            dq(u.i), d.ip, d.geo, d.dhms, notes)
+         w3_table_cells('',
+            multi?
+               w3_button('id-users-icon-'+ i + fmt, w3_icon('', 'fa-chevron-circle-right', 20, 'blue'), 'users_expand_cb', i)
+               : '',
+            dq(u.i), d.ip, d.geo, u.c, d.dhms, notes)
       );
       for (j = 1; j < u.a.length; j++) {
          d = detail(u.a, j);
          s += w3_table_row(sprintf('id-users-%d %s', i, vis? '' : 'w3-hide'),
-            w3_table_cells('', '', '', d.ip, d.geo, d.dhms, '&nbsp;'));
+            w3_table_cells('', '', '', d.ip, d.geo, '', d.dhms, '&nbsp;'));
       }
    });
    
@@ -1947,10 +1950,13 @@ function users_list_cb(s)
          }
       }
    );
-   if (!isEnd)
+   
+   if (!isEnd) {
       users_get_list();
-   else
+   } else {
       w3_hide('id-users-spin');
+	   admin.users_timeout = setTimeout(function() { users_get_list(); }, 30000);
+   }
 }
 
 function users_copy_to_clipboard_cb()
