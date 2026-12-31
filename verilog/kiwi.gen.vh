@@ -18,7 +18,6 @@
 `define DEF_WF_NTAPS 1
 `define USE_SBAS 1    // DEFh 0x1
 `define WF_CICF_SHARE 1    // DEFh 0x1
-`define WF_DDC_4k 1    // DEFh 0x1
 `define USE_LOGGER 1    // DEFh 0x1
 `define USE_CPU_CTR 1    // DEFh 0x1
 `define USE_GEN 1    // DEFh 0x1
@@ -144,15 +143,10 @@
 	localparam RX2_STAGES = 5;    // DEFp 0x5
 `define DEF_RX2_STAGES 1
 `define USE_WF_CIC24 1    // DEFh 0x1
-//`define USE_WF_MEM24    // DEFh 0x0
 	localparam WF1_STAGES = 5;    // DEFp 0x5
 `define DEF_WF1_STAGES 1
 	localparam WF2_STAGES = 5;    // DEFp 0x5
 `define DEF_WF2_STAGES 1
-	localparam WF_DDC_SM = 4096;    // DEFp 0x1000
-`define DEF_WF_DDC_SM 1
-	localparam WF_DDC_LG = 8192;    // DEFp 0x2000
-`define DEF_WF_DDC_LG 1
 	localparam WF1_BITS = 24;    // DEFp 0x18
 `define DEF_WF1_BITS 1
 	localparam WF2_BITS = 24;    // DEFp 0x18
@@ -163,14 +157,16 @@
 `define DEF_WF_1CIC_MAXD 1
 	localparam WF_2CIC_MAXD = 0;    // DEFp 0x0
 //`define DEF_WF_2CIC_MAXD
+//`define GPS_KIWI_NEW    // DEFh 0x0
+`define USE_GPS_I_1BIT 1    // DEFh 0x1
+	localparam GPS_INTEG_BITS = 20;    // DEFp 0x14
+`define DEF_GPS_INTEG_BITS 1
 	localparam GPS_MAX_CHANS = 12;    // DEFp 0xc
 `define DEF_GPS_MAX_CHANS 1
 	localparam GPS_RX14_CHANS = 10;    // DEFp 0xa
 `define DEF_GPS_RX14_CHANS 1
 	localparam GPS_RX83_CHANS = 8;    // DEFp 0x8
 `define DEF_GPS_RX83_CHANS 1
-	localparam GPS_INTEG_BITS = 20;    // DEFp 0x14
-`define DEF_GPS_INTEG_BITS 1
 	localparam GPS_REPL_BITS = 18;    // DEFp 0x12
 `define DEF_GPS_REPL_BITS 1
 	localparam MAX_NAV_BITS = 512;    // DEFp 0x200

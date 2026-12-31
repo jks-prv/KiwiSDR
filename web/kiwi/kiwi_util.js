@@ -2603,7 +2603,9 @@ function kiwi_draw_pie(id, size, filled) {
 }
 
 function page_draw_pie(which_s) {
-   var which = (which_s == 'admin')? admin : mfg;
+   //console.info('page_draw_pie which_s='+ which_s);
+   var which = (which_s == 'admin')? admin : ((which_s == 'kiwi-container')? kiwi : mfg);
+   //console.info(which);
 	var id_which = function(suffix) { return ('id-'+ which_s +'-'+ suffix); };
 
 	w3_el(id_which('reload-secs')).innerHTML = 'Page reload in '+ which.reload_rem + ' secs';
@@ -2626,10 +2628,17 @@ function page_draw_pie(which_s) {
 
 function wait_then_reload_page(secs, msg, which_s)
 {
-   if (isUndefined(which_s)) which_s = 'admin';
+   if (isNoArg(which_s)) which_s = 'admin';
    var isAdmin = (which_s == 'admin');
    var which = isAdmin? admin : mfg;
 	var ael = w3_el('id-'+ which_s);
+	if (!ael) {
+	   which_s = 'kiwi-container';
+	   which = kiwi;
+	   ael = w3_el('id-'+ which_s);
+	}
+	//console.info('wait_then_reload_page which_s='+ which_s);
+	//console.info(which);
 	var id_which = function(suffix) { return ('id-'+ which_s +'-'+ suffix); };
 	var reload_msg = id_which('reload-msg');
 	var s2;
