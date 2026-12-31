@@ -589,6 +589,7 @@ void update_vars_from_config(bool called_at_init)
     admin_keepalive = admcfg_default_bool("admin_keepalive", true, &update_admcfg);
     log_local_ip = admcfg_default_bool("log_local_ip", true, &update_admcfg);
     admcfg_default_bool("dx_comm_auto_download", true, &update_admcfg);
+    kiwi.dhcp_delay = admcfg_default_int("dhcp_delay", DHCP_DELAY_I_10_SEC, &update_admcfg);
     kiwi.restart_delay = admcfg_default_int("restart_delay", RESTART_DELAY_30_SEC, &update_admcfg);
     
     // safety net

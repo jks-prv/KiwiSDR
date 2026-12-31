@@ -2159,6 +2159,8 @@ var network = {
    ethernet_mtu_s: [ '1500 (default)', '1440', '1400', '1344', '1312', '1280' ],
    
    restart_delay_s: [ 'no delay', 30, 45, 60, 90, 120, 150, 180 ],
+   
+   dhcp_delay_s: [ 10, 30, 60, 90, 120, 'unlimited' ],
 
    bl_port_s: [ 'default (yes)', 'yes', 'no' ],
    
@@ -2290,7 +2292,7 @@ function network_html()
 
 		'<hr>' +
       w3_div('w3-container w3-text-teal',
-         w3_inline('w3-valign w3-halign-space-between/',
+		   w3_third('w3-valign', 'w3-container w3-ialign-top',
             w3_div('',
                w3_div('', 
                   w3_label('w3-show-inline w3-bold w3-text-teal', 'Check if your external router port is open:') +
@@ -2309,8 +2311,34 @@ function network_html()
                   w3_label('id-net-check-port-ip-q w3-show-inline-block w3-margin-LR-16 w3-text-teal') +
                   w3_div('id-net-check-port-ip-s w3-show-inline-block w3-text-black w3-background-pale-aqua')
                )
+            )
+         ),
+
+         w3_inline('w3-valign w3-margin-top w3-halign-space-between/',
+            w3_div('w3-center w3-text-teal',
+               w3_select('w3-width-auto', 'Power on restart delay (secs)', '', 'adm.restart_delay', adm.restart_delay, network.restart_delay_s, 'admin_select_cb'),
+               w3_text('w3-block w3-center w3-text-black',
+                  'On a power on of the Kiwi, how long to <br>' +
+                  'wait before starting the server. <br>' +
+                  'Gives time for slow network equipment <br>' +
+                  'such as a router to boot and stabilize. <br>' +
+                  'Increase value if e.g. proxy service <br>' +
+                  'doesn\'t work after a power cycle.'
+               )
             ),
-         
+            
+            w3_div('w3-center w3-text-teal',
+               w3_select('w3-width-auto', 'DHCP retry delay (secs)', '', 'adm.dhcp_delay', adm.dhcp_delay, network.dhcp_delay_s, 'admin_select_cb'),
+               w3_text('w3-block w3-center w3-text-black',
+                  'Sets how long to wait for DHCP <br>' +
+                  'to respond after starting server. <br>' +
+                  'Gives time for slow network equipment <br>' +
+                  'such as a router to boot and stabilize. <br>' +
+                  'Increase value if e.g. proxy service <br>' +
+                  'doesn\'t work after a power cycle.'
+               )
+            ),
+
             w3_div('w3-center w3-text-teal',
                w3_switch_label('w3-center', 'Register this Kiwi on my.kiwisdr.com<br>on each reboot?',
                   'Yes', 'No', 'adm.my_kiwi', adm.my_kiwi, 'network_my_kiwi_cb'),
@@ -2319,18 +2347,6 @@ function network_html()
                   'allows the local ip address of Kiwis to be easily discovered. <br>' +
                   'Set to "no" if you don\'t want your Kiwi <br>' +
                   'sending information to kiwisdr.com. Defaults to "yes".'
-               )
-            ),
-         
-            w3_div('w3-center w3-text-teal',
-               w3_select('w3-width-auto', 'Power on restart delay (secs)', '', 'adm.restart_delay', adm.restart_delay, network.restart_delay_s, 'admin_select_cb'),
-               w3_text('w3-block w3-center w3-text-black',
-                  'On a power on of the Kiwi, how long to <br>' +
-                  'wait before starting the server. <br>' +
-                  'Gives time for network equipment <br>' +
-                  'such as a router to boot and stabilize. <br>' +
-                  'Increase value if e.g. proxy service <br>' +
-                  'doesn\'t work after a power cycle.'
                )
             )
          )

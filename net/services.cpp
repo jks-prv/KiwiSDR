@@ -802,12 +802,14 @@ static void pvt_NET(void *param)
         system("echo nameserver 1.1.1.1 >>/etc/resolv.conf");
     }
 
-    //#define TEST_DELAYED_LOCAL_IP
-    #ifdef TEST_DELAYED_LOCAL_IP
-        TaskSleepSec(10);
-    #endif
+    const int dhcp_delays[N_DHCP_DELAY] = {10, 30, 60, 90, 120, 0};     // 0 => unlimited
+    int dhcp_delay = dhcp_delays[kiwi.dhcp_delay];
+    if (dhcp_delay)
+        hlprintf(H_MAGENTA, "NET: DHCP retry delay %d secs\n", dhcp_delay);
+    else
+        hlprintf(H_MAGENTA, "NET: DHCP retry delay UNLIMITED\n");
 
-	for (retry = 0; true; retry++) {
+	for (retry = 0; true;) {
 
 		// get Ethernet interface MAC address
 		if (!net.mac_valid) {
@@ -833,18 +835,26 @@ static void pvt_NET(void *param)
         }
 		
 		// get our private IP for use with e.g. admin local network bypass
-        find_local_IPs(retry);
+        #define LOCAL_IP_RETRY_WAIT 3
+        find_local_IPs(retry);      // sets the net.*_valid vars
+        
+		if (net.test_slow_dhcp_secs) {
+		    if (retry < (net.test_slow_dhcp_secs / LOCAL_IP_RETRY_WAIT)) {
+		        net.ip4_valid = net.ip4_6_valid = false;
+		        net.pvt_valid = IPV_NONE;
+		    }
+		}
 
         if (net.ip4_valid || net.ip4_6_valid) {
-            if (retry) lprintf("NET: private ipv4 address after %d retries\n", retry);
+            if (retry) hlprintf(H_GREEN, "NET: private ipv4 address after %d retries, %d secs\n", retry, retry * LOCAL_IP_RETRY_WAIT);
             net.pvt_valid = IPV4;
         }
 
-        // give preference to IPv4 by waiting 10s before accepting any IPv6 addresses
-        #define LOCAL_IP_RETRY 3
-        if (retry >= LOCAL_IP_RETRY && net.pvt_valid == IPV_NONE && (net.ip6_valid || net.ip6LL_valid)) {
-            lprintf("NET: no private ipv4 address after %d retries, but ipv6%s address found\n",
-                retry, !net.ip6_valid? "(local link)" : "");
+        // give preference to IPv4 by waiting before accepting any IPv6 addresses
+        bool timeout = (dhcp_delay != 0 && (retry * LOCAL_IP_RETRY_WAIT) > dhcp_delay);
+        if (timeout && net.pvt_valid == IPV_NONE && (net.ip6_valid || net.ip6LL_valid)) {
+            hlprintf(H_YELLOW, "NET: no private ipv4 address after %d retries, %d secs, but ipv6%s address found\n",
+                retry, retry * LOCAL_IP_RETRY_WAIT, !net.ip6_valid? "(local link)" : "");
             net.pvt_valid = IPV6;
 	    }
 	    
@@ -857,7 +867,9 @@ static void pvt_NET(void *param)
         if (net.pvt_valid != IPV_NONE)
             break;
 
-        TaskSleepSec(3);
+        TaskSleepSec(LOCAL_IP_RETRY_WAIT);
+        retry++;
+        hlprintf(H_CYAN, "NET: no private ipv4 address after %d retries, %d secs\n", retry, retry * LOCAL_IP_RETRY_WAIT);
     }
     
     if (net.pvt_valid != IPV_NONE) {

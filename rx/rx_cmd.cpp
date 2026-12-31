@@ -348,7 +348,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
             kiwi_str_decode_inplace(ipl_m);
             //printf("PWD %s pwd \"%s\" from %s\n", type_m, pwd_m, conn->remote_ip);
         
-            bool allow = false, cant_determine = false, cant_login = false, skip_dup_ip_check = false;
+            bool allow = false, cant_determine = false, mixed_network = false, cant_login = false, skip_dup_ip_check = false;
             bool type_kiwi = (type_m != NULL && strcmp(type_m, "kiwi") == 0);
             bool type_prot = (type_m != NULL && strcmp(type_m, "prot") == 0);
             bool type_kiwi_prot = (type_kiwi || type_prot);
@@ -576,6 +576,18 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
                     skip_dup_ip_check = true;
                 } else
                 
+                // can't determine local network status (yet)
+                if (is_local_e == NO_LOCAL_IF) {
+                    pwd_lprintf("PWD %s CAN'T DETERMINE: no local network interface information\n", type_m);
+                    cant_determine = true;
+                } else
+
+                // client is IPv4 but local network is ONLY IPv6, or vice versa
+                if (is_local_e == NO_LOCAL_MIXED_IP) {
+                    pwd_lprintf("PWD %s MIXED NETWORK: client is IPv4 but network is ONLY ipv6 etc\n", type_m);
+                    mixed_network = true;
+                } else
+                
                 // config pwd set, but auto_login for local subnet is true
                 if (cfg_auto_login && is_local) {
                     pwd_lprintf("PWD %s %s ALLOWED: user connection allowed because local connection and auto-login set\n",
@@ -679,6 +691,12 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
                     cant_determine = true;
                 } else
 
+                // client is IPv4 but local network is ONLY IPv6, or vice versa
+                if (is_local_e == NO_LOCAL_MIXED_IP) {
+                    pwd_lprintf("PWD %s MIXED NETWORK: client is IPv4 but network is ONLY ipv6 etc\n", type_m);
+                    mixed_network = true;
+                } else
+
                 // no config pwd set (e.g. initial setup) -- allow if connection is from local network
                 if (no_pwd && is_local) {
                     pwd_lprintf("PWD %s ALLOWED: no admin password set, but connections is from local network\n", type_m);
@@ -702,8 +720,8 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
                 pwd_s = NULL;
             }
         
-            pdb_printf("PWD %s %s RESULT: allow=%d pwd_s=<%s> pwd_m=<%s> r=%d cant_determine=%d is_local=%d is_local_e=%d %s\n",
-                type_m, uri, allow, pwd_s, pwd_m, reset_serno, cant_determine, is_local, is_local_e, conn->remote_ip);
+            pdb_printf("PWD %s %s RESULT: allow=%d pwd_s=<%s> pwd_m=<%s> r=%d cant_determine=%d mixed_network=%d is_local=%d is_local_e=%d %s\n",
+                type_m, uri, allow, pwd_s, pwd_m, reset_serno, cant_determine, mixed_network, is_local, is_local_e, conn->remote_ip);
 
             if (type_admin && allow_pwd_reset) {
                 badp = BADP_RESET_OK;
@@ -719,6 +737,10 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
 
             if (cant_determine) {
                 badp = BADP_STILL_DETERMINING_LOCAL_IP;
+            } else
+
+            if (mixed_network) {
+                badp = BADP_MIXED_NETWORK;
             } else
 
             if (cant_login) {
@@ -1706,7 +1728,11 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
 
     case CMD_GET_CONFIG:
         if (strcmp(cmd, "SET GET_CONFIG") == 0) {
-            rx_send_config((chan >= 0)? chan : SM_SND_ADM_ALL);
+            if (conn->type == STREAM_ADMIN || conn->type == STREAM_MFG)
+                rx_send_config(SM_SND_ADM_ALL);
+            else
+            if (chan >= 0)
+                rx_send_config(chan);
             return true;
         }
 	    break;

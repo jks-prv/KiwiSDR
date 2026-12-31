@@ -42,3 +42,4 @@ enum rx_common_cmd_key_e {
 #define BADP_RESET_NOT_LOCAL                10
 #define BADP_RESET_ALREADY_OPEN             11
 #define BADP_RESET_OK                       12
+#define BADP_MIXED_NETWORK                  13

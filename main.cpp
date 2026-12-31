@@ -216,6 +216,7 @@ int main(int argc, char *argv[])
 		if (ARG("-v")) {} else      // dummy arg so Kiwi version can appear in e.g. htop
 		
 		if (ARG("-test")) { ARGL(test_flag); printf("test_flag %d(0x%x)\n", test_flag, test_flag); } else
+		if (ARG("-slow-dhcp")) { ARGL(net.test_slow_dhcp_secs); printf("test_slow_dhcp_secs %d\n", net.test_slow_dhcp_secs); } else
 		if (ARG("-snrmeas")) snr_meas = 0; else
 		if (ARG("-wffull")) wf_full_rate = 1; else
 		if (ARG("-mm")) kiwi.test_marine_mobile = true; else

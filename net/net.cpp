@@ -31,7 +31,6 @@ Boston, MA  02110-1301, USA.
 #include "cfg.h"
 #include "net.h"
 #include "rx_util.h"
-#include "ansi.h"
 
 #include <string.h>
 #include <ctype.h>
@@ -49,14 +48,17 @@ Boston, MA  02110-1301, USA.
 #include <arpa/inet.h>
 #include <ifaddrs.h>
 
-//#define TEST_DELAYED_IPV4
-static int test_delayed_ipv4 = 3;
-
 //#define IPV6_TEST
 
 // determine all possible IPv4, IPv4-mapped IPv6 and IPv6 addresses on local network interfaces
 bool find_local_IPs(int retry)
 {
+    if (retry) {
+        net.ip4_valid = net.ip4LL = net.ip4_6_valid = net.ip6LL_valid = false;
+        net.ip6_valid = 0;
+        net.pvt_valid = IPV_NONE;
+    }
+    
 	int i, j;
 	struct ifaddrs *ifaddr, *ifa;
 	scall("getifaddrs", getifaddrs(&ifaddr));
@@ -104,13 +106,6 @@ bool find_local_IPs(int retry)
         bool multiple = false;
 
         if (family == AF_INET) {
-            #ifdef TEST_DELAYED_IPV4
-                if (test_delayed_ipv4-- != 0) {
-                    net_dprintf("TEST_DELAYED_IPV4\n");
-                    continue;
-                }
-            #endif
-            
             if (!net.ip4_valid) {
                 kiwi_asfree(net.ip4_if_name);
                 net.ip4_if_name = strdup(ifa->ifa_name);
@@ -307,7 +302,7 @@ isLocal_t isLocal_if_ip(conn_t *conn, char *remote_ip_s, const char *log_prefix)
 	
 	bool is_local = false;
 	isLocal_t isLocal = IS_NOT_LOCAL;
-	bool have_server_local = false;
+	bool have_server_local = false, client4_no_server4_or_4_6 = false, client4_6_no_server4_6 = false, client6_no_server6 = false;
 	int check = 0, n;
 
 	for (rp = res, n=0; rp != NULL && isLocal != IS_LOCAL; rp = rp->ai_next, n++) {
@@ -391,6 +386,7 @@ isLocal_t isLocal_if_ip(conn_t *conn, char *remote_ip_s, const char *log_prefix)
                     have_server_local = true;
                 } else {
                     if (log_prefix) clprintf(conn, "%s isLocal_if_ip: IPv4 client, but no server IPv4/IPv4_6\n", log_prefix);
+                        client4_no_server4_or_4_6 = true;
                     continue;
                 }
 
@@ -420,6 +416,7 @@ isLocal_t isLocal_if_ip(conn_t *conn, char *remote_ip_s, const char *log_prefix)
                         have_server_local = true;
                     } else {
                         if (log_prefix) clprintf(conn, "%s isLocal_if_ip: IPv4_6 client, but no server IPv4 or IPv4_6\n", log_prefix);
+                        client4_6_no_server4_6 = true;
                         continue;
                     }
                     
@@ -447,6 +444,7 @@ isLocal_t isLocal_if_ip(conn_t *conn, char *remote_ip_s, const char *log_prefix)
                         have_server_local = true;
                     } else {
                         if (log_prefix) clprintf(conn, "%s isLocal_if_ip: IPv6 client, but no server IPv6\n", log_prefix);
+                        client6_no_server6 = true;
                         continue;
                     }
                 }
@@ -506,7 +504,12 @@ isLocal_t isLocal_if_ip(conn_t *conn, char *remote_ip_s, const char *log_prefix)
 		return IS_NOT_LOCAL;
 	}
 	
+    if (client4_no_server4_or_4_6 || client4_6_no_server4_6 || client6_no_server6) isLocal = NO_LOCAL_MIXED_IP;
+    else
     if (!have_server_local) isLocal = NO_LOCAL_IF;
+    hprintf(H_BLUE, "isLocal_if_ip have_server_local=%d client4_no_server4_or_4_6=%d client4_6_no_server4_6=%d client6_no_server6=%d\n",
+        have_server_local, client4_no_server4_or_4_6, client4_6_no_server4_6, client6_no_server6);
+
 	return isLocal;
 }
 
@@ -549,7 +552,7 @@ u4_t inet4_d2h_strict(char *inet4_str, bool *error, u1_t *ap, u1_t *bp, u1_t *cp
 	}
 	if (a > 255 || b > 255 || c > 255 || d > 255 || nm > 32)
 	    goto err;
-	if (debug) printf(GREEN "inet4_d2h_strict: accepted \"%s\"" NONL, inet4_str);
+	if (debug) hprintf(H_GREEN, "inet4_d2h_strict: accepted \"%s\"\n", inet4_str);
 
     if (ap) *ap = a & 255;
     if (bp) *bp = b & 255;
@@ -558,7 +561,7 @@ u4_t inet4_d2h_strict(char *inet4_str, bool *error, u1_t *ap, u1_t *bp, u1_t *cp
 	return INET4_DTOH(a, b, c, d);
 
 err:
-    if (debug) printf(RED "WARNING inet4_d2h_strict: BAD inet4_str \"%s\"" NONL, inet4_str);
+    if (debug) hprintf(H_RED, "WARNING inet4_d2h_strict: BAD inet4_str \"%s\"\n", inet4_str);
     if (error != NULL) *error = true;
     return 0;
 }
@@ -613,7 +616,7 @@ bool is_valid_ipv6_strict(char *inet6_str, bool *is_local, bool *is_loopback)
     int sl = strlen(inet6_str);
     int consumed = 0;
     if (sscanf(inet6_str, "%*s%n", &consumed) != 0 || consumed != sl) {
-        printf(RED "WARNING is_valid_ipv6_strict: BAD inet6_str \"%s\"" NONL, inet6_str);
+        hprintf(H_RED, "WARNING is_valid_ipv6_strict: BAD inet6_str \"%s\"\n", inet6_str);
         return false;
     }
     

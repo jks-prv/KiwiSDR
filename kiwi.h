@@ -68,6 +68,10 @@ typedef struct {
     #define RESTART_DELAY_MAX 7
     int restart_delay;
 
+    #define DHCP_DELAY_I_10_SEC 0
+    #define N_DHCP_DELAY 6
+    int dhcp_delay;
+
     bool hw;
     bool ext_clk;
     bool isWB;

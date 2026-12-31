@@ -105,6 +105,7 @@ extern int current_mtu;
 typedef struct {
     // set by init_NET()
 	ipv46_e pvt_valid;
+	int test_slow_dhcp_secs;
 
 	// set by find_local_IPs()
 	char *ip_pvt;
@@ -186,7 +187,7 @@ typedef struct {
 #include "shmem.h"      // shmem->net_shmem
 #define net shmem->net_shmem
 
-typedef enum { IS_NOT_LOCAL, IS_LOCAL, NO_LOCAL_IF } isLocal_t;
+typedef enum { IS_NOT_LOCAL, IS_LOCAL, NO_LOCAL_IF, NO_LOCAL_MIXED_IP } isLocal_t;
 // "struct conn_st" because of forward reference from inclusion by conn.h
 struct conn_st;
 isLocal_t isLocal_if_ip(struct conn_st *conn, char *ip_addr, const char *log_prefix);
