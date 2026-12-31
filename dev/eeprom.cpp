@@ -147,7 +147,6 @@ int eeprom_check(model_e *model, bool *old_model_fmt)
 	
 	static bool init;
 	if (!init) {
-        //printf_highlight(1, "eeprom");
         init = true;
     }
 	

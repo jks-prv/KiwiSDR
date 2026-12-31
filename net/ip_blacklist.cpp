@@ -203,9 +203,6 @@ static void ip_blacklist_init_list(const char *list)
 
 void ip_blacklist_init()
 {
-    #ifdef IP_BL_DBG
-        printf_highlight(1, "ip_blacklist");
-    #endif
     net.ip_blacklist_len = 0;
     // clean out old KIWI table first (if any)
     ip_blacklist_setup();

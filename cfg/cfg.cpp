@@ -184,7 +184,6 @@ static void _cfgTestTask(void *param) {
 // only called once from main()
 void cfg_reload()
 {
-    //printf_highlight(1, "_cfg_");
 	cfg_init();
 	admcfg_init();
 

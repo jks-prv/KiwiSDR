@@ -163,18 +163,6 @@ void printf_init()
     holdover = (char *) "";
 }
 
-#define N_HIGHLIGHT 2
-static int highlight_sl[N_HIGHLIGHT];
-char *highlight_s[N_HIGHLIGHT];
-
-void printf_highlight(int which, const char *prefix)
-{
-    which = CLAMP(which, 0, N_HIGHLIGHT-1);
-    kiwi_asfree(highlight_s[which]);
-    highlight_sl[which] = strlen(prefix);
-    if (highlight_sl[which]) highlight_s[which] = strdup(prefix);
-}
-
 static void ll_printf(u4_t type, conn_t *conn, const char *fmt, va_list ap)
 {
 	int i, n, sl;
@@ -283,14 +271,15 @@ static void ll_printf(u4_t type, conn_t *conn, const char *fmt, va_list ap)
 		
 		// remove our override and call the actual underlying printf
 		#undef printf
-		    bool color = highlight_sl[0]? (strncasecmp(buf, highlight_s[0], highlight_sl[0]) == 0) : false;
-		    const char *color_s = CYAN " ";
-		    if (!color) {
-		        color = highlight_sl[1]? (strncasecmp(buf, highlight_s[1], highlight_sl[1]) == 0) : false;
-		        color_s = YELLOW " ";
-		    }
+		
+		    // apply color to debug messages but not syslog, mlog etc.
+		    const char *color_s[] = {   // order matches H_* colors
+                RED, YELLOW, GREEN, CYAN, BLUE, MAGENTA, ORANGE, LTBLUE, GREY
+		    };
+		    int color = (type & PRINTF_COLORS) >> PRINTF_CSFT;
+		    
             printf("%s%s %s %c %s%.*s%s", need_newline? "\n":"", tb, sp, want_logged? 'L':' ',
-                color? color_s : "", (int) strlen(buf)-1, buf, color? NONL : "\n");
+                color? color_s[color] : "", (int) strlen(buf)-1, buf, color? NONL : "\n");
             need_newline = false;
 		#define printf ALT_PRINTF
 
@@ -464,6 +453,32 @@ void rcfprintf(int rx_chan, u4_t printf_type, const char *fmt, ...)
 	va_list ap;
 	va_start(ap, fmt);
 	ll_printf(printf_type, c, fmt, ap);
+	va_end(ap);
+}
+
+void hprintf(u4_t printf_type, const char *fmt, ...)
+{
+	va_list ap;
+	va_start(ap, fmt);
+	ll_printf(printf_type, NULL, fmt, ap);
+	va_end(ap);
+}
+
+void hlprintf(u4_t printf_type, const char *fmt, ...)
+{
+	va_list ap;
+	va_start(ap, fmt);
+	ll_printf(PRINTF_LOG | printf_type, NULL, fmt, ap);
+	va_end(ap);
+}
+
+void hrcprintf(int rx_chan, u4_t printf_type, const char *fmt, ...)
+{
+	conn_t *c = (rx_chan >= 0)? rx_channels[rx_chan].conn : NULL;
+
+	va_list ap;
+	va_start(ap, fmt);
+	ll_printf(PRINTF_REG | printf_type, c, fmt, ap);
 	va_end(ap);
 }
 

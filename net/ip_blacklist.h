@@ -24,7 +24,7 @@ Boston, MA  02110-1301, USA.
 //#define IP_BL_DBG
 #ifdef IP_BL_DBG
 	#define ipbl_prf(fmt, ...) \
-	    printf(fmt,  ## __VA_ARGS__);
+	    hprintf(H_YELLOW, fmt,  ## __VA_ARGS__);
 #else
 	#define ipbl_prf(fmt, ...)
 #endif

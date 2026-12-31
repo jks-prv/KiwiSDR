@@ -426,7 +426,7 @@ static void called_every_second()
 //#define USER_LIST_DBG
 #ifdef USER_LIST_DBG
 	#define ul_prf(fmt, ...) \
-		printf(fmt, ## __VA_ARGS__)
+		hprintf(H_CYAN, fmt, ## __VA_ARGS__)
 #else
 	#define ul_prf(fmt, ...)
 #endif
@@ -520,10 +520,6 @@ void user_arrive(conn_t *c)
     if (c->internal_connection || (init && !user_base)) return;
     
     if (!init) {
-        #ifdef USER_LIST_DBG
-            printf_highlight(0, "user");
-        #endif
-        
         user_base = list_init("user_base", sizeof(user_log_t), N_USER_LOG_ALLOC);
         init = true;
         

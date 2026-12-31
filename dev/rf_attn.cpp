@@ -73,7 +73,6 @@ void rf_attn_set(float attn_dB)
 
 void rf_attn_init()
 {
-    //printf_highlight(1, "rf_attn");
     float attn_dB = cfg_float("init.rf_attn", NULL, CFG_REQUIRED);
     attn_dB = rf_attn_validate(attn_dB);
     lprintf("rf_attn INIT %.1f\n", attn_dB);

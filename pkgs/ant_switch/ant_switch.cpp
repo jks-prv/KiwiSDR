@@ -50,9 +50,8 @@
 
 //#define ANTSW_PRF
 #ifdef ANTSW_PRF
-    // NB: call to "printf_highlight(0, "ant_switch")" below to get color on all printfs
-    #define antsw_printf(fmt, ...) printf(fmt, ## __VA_ARGS__)
-    #define antsw_rcprintf(rx_chan, fmt, ...) rcprintf(rx_chan, fmt, ## __VA_ARGS__)
+    #define antsw_printf(fmt, ...) hprintf(H_CYAN, fmt, ## __VA_ARGS__)
+    #define antsw_rcprintf(rx_chan, fmt, ...) hrcprintf(H_CYAN, rx_chan, fmt, ## __VA_ARGS__)
 #else
     #define antsw_printf(fmt, ...)
     #define antsw_rcprintf(rx_chan, fmt, ...)
@@ -663,10 +662,6 @@ void ant_switch_init()
 	// for benefit of Beagle GPIO backend
 	gpio_setup_ant_switch();
 	
-	#ifdef ANTSW_PRF
-        printf_highlight(0, "ant_switch");
-    #endif
-
 	// migrate from prior ant switch extension backend selection
 	char path[256];
 	int n = readlink(OLD_BACKEND, path, sizeof(path));
