@@ -84,6 +84,7 @@ var kiwi = {
    BADP_RESET_NOT_LOCAL:               10,
    BADP_RESET_ALREADY_OPEN:            11,
    BADP_RESET_OK:                      12,
+   BADP_MIXED_NETWORK:                 13,
    
    AUTH_LOCAL: 0,
    AUTH_PASSWORD: 1,
@@ -97,6 +98,7 @@ var kiwi = {
    isLocal_ip: 0,
    reset_pwd: false,
    pwd_ask_count: 0,
+   pie_size: 25,
 
    stats_interval: 10000,
    conn_tstamp: 0,
@@ -561,6 +563,9 @@ function kiwi_valpwd1_cb(badp, p)
 	} else
 	if (badp == kiwi.BADP_STILL_DETERMINING_LOCAL_IP) {
 	   kiwi_show_msg('Still determining local interface address.<br>Please try reloading page in a few moments.');
+	} else
+	if (badp == kiwi.BADP_MIXED_NETWORK) {
+	   kiwi_show_msg('Client uses an IPv4 address but Kiwi server<br>has an IPv6 address, or vice versa.<br>Please check network configuration.');
 	} else
 	if (badp == kiwi.BADP_NOT_ALLOWED_FROM_IP) {
 	   kiwi_show_msg('Admin connection not allowed from this ip address.');
@@ -2698,9 +2703,7 @@ function config_str_update(rx_chans, gps_chans, vmaj, vmin)
 	kiwi_config_str_long = 'KiwiSDR '+ kiwi.model +', v'+ vmaj +'.'+ vmin +', '+ rx_chans +' SDR channels, '+ gps_chans +' GPS channels';
 }
 
-var config_net = {};
-
-function config_cb(rx_chans, gps_chans, pub, port_ext, pvt, port_int, nm, mac, vmaj, vmin, dmaj, dmin)
+function config_cb(rx_chans, gps_chans, vmaj, vmin, dmaj, dmin)
 {
 	var s;
 	kiwi.debian_maj = dmaj;
@@ -2708,7 +2711,13 @@ function config_cb(rx_chans, gps_chans, pub, port_ext, pvt, port_int, nm, mac, v
 	kiwi.gps_chans = gps_chans;
 	config_str_update(rx_chans, gps_chans, vmaj, vmin);
 	w3_innerHTML('id-msg-debian', 'Debian '+ dmaj +'.'+ dmin);
+}
 
+var config_net = {};
+
+function config2_cb(mac, pub, port_ext, pvt, port_int, nm)
+{
+	var s;
 	var net_config = w3_el("id-net-config");
 	if (net_config) {
 		net_config.innerHTML =
@@ -3535,7 +3544,13 @@ function kiwi_msg(param, ws)     // #msg-proc #MSG
 		case "config_cb":    // in response to "SET GET_CONFIG"
 			//console.log('config_cb='+ param[1]);
 			o = kiwi_JSON_parse('config_cb', param[1]);
-			if (o) config_cb(o.r, o.g, o.pu, o.pe, o.pv, o.pi, o.n, o.m, o.v1, o.v2, o.d1, o.d2);
+			if (o) config_cb(o.r, o.g, o.v1, o.v2, o.d1, o.d2);
+			break;
+
+		case "config2_cb":   // in response to "SET GET_CONFIG" if admin/mfg
+			//console.log('config2_cb='+ param[1]);
+			o = kiwi_JSON_parse('config2_cb', param[1]);
+			if (o) config2_cb(o.m, o.pu, o.pe, o.pv, o.pi, o.n);
 			break;
 
 		case "update_cb":
@@ -3554,6 +3569,7 @@ function kiwi_msg(param, ws)     // #msg-proc #MSG
 				   cpu_stats_cb(o, o.ct, o.ce);
 				xfer_stats_cb(o.ac, o.wc, o.fc, o.ah, o.as);
 				extint.srate = o.sr;
+	         //console.error('UPD srate='+ extint.srate);
 				extint.wb_srate = Math.round(o.wsr / 1e3);
 				extint.nom_srate = o.nsr;
 
@@ -3678,6 +3694,7 @@ function kiwi_msg(param, ws)     // #msg-proc #MSG
 		
 		case "sample_rate":
 	      extint.srate = parseFloat(param[1]);
+	      //console.error('INIT srate='+ extint.srate);
 			break;
 		
 		// NB: use of 'pref' vs 'prefs'
