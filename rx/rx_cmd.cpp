@@ -1025,7 +1025,8 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
             // To prevent dx database multi-writer data loss, enforce no admin connections (a source of writes)
             // on any user connection (with admin pwd given) dx save.
             if (conn->type != STREAM_ADMIN && conn->type != STREAM_MFG && (n = rx_count_server_conns(ADMIN_USERS)) != 0) {
-                dx_print_upd("CMD_DX_UPD: abort because admin_users=%d\n", n);
+                //dx_print_upd("CMD_DX_UPD: abort because admin_users=%d\n", n);
+                hprintf(H_RED, "CMD_DX_UPD: abort because admin_users=%d\n", n);    //jksxxx
                 send_msg(conn, false, "MSG no_admin_conns=1");    // tell user their dx save was rejected
                 send_msg(conn, false, "MSG request_dx_update");	// get client to request updated dx list to flush bad values
                 return true;

@@ -172,7 +172,7 @@ var kiwi = {
    CONN_APP:      5,
    conn_key:      [ '', 'T', 'P', 'K', 'R', 'A' ],
    conn_title:    [ '', 'tablet', 'phone', 'kiwisdr.com', 'kiwirecorder', 'external app' ],
-   conn_colors:   [ '', 'w3-css-orange', 'w3-aqua', 'w3-css-lime', 'w3-css-yellow', 'w3-css-red' ],
+   conn_colors:   [ '', 'w3-css-orange', 'w3-aqua', 'w3-css-lime', 'w3-css-yellow', 'w3-pink' ],
    
    NAM:0, DUC:1, PUB:2, SIP:3, REV:4,
    
@@ -3186,7 +3186,7 @@ function kiwi_force_admin_close_cb(path, val, first)
 {
    if (first) return;
    val = +val;
-   //console.log('$$$$ kiwi_force_admin_close_cb val='+ val);
+   console.error('$$$$ kiwi_force_admin_close_cb val='+ val);
    ext_send('SET close_admin_force');
    confirmation_panel_close();
    kiwi.no_admin_conns_pend = 0;
@@ -3195,11 +3195,11 @@ function kiwi_force_admin_close_cb(path, val, first)
    if (val) {
       // give console time to close before retrying
       setTimeout(function() { dx_send_update_retry(); }, 1000);
-      //console.log('$$$$ kiwi_force_admin_close_cb: COMPLETE ORIGINAL dx_send_update_retry');
+      console.log('$$$$ kiwi_force_admin_close_cb: COMPLETE ORIGINAL dx_send_update_retry');
    } else {
       // give console time to close before retrying
       setTimeout(function() { cfg_save_json('kiwi_force_admin_close_cb', 'adm'); }, 1000);
-      //console.log('$$$$ kiwi_force_admin_close_cb: COMPLETE ORIGINAL cfg_save_json(adm)');
+      console.log('$$$$ kiwi_force_admin_close_cb: COMPLETE ORIGINAL cfg_save_json(adm)');
    }
 }
 
@@ -3493,7 +3493,7 @@ function kiwi_msg(param, ws)     // #msg-proc #MSG
 		case "no_admin_conns":
 			var retry_dx_update = parseInt(param[1]);
 		   kiwi.no_admin_conns_pend++;
-		   //console.log('$$$$ no_admin_conns '+ kiwi.no_admin_conns_pend +' retry_dx_update='+ retry_dx_update);
+		   console.error('$$$$ no_admin_conns '+ kiwi.no_admin_conns_pend +' retry_dx_update='+ retry_dx_update);
 		   if (kiwi.no_admin_conns_pend == 1) {
             //console.log('$$$$ confirmation_show_content');
             confirmation_panel_close();
@@ -3505,7 +3505,7 @@ function kiwi_msg(param, ws)     // #msg-proc #MSG
                500, 0,
                function() {
                   // NB: this is the panel close icon at upper right, not the w3_button() click cb above
-                  //console.log('$$$$ confirmation_panel_close');
+                  console.log('$$$$ confirmation_panel_close');
                   confirmation_panel_close();
                   kiwi.no_admin_conns_pend = 0;
                },

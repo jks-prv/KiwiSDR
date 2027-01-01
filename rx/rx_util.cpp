@@ -542,7 +542,7 @@ static bool rx_auth_okay(conn_t *conn)
     // on any non-admin/mfg (i.e. user) connection cfg save.
     int n;
     if (conn->type != STREAM_ADMIN && conn->type != STREAM_MFG && (n = rx_count_server_conns(ADMIN_USERS)) != 0) {
-        //cprintf(conn, "CMD_SAVE_CFG: abort because admin_users=%d\n", n);
+        hcprintf(H_RED, conn, "CMD_SAVE_CFG: abort because admin_users=%d\n", n);
         send_msg(conn, false, "MSG no_admin_conns=0");    // tell user their cfg save was rejected
         //rx_server_send_config(conn);    // and reload last saved config to flush bad values
         return false;
@@ -648,9 +648,9 @@ bool save_config(u2_t key, conn_t *conn, char *cmd)
 
     if (isFrag) {
         if (key == CMD_SAVE_ADM) {
-            if (!admin_auth_okay(conn)) { printf("save_config: BAD AUTH\n"); return true; }
+            if (!admin_auth_okay(conn)) { printf("save_config adm: BAD AUTH\n"); return true; }
         } else {
-            if (!rx_auth_okay(conn)) { printf("save_config: BAD AUTH\n"); return true; }
+            if (!rx_auth_okay(conn)) { printf("save_config cfg: BAD AUTH\n"); return true; }
         }
         
         if ((n = sscanf(cmd, "%*s %*[^=]=%d %ms", &seq, &sb)) != 2) {
