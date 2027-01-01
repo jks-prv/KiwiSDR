@@ -26,6 +26,9 @@ Boston, MA  02110-1301, USA.
 // extensions to exclude
 //#define EXT_S4285
 
+#define USERS_NONE 0
+#define USERS_NO_LIMIT 1
+
 typedef void (*ext_main_t)();
 typedef void (*ext_close_conn_t)(int rx_chan);
 typedef bool (*ext_receive_msgs_t)(char *msg, int rx_chan);

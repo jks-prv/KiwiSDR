@@ -202,11 +202,22 @@ void ext_register(ext_t *ext)
 
 bool ext_vars(ext_t *ext, const char *cfg_prefix)
 {
-    bool update_cfg = false;
+    bool err, update_cfg = false;
     ext->cfg_prefix = strdup(cfg_prefix);
     cfg_default_object(cfg_prefix, "{}", &update_cfg);
-    cfg_default_int(stprintf("%s.users_m", cfg_prefix), /* no limit */ 1, &update_cfg);
-    cfg_default_bool(stprintf("%s.enable", cfg_prefix), true, &update_cfg);
+    char *users_m_sb, *enable_sb;
+    asprintf(&users_m_sb, "%s.users_m", cfg_prefix);
+    asprintf(&enable_sb, "%s.enable", cfg_prefix);
+    bool enable = cfg_default_bool(enable_sb, true, &update_cfg);
+    int users_m = cfg_int(users_m_sb, &err, CFG_OPTIONAL);
+
+    if (err) {
+        // if the new users_m setting doesn't exist then set it according to the old enable value
+        cfg_default_int(users_m_sb, enable? USERS_NO_LIMIT : USERS_NONE, &update_cfg);
+    }
+    kiwi_asfree(users_m_sb);
+    kiwi_asfree(enable_sb);
+    
     return update_cfg;
 }
 
@@ -435,7 +446,7 @@ void extint_c2s(void *param)
 
                     bool enabled = cfg_true(stprintf("%s.enable", ext->cfg_prefix));
                     int users_max = cfg_int_(stprintf("%s.users_m", ext->cfg_prefix));
-                    if (users_max == 1) users_max = -1;     // no limit;
+                    if (users_max == USERS_NO_LIMIT) users_max = -1;    // no limit;
                     if (users_max > 1) users_max--;
                     
                     int users_cur = 0;
@@ -519,6 +530,8 @@ void extint_c2s(void *param)
                 conn_ext->ext? conn_ext->ext->name:"?", conn_ext->self_idx,
                 strlen(cmd), cmd[0], cmd[1], cmd[2], cmd, conn_ext->remote_ip);
             conn_ext->unknown_cmd_recvd++;
+            conn_ext->kick = true;
+            NextTask("EXT badp");
 
             continue;       // keep checking until no cmds in queue
         }
