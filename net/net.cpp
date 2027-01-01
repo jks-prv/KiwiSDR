@@ -464,7 +464,7 @@ isLocal_t isLocal_if_ip(conn_t *conn, char *remote_ip_s, const char *log_prefix)
                 );
                 
                 // NB: we print conn->remote_ip because remote_ip_s will be 127.0.0.1 for proxied Kiwis.
-                // But we NEVER test local network matching against it since it can be spoofed (a proxied Kiwi can never be local anyway).
+                // But we NEVER test local network matching against it.
                 if (log_prefix) clprintf(conn, "%s isLocal_if_ip: %s IPv4/4_6 remote_ip %s/%s ip_client %s/0x%08x ip_server[%s] %s/0x%08x nm /%d 0x%08x\n",
                     log_prefix, local? "TRUE":"FALSE", remote_ip_s, conn->remote_ip, ip_client_s, ip_client, ips_type, ip_server_s, ip_server, nm_bits, netmask);
             } else {

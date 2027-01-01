@@ -439,9 +439,7 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
 
             if (check_ip_against_interfaces) {
             
-                // SECURITY: call isLocal_if_ip() using mc->remote_ip [via ip_remote(mc)] NOT conn->remote_ip
-                // because the latter could be spoofed via X-Real-IP / X-Forwarded-For to look like a local address.
-                // For a non-local connection mc->remote_ip is 127.0.0.1 when the frp proxy is used
+                // SECURITY: For a non-local connection mc->remote_ip is 127.0.0.1 when the frp proxy is used
                 // so it will never be considered a local connection.
                 is_local_e = isLocal_if_ip(conn, ip_remote(mc), (log_auth_attempt || pwd_debug)? "PWD" : NULL);
 

@@ -56,7 +56,7 @@ Boston, MA  02110-1301, USA.
 
 // process non-websocket connections
 // check_ip_blacklist() done by caller
-// NB: the potentially spoofed ip_forwarded is only ever used by printf() here, along with ip_unforwarded
+// NB: ip_forwarded is only ever used by printf() here, along with ip_unforwarded
 char *rx_server_ajax(struct mg_connection *mc, char *ip_unforwarded, char *ip_forwarded, const char **ajax_mime_type, void *ev_data)
 {
 	int i, j, n;
