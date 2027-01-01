@@ -9,8 +9,8 @@ FILES_EMBED_JS_NOPKG += $(wildcard web/pkgs/js/*.js) $(wildcard web/pkgs/js/*/*.
 
 ########
 
-FILES_ALWAYS += $(subst web/,,$(wildcard web/pkgs/font-awesome/css/*))
-FILES_ALWAYS += $(subst web/,,$(wildcard web/pkgs/font-awesome/fonts/*))
+FILES_ALWAYS += $(subst web/,,$(wildcard web/pkgs/font-awesome/css/*min*))
+FILES_ALWAYS += $(subst web/,,$(wildcard web/pkgs/font-awesome/webfonts/*))
 FILES_ALWAYS += pkgs/text-security/text-security-disc.eot
 FILES_ALWAYS += pkgs/text-security/text-security-disc.svg
 FILES_ALWAYS += pkgs/text-security/text-security-disc.ttf
