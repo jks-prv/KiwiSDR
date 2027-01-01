@@ -18,6 +18,12 @@ function swipe_scrollLeft(which)
 function swipe_setup()
 {
    if (!kiwi_isMobile()) return;
+   
+   // let server know this is a tablet/phone connection
+   setTimeout(function() {
+      ext_send('SET options='+ (mobile.phone? extint.OPT_IS_PHONE : extint.OPT_IS_TABLET));
+      //console.info('SET options='+ (mobile.phone? extint.OPT_IS_PHONE : extint.OPT_IS_TABLET));
+   }, 2000);
       
    // must do this after a delay and resolving id-control-snap again -- don't understand why
    setTimeout(function() {

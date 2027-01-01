@@ -34,6 +34,8 @@ Boston, MA  02110-1301, USA.
 #include <regex.h>
 #include <fnmatch.h>
 
+typedef enum { CONN_UI, CONN_TABLET, CONN_PHONE, CONN_KIWI, CONN_KREC, CONN_APP } conn_e;
+
 typedef struct conn_st {
 	#define CN_MAGIC 0xcafecafe
 	u4_t magic;
@@ -56,6 +58,7 @@ typedef struct conn_st {
 	funcP_t task_func;
 	char *tname;
 
+    conn_e conn_type;
 	bool ext_api, ext_api_determined, krec, is_kiwisdr_com;
 	u4_t served;
 

@@ -414,6 +414,11 @@ input[type=range]::-moz-range-thumb {
     cursor: pointer;
 }
 
+.w3-arrow
+{
+    cursor: default;
+}
+
 .w3-crosshair
 {
     cursor: crosshair;

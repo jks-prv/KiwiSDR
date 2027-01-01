@@ -1109,13 +1109,20 @@ char *rx_users(bool isAdmin)
                 ext_users_t *extu = &ext_users[i];
                 char *ext_name = (extu->nusers_ok && extu->ext)? kiwi_str_encode((char *) extu->ext->name) : NULL;
                 const char *ip = isAdmin? c->remote_ip : "";
-                asprintf(&sb2, "%s{\"i\":%d,\"n\":\"%s\",\"g\":\"%s\",\"f\":%d,"
+                
+                if (c->is_kiwisdr_com) c->conn_type = CONN_KIWI;
+                else
+                if (c->krec) c->conn_type = CONN_KREC;
+                else
+                if (c->ext_api) c->conn_type = CONN_APP;
+                
+                asprintf(&sb2, "%s{\"i\":%d,\"n\":\"%s\",\"g\":\"%s\",\"f\":%d,\"ct\":%d,"
                     "\"m\":\"%s\",\"z\":%d,"
                     "\"wf\":%d,\"fc\":%d,"
                     "\"t\":\"%d:%02d:%02d\",\"rt\":%d,\"rn\":%d,\"rs\":\"%d:%02d:%02d\","
                     "\"e\":\"%s\",\"a\":\"%s\",\"c\":%.1f,\"fo\":%.3f,\"ca\":%d,"
                     "\"nc\":%d,\"ns\":%d}",
-                    need_comma? ",":"", i, user? user:"", geo? geo:"", c->freqHz,
+                    need_comma? ",":"", i, user? user:"", geo? geo:"", c->freqHz, c->conn_type,
                     rx_enum2mode(c->mode), c->zoom,
                     (c->type == STREAM_WATERFALL)? 1:0, (int) floorf(waterfall_fps[i]),
                     hr, min, sec, rtype, rn, r_hr, r_min, r_sec,

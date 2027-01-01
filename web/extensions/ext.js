@@ -54,6 +54,8 @@ var extint = {
    excl_devl: [ 'devl', 'FreeDV', 'digi_modes', 's4285', 'prefs' ],
    
    OPT_NOLOCAL: 1,
+   OPT_IS_TABLET: 2,
+   OPT_IS_PHONE: 4,
 };
 
 var devl = {
@@ -905,6 +907,7 @@ function ext_mobile_info(last)
 	rv.tablet   = (isPortrait && w <= 600)? 1:0;    // narrow screens, i.e. phones and 7" tablets
 	rv.phone    = (isPortrait && w <= 440)? 1:0;    // largest iPhone portrait width
 	//alert('isP'+ rv.isPortrait +' wh='+ w +'|'+ h +' iP='+ rv.iPad);
+	//canvas_log('U'+ rv.isPortrait +' '+ w +'|'+ h +' P'+ mobile.phone);
    return rv;
 }
 

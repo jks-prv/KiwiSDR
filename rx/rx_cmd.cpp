@@ -309,8 +309,19 @@ bool rx_common_cmd(int stream_type, conn_t *conn, char *cmd, bool *keep_alive)
         n = sscanf(cmd, "SET options=%u", &options);
         if (n == 1) {
             //printf("CMD_OPTIONS 0x%x\n", options);
+
+            // rx_channels[chan].conn is always STREAM_SOUND for regular SND+WF connections and
+            // always STREAM_WATERFALL for WF-only connections
+            conn_t *c = rx_channels[chan].conn;
             #define OPT_NOLOCAL 1
-            if (options & OPT_NOLOCAL) conn->force_notLocal = true;
+            if (options & OPT_NOLOCAL) c->force_notLocal = conn->force_notLocal = true;
+            
+            #define OPT_IS_TABLET 2
+            #define OPT_IS_PHONE 4
+            if (options & OPT_IS_PHONE) c->conn_type = CONN_PHONE;
+            else
+            if (options & OPT_IS_TABLET) c->conn_type = CONN_TABLET;
+
             return true;
         }
 	    break;

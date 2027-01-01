@@ -164,6 +164,16 @@ var kiwi = {
 
    RX4_WF4:0, RX8_WF2:1, RX3_WF3:2, RX14_WF0:3, RX_WB:4, RX8_WF3:5,
    
+   CONN_UI:       0,
+   CONN_TABLET:   1,
+   CONN_PHONE:    2,
+   CONN_KIWI:     3,
+   CONN_KREC:     4,
+   CONN_APP:      5,
+   conn_key:      [ '', 'T', 'P', 'K', 'R', 'A' ],
+   conn_title:    [ '', 'tablet', 'phone', 'kiwisdr.com', 'kiwirecorder', 'external app' ],
+   conn_colors:   [ '', 'w3-css-orange', 'w3-aqua', 'w3-css-lime', 'w3-css-yellow', 'w3-css-red' ],
+   
    NAM:0, DUC:1, PUB:2, SIP:3, REV:4,
    
    // colormap definitions needed by admin config
@@ -2862,7 +2872,7 @@ function user_cb(obj)
 		var remaining = '';
 		if (obj.rt) {
 		   var t = (obj.rt == 1)? ' act' : ' 24h';
-		   remaining = ' '+ w3_text('w3-text-css-orange|vertical-align:bottom', obj.rs + t);
+		   remaining = w3_text('w3-text-css-orange|vertical-align:bottom', obj.rs + t);
 		}
 		var ext = obj.e;
 		
@@ -2907,9 +2917,18 @@ function user_cb(obj)
 			   target = '';
 			}
 
-			if (ext != '') ext = decodeURIComponent(ext) +' ';
+			if (ext != '') ext = decodeURIComponent(ext);
+			
+			var type;
+			var ct = obj.ct;
+			console.error({t:'conn_type', rx:i, ct:ct});
+			if (ct != kiwi.CONN_UI)
+			   type = w3_span('w3-ext-blk w3-arrow ' + kiwi.conn_colors[ct] +'||title='+ dq(kiwi.conn_title[ct]), kiwi.conn_key[ct]);
+			else
+			   type = '';
+
 			s1 = w3_sb(id, g) +' ';
-			s2 = w3_link('w3-link-darker-color', link, f_s + (obj.wf? 'WF' : mode) +' z'+ zoom) +' '+ ext + connected + remaining;
+			s2 = w3_sb(w3_link('w3-link-darker-color', link, f_s + (obj.wf? 'WF' : mode) +' z'+ zoom), ext, type, connected, remaining);
 		}
 		
 		//if (s1 != '') console.log('user'+ i +'='+ s1 + s2);
