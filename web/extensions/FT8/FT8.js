@@ -444,7 +444,7 @@ function FT8_config_html()
             w3_div('',
                w3_inline('w3-halign-space-between/',
                   w3_label('w3-bold', 'Reporter grid square '),
-                  w3_button('id-ft8-grid-set cl-admin-check w3-blue w3-btn w3-round-large w3-margin-B-2 w3-hide', 'set from GPS')
+                  w3_button('id-ft8-grid-set cl-admin-check w3-margin-L-8 w3-blue w3-btn w3-round-large w3-margin-B-2 w3-hide', 'set from GPS')
                ),
                w3_input_get('', '', 'ft8.grid', 'ft8_input_grid_cb', '', '6-character grid square location'
                )
