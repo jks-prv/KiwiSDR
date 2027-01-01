@@ -106,7 +106,7 @@ function iq_display_update()
       if (gps_correcting != iq.gps_correcting || iq.gps_correcting_initial) {
          if (!gps_correcting) {
             w3_innerHTML('iq-fcal-p',
-               w3_button('w3-css-yellow|margin-left:12px; padding:6px 10px;', 'Fcal '+ w3_icon('', 'fa-repeat'), 'iq_display_IQ_cal_jog_cb', 1)
+               w3_button('w3-css-yellow|margin-left:12px; padding:6px 10px;', 'Fcal '+ w3_icon('', 'fa-redo'), 'iq_display_IQ_cal_jog_cb', 1)
             );
             w3_innerHTML('iq-fcal-m',
                w3_button('w3-css-yellow|margin-left:12px; padding:6px 10px;', 'Fcal '+ w3_icon('', 'fa-undo'), 'iq_display_IQ_cal_jog_cb', -1)

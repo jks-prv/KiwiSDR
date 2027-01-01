@@ -1715,7 +1715,7 @@ function dx_html_init()
    // for search-wrap screen overlay flash icon
    var s =
       w3_div('id-dx-search-wrap-container class-overlay-container w3-hide',
-         w3_div('id-dx-search-wrap', w3_icon('', 'fa-repeat', 192))
+         w3_div('id-dx-search-wrap', w3_icon('', 'fa-redo', 192))
       );
    w3_create_appendElement('id-kiwi-container', 'div', s);
 }

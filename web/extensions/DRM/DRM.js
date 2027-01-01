@@ -1376,7 +1376,7 @@ function drm_desktop_controls_setup(w_multi)
                   ),
                   w3_inline('/w3-margin-between-8',
                      w3_icon('id-drm-btn-play w3-static||title="play slideshow"',
-                        'fa-repeat fa-stack-1x', 22, '', 'drm_slideshow_step_cb', drm.SS_PLAY),
+                        'fa-redo fa-stack-1x', 20, '', 'drm_slideshow_step_cb', drm.SS_PLAY),
                      w3_button('w3-btn w3-small w3-padding-smaller w3-grey w3-text-css-white', 'Reset', 'drm_slideshow_step_cb', drm.SS_RESET)
                   )
                )
@@ -1410,7 +1410,7 @@ function drm_desktop_controls_setup(w_multi)
             w3_div('w3-valign-end w3-round-large w3-padding-small w3-text-white w3-grey w3-width-fit w3-margin-T-8',
                w3_inline('/w3-margin-between-6',
                   '<b>RSCI</b>',
-                  w3_icon('id-drm-rsci-spin w3-text-aqua w3-static w3-hide', 'fa-repeat fa-stack-1x', 16)
+                  w3_icon('id-drm-rsci-spin w3-text-aqua w3-static w3-hide', 'fa-redo fa-stack-1x', 16)
                ),
                w3_inline('/w3-margin-between-16',
                   w3_select('w3-label-not-bold/w3-text-red w3-margin-T-0', 'profile', '', 'drm.profile_i', 0, drm.profile_s, 'w3_select_cb'),

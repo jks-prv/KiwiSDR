@@ -501,7 +501,7 @@ void iparams_build_gen_css(char *uri)
 
     const char *cat_list_css[8] = {
         // order is very important here
-        "pkgs/font-awesome-4.6.3/css/font-awesome.min.css",
+        "pkgs/font-awesome/css/font-awesome.min.css",
         "pkgs/text-security/text-security-disc.css",
         "pkgs/w3.css",
         "kiwi/w3_ext.css",

@@ -315,7 +315,7 @@ function ale_2g_controls_setup()
             w3_input('id-ale_2g-record-secs/w3-label-not-bold/|padding:0;width:auto|size=4',
                'rec sec', 'ale.record_secs', ale.record_secs, 'ale_2g_record_secs_cb'),
             w3_div('fa-stack||title="record"',
-               w3_icon('id-rec2', 'fa-repeat fa-stack-1x w3-text-pink', 22, '', 'ale_2g_toggle_recording_cb')
+               w3_icon('id-rec2', 'fa-redo fa-stack-1x w3-text-pink', 20, '', 'ale_2g_toggle_recording_cb')
             ),
             w3_input('id-ale_2g-log-mins/w3-label-not-bold/|padding:0;width:auto|size=4',
                'log min', 'ale.log_mins', ale.log_mins, 'ale_2g_log_mins_cb'),
