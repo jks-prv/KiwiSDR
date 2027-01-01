@@ -741,5 +741,7 @@ void rx_sound_cmd(conn_t *conn, double frate, int n, char *cmd)
         ctprintf(conn, type, "### BAD PARAMS: SND sl=%d %d|%d|%d [%s] ip=%s\n",
             strlen(cmd), cmd[0], cmd[1], cmd[2], cmd, conn->remote_ip);
         conn->unknown_cmd_recvd++;
+        conn->kick = true;
+        NextTask("SND badp");
     }
 }
