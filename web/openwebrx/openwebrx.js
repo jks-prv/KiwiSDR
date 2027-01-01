@@ -2806,14 +2806,13 @@ function init_wf_container()
 	);
 
    s =
-      w3_div('id-spec-size w3-flex-col||title="adjust spectrum size"',
-         w3_icon('w3-custom-events w3-pointer w3-margin-B-1 w3-halign-center', 'fa-arrow-up', 15, 'orange'),
-         w3_icon('w3-custom-events w3-pointer w3-margin-T-1 w3-halign-center', 'fa-arrow-down', 15, 'cyan')
+      w3_div('id-spec-size w3-flex-col||title="click-drag to\nadjust spectrum size"',
+         //w3_icon('w3-custom-events w3-pointer w3-margin-B-1 w3-halign-center', 'fa-arrow-up', 15, 'orange'),
+         //w3_icon('w3-custom-events w3-pointer w3-margin-T-1 w3-halign-center', 'fa-arrow-down', 15, 'cyan')
+         w3_icon('w3-custom-events w3-pointer w3-margin-T-1 w3-halign-center', 'fa-grip-vertical', 28, 'cyan')
       );
    spec.size = w3_create_appendElement(spec.container, 'div', s, 'id-spec-size-container');
-   if (kiwi_isMobile()) {
-      spec.size.style.width = '50px';
-   }
+   if (kiwi_isMobile()) spec.size.style.width = '48px';
 
 	w3_do_when_rendered('id-spec-dB-ttip',
 	   function() {
@@ -11656,7 +11655,7 @@ function panels_setup()
 
          w3_div('',
             w3_div('fa-stack||title="record"',
-               w3_icon('id-rec1', 'fa-repeat fa-stack-1x w3-text-pink', 22, '', 'toggle_or_set_rec')
+               w3_icon('id-rec1', 'fa-redo fa-stack-1x w3-text-pink', 20, '', 'toggle_or_set_rec')
             )
          ),
 

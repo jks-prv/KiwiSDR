@@ -426,6 +426,7 @@ html, body
 
 #id-spec-size-container
 {
+    width: 32px;
 	cursor: pointer;
 	position: absolute;
 	left: 0;
