@@ -279,7 +279,7 @@ static void ll_printf(u4_t type, conn_t *conn, const char *fmt, va_list ap)
 		    int color = (type & PRINTF_COLORS) >> PRINTF_CSFT;
 		    
             printf("%s%s %s %c %s%.*s%s", need_newline? "\n":"", tb, sp, want_logged? 'L':' ',
-                color? color_s[color] : "", (int) strlen(buf)-1, buf, color? NONL : "\n");
+                color? color_s[color-1] : "", (int) strlen(buf)-1, buf, color? NONL : "\n");
             need_newline = false;
 		#define printf ALT_PRINTF
 
@@ -460,7 +460,7 @@ void hprintf(u4_t printf_type, const char *fmt, ...)
 {
 	va_list ap;
 	va_start(ap, fmt);
-	ll_printf(printf_type, NULL, fmt, ap);
+	ll_printf(PRINTF_REG | printf_type, NULL, fmt, ap);
 	va_end(ap);
 }
 
@@ -472,10 +472,18 @@ void hlprintf(u4_t printf_type, const char *fmt, ...)
 	va_end(ap);
 }
 
-void hrcprintf(int rx_chan, u4_t printf_type, const char *fmt, ...)
+void hrcprintf(u4_t printf_type, int rx_chan, const char *fmt, ...)
 {
 	conn_t *c = (rx_chan >= 0)? rx_channels[rx_chan].conn : NULL;
 
+	va_list ap;
+	va_start(ap, fmt);
+	ll_printf(PRINTF_REG | printf_type, c, fmt, ap);
+	va_end(ap);
+}
+
+void hcprintf(u4_t printf_type, conn_t *c, const char *fmt, ...)
+{
 	va_list ap;
 	va_start(ap, fmt);
 	ll_printf(PRINTF_REG | printf_type, c, fmt, ap);

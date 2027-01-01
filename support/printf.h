@@ -65,6 +65,7 @@ void rcfprintf(int rx_chan, u4_t printf_type, const char *fmt, ...);
 void hprintf(u4_t printf_type, const char *fmt, ...);
 void hlprintf(u4_t printf_type, const char *fmt, ...);
 void hrcprintf(u4_t printf_type, int rx_chan, const char *fmt, ...);
+void hcprintf(u4_t printf_type, conn_t *c, const char *fmt, ...);
 
 void mprintf(const char *fmt, ...);
 void mprintf_ff(const char *fmt, ...);
