@@ -2921,7 +2921,7 @@ function user_cb(obj)
 			
 			var type;
 			var ct = obj.ct;
-			console.error({t:'conn_type', rx:i, ct:ct});
+			//console.error({t:'conn_type', rx:i, ct:ct});
 			if (ct != kiwi.CONN_UI)
 			   type = w3_span('w3-ext-blk w3-arrow ' + kiwi.conn_colors[ct] +'||title='+ dq(kiwi.conn_title[ct]), kiwi.conn_key[ct]);
 			else

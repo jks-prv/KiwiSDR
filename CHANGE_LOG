@@ -3,6 +3,169 @@ CHANGE_LOG
 For the Github commit log see here: github.com/jks-prv/KiwiSDR/commits/master
     Older commits: github.com/jks-prv/Beagle_SDR_GPS/commits/master
 
+v1.903 January ?, 2027
+    Mobile interface improvements (beta test)
+        These changes are preliminary. But are already infinitely better than the non-existent
+        mobile device support we had previously. Especially for narrow screen devices.
+        There will be fixes and improvements over time. Your suggestions are welcome.
+        
+        The GOAL is to simply make the familiar desktop interface useable on mobile devices.
+        Nothing more. This is NOT an attempt to make an entirely new mobile-specific interface.
+
+        READ THIS IF NOTHING ELSE:
+            When in doubt, use one finger to scroll an item left-right to see it all.
+                Extension control panels may be left-right and/or up-down scrollable.
+            
+            Example of items that now scroll:
+                The extension upper data panel.
+                The extension control panel (when it's wide or tall; also a message will appear).
+                The top bar (when shown).
+                The splash photo (when shown).
+            
+            If an extension upper data panel has a map use TWO fingers to scroll and pinch-zoom
+                the map, and one finger to scroll the entire item leaving the map fixed.
+            
+            Use the new "<" and ">" buttons at the top of the main control panel to switch to the
+                extension control panel (if present) and "no panel", so you can see more waterfall.
+            
+            To close an extension use the "X" at upper left of its control panel (as previously),
+            or the new entry "(cancel)" at the top of the extension menu of the main control panel.
+            Or simply select a different extension from the menu.
+            
+            Remember that the main control panel "Off" button can be pressed multiple times to
+                cycle the display combinations of the DX label area and top bar.
+        --END--
+
+    User interface (UI) improvements
+        User tab: The user list shows a single letter in color to distinguish the type of
+            connection or where they are coming from. No letter is shown for regular
+            Kiwi browser user connections. Mouse over the letter to see a description tooltip.
+            
+                T orange: tablet
+                P blue:   phone
+                K green:  from kiwisdr.com
+                R yellow: from kiwirecorder
+                A red:    from an external app
+        
+        Spectrum resize: Click/touch-drag the up/down arrow icon at the lower left of the spectrum
+            for continuous resizing. Desktop or mobile. (thanks Martin G8JNJ)
+        
+        Passband tooltip: Previously it required the DX label area or spectrum to be shown so there
+            was room to display the tooltip above the frequency scale. Now it will be displayed
+            below the passband image as needed.
+        
+        DX database selection: The "database: ..." text at the upper left of the frequency scale
+            is now a button that cycles through all the database selections when clicked/touched.
+        
+        DX label mousedown menu: DX labels with the same name that are repeated across multiple
+            frequencies cause a menu to appear when you mousedown/touch and hold on the label.
+            For example WWV on 2.5, 5, 10, 15, 20 and 25 MHz. The menu lists all the frequencies.
+            Previously you had to mouseup and then mousedown again on the frequency you wanted.
+            Now, while the mouse is still held down when the menu appears, you can simply
+            slide over until the frequency you want is highlighted. Then mouseup to select.
+            So fewer mouse clicks required. Same for screen touches instead of mouse clicks.
+        
+        Audio tab:
+            Reworked UI for noise blanker/filter menus. (thanks NK2U)
+            "D" and "A" indicators show when the denoiser and/or autonotch are active.
+            Because this information is otherwise buried down in the noise filter settings area.
+            
+            Added "Autonotch" button shortcut which forces noise filter LMS autonotch mode.
+            Clears any previous noise filter setting. Keyboard shortcut key is 't'.
+            
+            When the page is first loaded, and the noise blanker/filter/autonotch is on, a popup
+            will appear to remind you they are active. Intended for the situation where you connect
+            and things sound funny. Because you forgot you left noise processing on!
+            
+        Added "undo/redo last freq change" to both frequency memory menu and right click menu.
+            Gives mobile users the same function available on desktop.
+        
+        Right click menu:
+            Added green/grey dots to menu items with multiple options.
+            Menu item "snap to nearest", "no snap" replaced with:
+                "snap to nearest", "tune to carrier", "tune to passband center".
+                Shortcut key is "&" and popup menu will show any change.
+
+        Discussion of "tune to carrier" mode: For a long time people have asked that, for sideband
+            modes, the mouse cursor set the carrier point (0 Hz) when you click in the waterfall
+            or spectrum. The default was always for the click to set the passband center, as it does
+            for CW mode. So finally you have the choice. The setting is recalled across page loads.
+            And honored during shift-clicks to the nearest frequency step.
+        
+        Discussion of "Select band" menus: Some Kiwi have select band menus that are very wide
+            causing the "Extension" menu to be pushed to the right and obscured. This is caused by
+            user-defined entries that are too wide/long. It is now possible to make the menu section
+            names, in the menu, multi-line which helps with this problem.
+            
+            In the admin page DX tab expand the "Band service menu" section.
+            In the "Menu entry name" fields use the underscore character (_) to make section names
+            multi-line. For example "Broadcast" => "Broadcast_multi-line" would produce in the menu:
+                Broadcast
+                multi-line
+            Due to HTML limitations the same cannot be done for the individual select band entries.
+            So you'll just have to keep those short enough not to cause problems.
+
+    Extensions
+        FT8:
+            report.pskreporter.info DNS resolved more frequently. (thanks Philip pskreporter.info)
+            Autorun menu entries now say "custom FT8" and "custom FT4". (thanks OZ1XG)
+
+        WSPR: Also upload spots to wsprnet.eu (thanks DL1ESK)
+
+        FSK/NAVTEX/DSC/Selcall: (thanks Martin G8JNJ)
+            Use USB mode instead of CW:
+                Causes the (correct) non-CW AGC threshold to be used.
+                Prevents the crosshairs from moving as the passband is changed.
+            Made the calculated passband wider to capture more energy from the signal.
+            Improved behavior of "Baud Error" indicator.
+
+        FFT: Autoscale button now also works in integrate mode.
+
+        DSC: Fixed MMSI vessel lookup (use vesselfinder.com instead of marinetraffic.com)
+
+        HFDL: Selecting a band entry in the "Bands" menu now works.
+
+        DRM:
+            Fixed problem where old schedules were sometimes displayed. (thanks Chris drmrx.org)
+            Fixed crash when trying to start from rx channel >= 4. (thanks Rob AI6VN)
+
+        FAX: Touch longer than 2 seconds to shift image from touch point to left of display.
+            Mobile equivalent of how shift-click works on desktop.
+
+        Timecode:
+            Decoding now appears in the upper panel like other extensions.
+            Decoding of TDF 162 kHz now works in 3-channel mode. (thanks F5AFY)
+
+    Admin page
+        Console tab: Added "unlimited scroll back" checkbox. Allows more than 1024 lines of console
+            output to be saved. Primarily for the benefit of the "Copy" button. (thanks G8URE)
+
+        Extensions tab: "User enabled?" switch changed into "Simultaneous users" menu
+            with entries: none, no limit, 1-N (thanks F5LFE and smg)
+            Allows finer control over extension use. Default is "no limit" unless you had the
+                extension disabled previously.
+            DRM is still the "User enabled?" switch because it has a complicated dynamic behavior.
+        
+        DX tab: Fixed bug where date/time info was not saved in certain situations. (thanks fabrys)
+        
+        Users tab: Added "connects" column showing all-time number of connects per name/callsign.
+        
+        Network tab: New setting "DHCP retry delay (secs)" with values 10 (default), 30 60, 90 and
+            120 seconds. This setting is similar to the existing "Power on restart delay" setting.
+            It is intended to assist with slow network equipment that may delay supplying DHCP info
+            after the Kiwi starts. The default is the current 10 seconds. This is because some
+            people use a direct laptop connection and depend on the DHCP retry timing out relatively
+            quickly and reverting to a ip4/ip6 link-local address. (thanks Rob AI6VN)
+
+    Misc
+        Updated GPS sats table. (thanks F4FPR)
+        Waterfall rendering improvements. (thanks Rik)
+        Fixed crash related to /adc interface. (thanks teotwaki and Rob AI6VN)
+        Updated to EiBi B26 DX label database.
+        Speedup network by not checking established TCP connections against firewall rules.
+        Added tools/kiwi_connect.py script for analyzing log files (see forum topic).
+        Fixed problem with URL parameter "foff=freq_offset_kHz" (local connections only).
+
 v1.902  July 23, 2026
     Extension changes:
         FFT: Christoph added extremely useful peak tracking.
