@@ -2696,13 +2696,23 @@ function cpu_stats_cb(o, uptime_secs, ecpu)
 	if (o.days) s += o.days +' '+ ((o.days > 1)? 'days':'day') +' ';
 	s += o.hms;
 
+   var t = '';
 	var noLatLon = (server_time_local == '' || server_time_tzname == 'null');
-	if (server_time_utc) s += ' | UTC: '+ server_time_utc;
+	if (server_time_utc) {
+	   s += ' | UTC: '+ server_time_utc;
+      t = w3_text('w3-text-css-orange', 'UTC ') + w3_text('', server_time_utc);
+	}
 	if (isDefined(server_time_tzname)) {
 	   s += ' | Local: ';
-      if (!noLatLon) s += server_time_local +' ';
+      t += w3_text('w3-text-css-orange', ' Local ');
+      if (!noLatLon) {
+         s += server_time_local +' ';
+         t += w3_text('', server_time_local);
+      }
       s += noLatLon? 'Lat/lon needed for local time' : server_tz;
+      t += w3_text('', noLatLon? 'Lat/lon needed for local time' : server_tz);
    }
+	w3_innerHTML('id-status-time', t);
 
 	w3_innerHTML('id-msg-config', kiwi_config_str_long + s);
 }

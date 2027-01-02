@@ -12195,9 +12195,10 @@ function panels_setup()
             '| <a href="https://kiwiirc.com/client/chat.freenode.net/#kiwisdr" target="_blank">Chat</a> '
          )
 		) +
-		w3_div('id-status-adc') +
 		w3_div('id-status-config') +
+		w3_div('id-status-time') +
 		w3_div('id-status-gps') +
+		w3_div('id-status-adc') +
 		w3_div('id-status-wf') +
 		w3_inline('w3-valign',
 		   w3_div('id-status-audio'), ' ',
