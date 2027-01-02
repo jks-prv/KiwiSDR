@@ -79,6 +79,12 @@ html, body
 }
 
 
+:root
+{
+    --topbar-color: #666;
+}
+
+
 /*---- begin id-top-container */
 
 /* prevent mouseout generated from mouseover of segmented waterfall elements (id-wf-canvas) from prematurely ending drag */
@@ -139,7 +145,7 @@ html, body
 	overflow: hidden;
 	cursor:pointer;
 	/*font-family: "DejaVu Sans", Verdana, Geneva, sans-serif;*/
-	color: #909090;
+	color: var(--topbar-color);
 	font-size: 11pt;
 	font-weight: bold;
 }
@@ -153,12 +159,12 @@ html, body
 	overflow: hidden;
 	cursor:pointer;
 	font-size: 10pt;
-	color: #909090;
+	color: var(--topbar-color);
 }
 
 #id-rx-desc a
 {
-	color: #909090;
+	color: var(--topbar-color);
 	/*text-decoration: none;*/
 }
 
@@ -171,7 +177,7 @@ html, body
 	overflow: hidden;
 	cursor:pointer;
 	font-size: 10pt;
-	color: #909090;
+	color: var(--topbar-color);
 }
 
 #id-topbar-ML-container
@@ -182,7 +188,7 @@ html, body
 #id-owner-info
 {
 	font-size: 80%;
-	color: #909090;
+	color: var(--topbar-color);
 }
 
 #id-topbar-MR-container
@@ -194,7 +200,7 @@ html, body
 #id-ident
 {
 	font-size: 85%;
-	color: #909090;
+	color: var(--topbar-color);
 }
 
 #id-topbar-R-container
