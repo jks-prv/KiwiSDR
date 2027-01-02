@@ -34,6 +34,9 @@ v1.903 January ?, 2027
             
             Remember that the main control panel "Off" button can be pressed multiple times to
                 cycle the display combinations of the DX label area and top bar.
+            
+            You can force mobile mode on desktop by including "m" in the URL, e.g.
+                my_kiwi/?m  my_kiwi:8073/?something-else&m
         --END--
 
     User interface (UI) improvements
@@ -47,7 +50,7 @@ v1.903 January ?, 2027
                 R yellow: from kiwirecorder
                 A red:    from an external app
         
-        Spectrum resize: Click/touch-drag the up/down arrow icon at the lower left of the spectrum
+        Spectrum resize: Click-drag or touch-drag the 6-dot icon at the lower left of the spectrum
             for continuous resizing. Desktop or mobile. (thanks Martin G8JNJ)
         
         Passband tooltip: Previously it required the DX label area or spectrum to be shown so there

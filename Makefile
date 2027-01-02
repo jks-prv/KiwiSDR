@@ -1982,7 +1982,7 @@ ifeq ($(DEBIAN_DEVSYS),$(DEVSYS))
     GET_TOOLS_EXCLUDE_RSYNC := true
     -include tools/Makefile
     EXCLUDE_RSYNC += ".DS_Store" ".git" "obj" "/obj_O3" "/obj_keep" "*.dSYM" "*.bin.h" "kiwid.aout" "e_cpu/a" "*.aout.h" "kiwi.gen.h" \
-        "verilog/kiwi.gen.vh" "web/edata*" "node_modules" "morse-pro-compiled.js" "Makefile.1"
+        "verilog/kiwi.gen.vh" "web/edata*" "node_modules" "morse-pro-compiled.js" "Makefile.1" "kiwisdr.cat.css"
     RSYNC_ARGS = -av --delete --chown=root:root $(addprefix --exclude , $(EXCLUDE_RSYNC)) \
         $(addprefix --exclude , $(EXT_EXCLUDE_RSYNC)) $(addprefix --exclude , $(TOOLS_EXCLUDE_RSYNC)) \
         $(RSYNC_SRC) $(RSYNC_USER)@$(HOST):$(RSYNC_DST) $(NO_LIST_DIRS)
