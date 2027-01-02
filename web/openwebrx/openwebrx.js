@@ -2807,9 +2807,7 @@ function init_wf_container()
 
    s =
       w3_div('id-spec-size w3-flex-col||title="click-drag to\nadjust spectrum size"',
-         //w3_icon('w3-custom-events w3-pointer w3-margin-B-1 w3-halign-center', 'fa-arrow-up', 15, 'orange'),
-         //w3_icon('w3-custom-events w3-pointer w3-margin-T-1 w3-halign-center', 'fa-arrow-down', 15, 'cyan')
-         w3_icon('w3-custom-events w3-pointer w3-margin-T-1 w3-halign-center', 'fa-grip-vertical', 28, 'cyan')
+         w3_icon('w3-custom-events w3-pointer w3-margin-T-1 w3-halign-center', 'fa-grip-vertical', 28, 'white')
       );
    spec.size = w3_create_appendElement(spec.container, 'div', s, 'id-spec-size-container');
    if (kiwi_isMobile()) spec.size.style.width = '48px';
@@ -8549,7 +8547,7 @@ function check_band(reset)
 		if ((reset != undefined && reset == -1) || ((car < b2.minHz || car > b2.maxHz) && (pbc < b2.minHz || pbc > b2.maxHz))) {
 	      //console.log('check_band OUTSIDE BAND RANGE reset='+ reset +' car='+ car +' pbc='+ pbc +' last_selected_band='+ owrx.last_selected_band);
 	      //console.log(band);
-			w3_select_value('id-select-band', 0);
+			w3_select_value('id-select-band', -1);
 			owrx.last_selected_band = 0;
 		}
 	}
