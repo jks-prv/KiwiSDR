@@ -770,7 +770,7 @@ function freedv_host_marker_click(mkr, ev)
 	   w3_disable(el);
 
       // show spinning icon while status fetched
-      kiwi_map_set_icon(freedv.kmap, 'sample', j, 'fa-refresh fa-spin', 20, 'lime');
+      kiwi_map_set_icon(freedv.kmap, 'sample', j, 'fa-sync fa-spin', 20, 'lime');
 
       // launch status check
       var s = (dbgUs && url == 'kiwisdr.jks.com:8073')? 'www:8073' : url;
@@ -1740,7 +1740,7 @@ function freedv_state(state, msg)
    } else {
       freedv.state = state;
    }
-   var icon = (state == freedv.ERROR)? 'fa-times-circle' : 'fa-refresh';
+   var icon = (state == freedv.ERROR)? 'fa-times-circle' : 'fa-sync';
    if (state != freedv.ERROR && state != freedv.READY) icon += ' fa-spin';
    var color = freedv.state_color[state];
    kiwi_map_set_icon(freedv.kmap, 'state', kmap.NO_CONTAINER, icon, 20, color);

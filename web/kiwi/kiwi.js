@@ -3289,7 +3289,7 @@ function kiwi_snr_stats(all, hf, remain)
          }
       } else
       if (remain == -1) {
-         w3_innerHTML('id-snr-remain', w3_icon('', 'fa-refresh fa-spin', 24) + ' &nbsp; measuring..');
+         w3_innerHTML('id-snr-remain', w3_icon('', 'fa-sync fa-spin', 24) + ' &nbsp; measuring..');
       }
    }
    

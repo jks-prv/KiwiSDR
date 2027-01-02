@@ -805,7 +805,7 @@ function control_snr_measure_custom_cb(id, idx, first)
 function control_snr_measure_cb(id, idx)
 {
    kiwi.snr_measuring = true;
-   w3_innerHTML('id-msg-snr-now', w3_icon('', 'fa-refresh fa-spin', 24) + ' &nbsp; measuring..');
+   w3_innerHTML('id-msg-snr-now', w3_icon('', 'fa-sync fa-spin', 24) + ' &nbsp; measuring..');
 	ext_send('SET snr_meas');
 }
 
@@ -1491,7 +1491,7 @@ function connect_DUC_start_cb(id, idx)
 	var s = '-u '+ sq(decodeURIComponent(adm.duc_user)) +' -p '+ sq(decodeURIComponent(adm.duc_pass)) +
 	   ' -H '+ sq(decodeURIComponent(adm.duc_host)) +' -U '+ duc_update_v[adm.duc_update];
 	console.log('start DUC: '+ s);
-	w3_innerHTML('id-net-duc-status', w3_icon('', 'fa-refresh fa-spin', 24) + '&nbsp; Getting status from DUC server...');
+	w3_innerHTML('id-net-duc-status', w3_icon('', 'fa-sync fa-spin', 24) + '&nbsp; Getting status from DUC server...');
 	ext_send('SET DUC_start args='+ encodeURIComponent(s));
 }
 
@@ -1548,7 +1548,7 @@ function connect_rev_register_cb(id, idx)
    }
    
    kiwi_clearTimeout(connect.timeout);
-	w3_innerHTML('id-connect-rev-status', w3_icon('', 'fa-refresh fa-spin', 24) + '&nbsp; Getting status from proxy server...');
+	w3_innerHTML('id-connect-rev-status', w3_icon('', 'fa-sync fa-spin', 24) + '&nbsp; Getting status from proxy server...');
 
    // update info on proxy server
    var s = sprintf('SET rev_register reg=%d user=%s host=%s auto=%d', admin.FRPC_PROXY_UPD, user, host, auto);
@@ -1771,7 +1771,7 @@ function users_html()
             w3_text('w3-text-teal w3-bold', 'All users since Kiwi restart'),
             w3_button('w3-margin-left w3-aqua', 'Copy', 'users_copy_to_clipboard_cb'),
             w3_button('w3-margin-left w3-aqua', 'Clear list', 'users_clear_cb'),
-            w3_icon('id-users-spin w3-margin-left w3-hide', 'fa-refresh fa-spin', 24)
+            w3_icon('id-users-spin w3-margin-left w3-hide', 'fa-sync fa-spin', 24)
          ),
          w3_div('w3-container w3-margin-top w3-margin-bottom w3-card-8 w3-round-xlarge w3-pale-blue',
             w3_table('id-users-table w3-margin-bottom w3-table-6-8 w3-striped-except-hidden')
@@ -2057,13 +2057,13 @@ function update_check_now_cb(id, idx)
 {
 	ext_send('SET force_check=1 force_build=0');
 	w3_el('id-msg-update').innerHTML =
-	   w3_icon('', 'fa-refresh fa-spin', 24) + ' &nbsp; Checking for software update..';
+	   w3_icon('', 'fa-sync fa-spin', 24) + ' &nbsp; Checking for software update..';
 }
 
 function update_build_now_cb(id, idx)
 {
 	ext_send('SET force_check=1 force_build=1');
-	w3_el('id-msg-update').innerHTML = w3_icon('', 'fa-refresh fa-spin', 24) +
+	w3_el('id-msg-update').innerHTML = w3_icon('', 'fa-sync fa-spin', 24) +
       ' &nbsp; Monitor build progress using console tab, "monitor build progress" button.';
 
 	if (adm.update_restart == 0)
@@ -2474,7 +2474,7 @@ function network_use_ssl_cb(path, idx, first)
 function network_download_button_cb(id, idx, first)
 {
    if (first) return;
-   w3_unflag('id-ip-blacklist-status', 'updating..'+ w3_icon('w3-margin-left', 'fa-refresh fa-spin', 24));
+   w3_unflag('id-ip-blacklist-status', 'updating..'+ w3_icon('w3-margin-left', 'fa-sync fa-spin', 24));
    //kiwi_ajax(network.ip_blacklist_file_SSL, 'network_download_blacklist_cb', 0, -2000);
    kiwi_ajax(network.ip_blacklist_file_SSL, 'network_download_blacklist_cb', 0, 10000);
 }
@@ -2529,7 +2529,7 @@ function network_download_blacklist_cb(bl)
          w3_flag('id-ip-blacklist-status', 'download failed: could not contact kiwisdr.com or find default file');
          return;
       } else {
-         w3_flag('id-ip-blacklist-status', 'download failed, using default..'+ w3_icon('w3-margin-left', 'fa-refresh fa-spin', 24));
+         w3_flag('id-ip-blacklist-status', 'download failed, using default..'+ w3_icon('w3-margin-left', 'fa-sync fa-spin', 24));
          network.show_updating = false;
       }
       
@@ -2722,7 +2722,7 @@ function network_ip_blacklist_set2(path, val)
 
    ext_send('SET network_ip_blacklist_start');
    if (network.show_updating) {
-      w3_unflag('id-ip-blacklist-status', 'updating..'+ w3_icon('w3-margin-left', 'fa-refresh fa-spin', 24));
+      w3_unflag('id-ip-blacklist-status', 'updating..'+ w3_icon('w3-margin-left', 'fa-sync fa-spin', 24));
    }
    
    network.seq = 0;
@@ -2878,8 +2878,8 @@ function network_check_port_status_cb(status)
 
 function net_port_open_cb()
 {
-   w3_el('id-net-check-port-dom-s').innerHTML = w3_icon('', 'fa-refresh fa-spin', 20);
-   w3_el('id-net-check-port-ip-s').innerHTML = w3_icon('', 'fa-refresh fa-spin', 20);
+   w3_el('id-net-check-port-dom-s').innerHTML = w3_icon('', 'fa-sync fa-spin', 20);
+   w3_el('id-net-check-port-ip-s').innerHTML = w3_icon('', 'fa-sync fa-spin', 20);
 	ext_send('SET check_port_open');
 }
 
@@ -3540,7 +3540,7 @@ function gps_az_el_history_cb(obj)
 var SUBFRAMES = 5;
 var max_rssi = 1;
 
-var refresh_icon = w3_icon('', 'fa-refresh', 20);
+var refresh_icon = w3_icon('', 'fa-sync', 20);
 
 var sub_colors = [ 'w3-red', 'w3-green', 'w3-blue', 'w3-yellow', 'w3-orange' ];
 

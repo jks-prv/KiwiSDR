@@ -471,7 +471,7 @@ function dx_passband_cb(path, val, first)
 function sd_backup_init()
 {
    kiwi.backup_size = kiwi.backup_progress = null;
-   kiwi.sd_backup_icon = w3_icon('', 'fa-refresh fa-spin', 20);
+   kiwi.sd_backup_icon = w3_icon('', 'fa-sync fa-spin', 20);
 }
 
 function sd_backup_focus()

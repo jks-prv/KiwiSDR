@@ -1782,7 +1782,7 @@ function dx_focus()
    w3_innerHTML('id-dx-list-legend', '');
    w3_innerHTML('id-dx-list',
       w3_div('w3-show-inline-block w3-relative|top:45%;left:45%',
-         w3_icon('', 'fa-refresh fa-spin', 48, 'black'),
+         w3_icon('', 'fa-sync fa-spin', 48, 'black'),
          w3_div('id-dx-list-count w3_text_black')
       )
    );
@@ -2264,7 +2264,7 @@ function dx_export_cb(path, which)
    dx.export_which = which;
    dx.export_active = true;
    admin.long_running = true;
-   w3_innerHTML('id-dx-export-label', dx.export_label + w3_icon('w3-text-teal w3-margin-left', 'fa-refresh fa-spin', 24));
+   w3_innerHTML('id-dx-export-label', dx.export_label + w3_icon('w3-text-teal w3-margin-left', 'fa-sync fa-spin', 24));
    dx.export_s_a = [];
 	dx_export(0);
 }
@@ -2456,7 +2456,7 @@ function dx_import_cb(path, which)
    
    // Don't show spinner, because if the user cancels out of file dialog no event is ever generated.
    // Process happens quickly though, even for large files. So this isn't really a problem.
-   //w3_innerHTML('id-dx-import-label', dx.import_label + w3_icon('w3-text-teal w3-margin-left', 'fa-refresh fa-spin', 24));
+   //w3_innerHTML('id-dx-import-label', dx.import_label + w3_icon('w3-text-teal w3-margin-left', 'fa-sync fa-spin', 24));
 
    if (which == dx.DX_JSON) {
       //console.log('dx_import_cb JSON');
