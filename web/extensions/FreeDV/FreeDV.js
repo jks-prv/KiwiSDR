@@ -312,7 +312,7 @@ function freedv_controls_setup()
 	      w3_inline(i? 'w3-margin-T-3':'',
             //xxx w3_input('w3-padding-tiny||size=10', '', 'freedv.id_field-'+ i, ''),
             w3_input('w3-margin-L-3 w3-padding-tiny||size=28', '', 'freedv.url_field-'+ i, '', 'freedv_edit_field_cb'),
-            w3_icon('w3-margin-L-8 id-freedv-clear-icon-'+ i +'||title="remove from list"', 'fa-cut', 20, 'red', 'freedv_clear_field_cb', i),
+            w3_icon('w3-margin-L-8 id-freedv-clear-icon-'+ i +'||title="remove from list"', 'fa-cut', 19, 'red', 'freedv_clear_field_cb', i),
 		      w3_div('w3-margin-L-8 id-freedv-listen-icon-c'+ i),
 		      w3_div('w3-margin-L-8 id-freedv-sample-icon-c'+ i),
 		      w3_div('w3-margin-L-8 id-freedv-download-icon-c'+ i),
@@ -322,6 +322,7 @@ function freedv_controls_setup()
    w3_innerHTML('id-freedv-hosts-container', s);
 
 	freedv.kmap = kiwi_map_init('freedv', freedv.init_latlon, freedv.init_zoom, freedv.mapZoom_nom);
+	kiwi_map_set_icon_size(freedv.kmap, 18);
 
    // Request json list for host markers.
    kiwi_ajax('http://kiwisdr.com/files/kiwi.all.json', 'freedv_get_hosts_cb');
@@ -770,7 +771,7 @@ function freedv_host_marker_click(mkr, ev)
 	   w3_disable(el);
 
       // show spinning icon while status fetched
-      kiwi_map_set_icon(freedv.kmap, 'sample', j, 'fa-sync fa-spin', 20, 'lime');
+      kiwi_map_set_icon(freedv.kmap, 'sample', j, 'fa-sync fa-spin', 'lime');
 
       // launch status check
       var s = (dbgUs && url == 'kiwisdr.jks.com:8073')? 'www:8073' : url;
@@ -1410,7 +1411,7 @@ function freedv_stop_start_cb()
       for (var i = 0; i < freedv.tfields; i++) {
          var f = freedv.field[i];
          if (!f.inuse) continue;
-         kiwi_map_set_icon(freedv.kmap, 'sample', i, 'fa-check-square', 20, 'lightGrey',
+         kiwi_map_set_icon(freedv.kmap, 'sample', i, 'fa-check-square', 'lightGrey', null,
             'set as FreeDV listener', 'freedv_select_target_cb', i);
          w3_innerHTML('id-freedv-sample-status-'+ i, 'channel available');
          
@@ -1743,7 +1744,7 @@ function freedv_state(state, msg)
    var icon = (state == freedv.ERROR)? 'fa-times-circle' : 'fa-sync';
    if (state != freedv.ERROR && state != freedv.READY) icon += ' fa-spin';
    var color = freedv.state_color[state];
-   kiwi_map_set_icon(freedv.kmap, 'state', kmap.NO_CONTAINER, icon, 20, color);
+   kiwi_map_set_icon(freedv.kmap, 'state', kmap.NO_CONTAINER, icon, color);
    w3_innerHTML('id-freedv-submit-status', msg);
 
    freedv.state = state;
@@ -1771,15 +1772,15 @@ function freedv_edit_field_cb(path, val, first)
    f.inuse = true;
    f.good = true;
    f.use = true;
-   kiwi_map_set_icon(freedv.kmap, 'download', field_idx, '');
+   kiwi_map_set_icon(freedv.kmap, 'download', field_idx);
 
    if (val == '') {
-      kiwi_map_set_icon(freedv.kmap, 'sample', field_idx, '');
-      kiwi_map_set_icon(freedv.kmap, 'listen', field_idx, '');
+      kiwi_map_set_icon(freedv.kmap, 'sample', field_idx);
+      kiwi_map_set_icon(freedv.kmap, 'listen', field_idx);
       return;
    }
 
-   kiwi_map_set_icon(freedv.kmap, 'sample', field_idx, 'fa-check-square', 20, 'lightGrey');
+   kiwi_map_set_icon(freedv.kmap, 'sample', field_idx, 'fa-check-square', 'lightGrey');
    var s = (dbgUs && val == 'kiwisdr.jks.com:8073')? 'www:8073' : val;
 
    // create host record so listen/preview functions work on manually entered sampling stations
@@ -1816,10 +1817,10 @@ function freedv_clear_field_cb(path, val, first)
    var el = w3_el('freedv.url_field-'+ field_idx);
    w3_set_value(el, '');
    w3_disable(el, false);
-   kiwi_map_set_icon(freedv.kmap, 'sample', field_idx, '');
-   kiwi_map_set_icon(freedv.kmap, 'listen', field_idx, '');
-   kiwi_map_set_icon(freedv.kmap, 'download', field_idx, '');
-   w3_innerHTML('id-freedv-sample-status-'+ field_idx, '');
+   kiwi_map_set_icon(freedv.kmap, 'sample', field_idx);
+   kiwi_map_set_icon(freedv.kmap, 'listen', field_idx);
+   kiwi_map_set_icon(freedv.kmap, 'download', field_idx);
+   w3_innerHTML('id-freedv-sample-status-'+ field_idx);
 
    // un-highlight if field was previously set from marker
    var host = f.mkr? f.mkr.kiwi_mkr_2_spot_or_host : f.host;
@@ -1920,10 +1921,10 @@ function freedv_host_click_status_cb(obj, field_idx, responseURL)
          //console.log('u='+ users +' u_max='+ users_max +' preempt='+ preempt);
          if (users_max == null) return;      // unexpected response
          if (users < users_max || preempt > 0) {      // also try if any preemptable channels
-            kiwi_map_set_icon(freedv.kmap, 'listen', field_idx, 'fa-volume-up', 20, 'yellow',
+            kiwi_map_set_icon(freedv.kmap, 'listen', field_idx, 'fa-volume-up', null, 'yellow',
                'click to open in new tab/page\nshift-click for waterfall preview',
                'freedv_listen_cb', field_idx);
-            kiwi_map_set_icon(freedv.kmap, 'sample', field_idx, 'fa-check-square', 20, 'lightGrey',
+            kiwi_map_set_icon(freedv.kmap, 'sample', field_idx, 'fa-check-square', null, 'lightGrey',
                'set as FreeDV listener', 'freedv_select_target_cb', field_idx);
             w3_innerHTML('id-freedv-sample-status-'+ field_idx, 'channel available');
 
@@ -1969,8 +1970,8 @@ function freedv_host_click_status_cb(obj, field_idx, responseURL)
       err = 'no response';
    }
 
-   kiwi_map_set_icon(freedv.kmap, 'sample', field_idx, 'fa-times-circle', 20, 'red');
-   kiwi_map_set_icon(freedv.kmap, 'listen', field_idx, 'fa-volume-up', 20, 'red');
+   kiwi_map_set_icon(freedv.kmap, 'sample', field_idx, 'fa-times-circle', 'red');
+   kiwi_map_set_icon(freedv.kmap, 'listen', field_idx, 'fa-volume-up', 'red');
    w3_innerHTML('id-freedv-sample-status-'+ field_idx, err);
    f.good = false;
    f.mkr = undefined;

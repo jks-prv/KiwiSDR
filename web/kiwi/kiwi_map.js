@@ -160,6 +160,7 @@ function kiwi_map_init(ext_name, init_latlon, init_zoom, mapZoom_nom)
    kmap.mapZoom_nom = mapZoom_nom;
    kmap.all_markers = [];
    kmap.submit_status = kiwi_map_id(kmap, 'submit-status');
+   kmap.icon_default_size = 18;
    
    return kmap;
 }
@@ -363,11 +364,13 @@ function kiwi_map_scroll_event(left)
 ////////////////////////////////
 
 // field_idx = kmap.NO_CONTAINER if the icon isn't in a container
-function kiwi_map_set_icon(km, name, field_idx, icon, size, color, title, cb, cb_param)
+function kiwi_map_set_icon(km, name, field_idx, icon, color, size, title, cb, cb_param)
 {
    var isContainer = (field_idx > kmap.NO_CONTAINER);
    var el_tag = kiwi_map_id(km, name +'-icon');
    var el_cont = el_tag +'-c'+ (isContainer? field_idx : '');
+   icon = icon || '';
+   size = size || km.icon_default_size;
    //console.log('kiwi_map_set_icon: icon='+ icon +' color='+ color +' field_idx='+ field_idx +' el_tag='+ el_tag +' el_cont='+ el_cont);
    
    w3_innerHTML(el_cont,   // icon container
@@ -378,6 +381,11 @@ function kiwi_map_set_icon(km, name, field_idx, icon, size, color, title, cb, cb
    // all icon elements in the container have "id-{ext_name}-{name}-icon" so use w3_els() to find them
    if (isString(title))
       w3_els(el_cont, function(el) { w3_title(el, title); });
+}
+
+function kiwi_map_set_icon_size(km, size)
+{
+   km.icon_default_size = size;
 }
 
 // field_idx = kmap.NO_CONTAINER if the icon isn't in a container

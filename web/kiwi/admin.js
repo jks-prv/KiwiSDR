@@ -381,11 +381,11 @@ function status_copy_users_list_cb()
 // mode
 ////////////////////////////////
 
-var mode_icon_snd12 = w3_icon('w3-text-blue', 'fa-volume-up', 28) +'&nbsp;';
-var mode_icon_snd20 = w3_icon('w3-text-red', 'fa-volume-up', 28) +'&nbsp;';
-var mode_icon_fft   = w3_icon('w3-text-green', 'fa-bar-chart', 28) +'&nbsp;';
-var mode_icon_wf    = w3_icon('w3-text-amber', 'fa-area-chart', 28) +'&nbsp;';
-var mode_icon_wfs   = w3_icon('', 'fa-area-chart fa-gradient', 28) +'&nbsp;';
+var mode_icon_snd12 = w3_icon('w3-text-blue w3-margin-T-3', 'fa-volume-up', 24) +'&nbsp;';
+var mode_icon_snd20 = w3_icon('w3-text-red w3-margin-T-3', 'fa-volume-up', 24) +'&nbsp;';
+var mode_icon_fft   = w3_icon('w3-text-green', 'fa-chart-bar', 28) +'&nbsp;';
+var mode_icon_wf    = w3_icon('w3-text-amber', 'fa-chart-area', 28) +'&nbsp;';
+var mode_icon_wfs   = w3_icon('', 'fa-chart-area fa-gradient', 28) +'&nbsp;';
 
 function mode_html()
 {
@@ -1888,7 +1888,7 @@ function users_list(ar)
       w3_table_row('',
          w3_table_heads('',
             w3_button('w3-padding-tiny||title="sort in order of\nconnection time"',
-               w3_icon('', 'fa-clock-o', 20, 'blue') + w3_icon('w3-margin-L-4', 'fa-caret-down', 20, 'blue'),
+               w3_icon('', 'far fa-clock', 20, 'blue') + w3_icon('w3-margin-L-4', 'fa-caret-down', 20, 'blue'),
                'users_sort_cb', 0),
             ud('name/callsign'), ud('IP address'), ud('location'), ud('connects'), ud('connect time'), 'notes'
          )

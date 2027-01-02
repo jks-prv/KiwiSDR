@@ -2014,7 +2014,7 @@ function dx_render(obj)
                (i == dx.LEGEND)? dx.spacer : w3_button(dx_btn(dx.button_add), '+', 'dx_list_add_cb', i),
                (i == dx.LEGEND)? dx.spacer : w3_button(dx_btn(dx.button_del), '-', 'dx_list_del_cb', i),
                (i == dx.LEGEND || has_sched)? dx.spacer :
-                  w3_button('w3-padding-0', w3_icon('w3-pale-blue||title="add schedule time"', 'fa-clock-o', 26), 'dx_list_sched_add_cb', i)
+                  w3_button('w3-padding-0', w3_icon('w3-pale-blue||title="add schedule time"', 'far fa-clock', 22), 'dx_list_sched_add_cb', i)
             ), 6,
             //i.toString(), 4,     // debug
             w3_input(h('w3-padding-small||size=8'), l('Freq kHz'), 'dx.o.fr_'+i, freq, 'dx_freq_cb'), 19,
@@ -2050,9 +2050,9 @@ function dx_render(obj)
          }
 
          s_new +=
-            w3_inline_percent('w3-valign w3-text-black/w3-margin-T-8 w3-hspace-16 w3-margin-RE-16',
+            w3_inline_percent('w3-valign w3-margin-L-2 w3-text-black/w3-margin-T-8 w3-hspace-16 w3-margin-RE-16',
                w3_inline('w3-margin-L-8', dx.spacer, dx.spacer,
-                  w3_button('w3-padding-0', w3_icon('w3-pale-blue||title="delete schedule time"', 'fa-trash-o', 26), 'dx_list_sched_del_cb', i)
+                  w3_button('w3-padding-0', w3_icon('w3-pale-blue||title="delete schedule time"', 'far fa-trash-alt', 22), 'dx_list_sched_del_cb', i)
                ), 6,
                dow_s, 13,
                w3_input('w3-label-inline/w3-padding-small', 'Begin', 'dx.o.b_'+i, begin_s, 'dx_sched_time_cb'), 10,

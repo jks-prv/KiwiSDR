@@ -303,7 +303,7 @@ function tdoa_controls_setup()
 	      w3_inline(i? 'w3-margin-T-3':'',
             w3_input('w3-padding-tiny||size=10', '', 'tdoa.id_field-'+ i, '', 'tdoa_edit_id_field_cb'),
             w3_input('w3-margin-L-3 w3-padding-tiny||size=28', '', 'tdoa.url_field-'+ i, '', 'tdoa_edit_url_field_cb'),
-            w3_icon('w3-margin-L-8 id-tdoa-clear-icon-'+ i, 'fa-cut', 20, 'red', 'tdoa_clear_host_cb', i),
+            w3_icon('w3-margin-L-8 id-tdoa-clear-icon-'+ i, 'fa-cut', 19, 'red', 'tdoa_clear_host_cb', i),
 		      w3_div('w3-margin-L-8 id-tdoa-listen-icon-c'+ i),
 		      w3_div('w3-margin-L-8 id-tdoa-sample-icon-c'+ i),
 		      w3_div('w3-margin-L-8 id-tdoa-download-icon-c'+ i),
@@ -544,7 +544,7 @@ function tdoa_host_marker_click(mkr, ev)
 
       tdoa_edit_id_field_cb('tdoa.id_field-'+ j, h.call);
       w3_set_value('tdoa.url_field-'+ j, url);
-      tdoa_set_icon('sample', j, 'fa-sync fa-spin', 20, 'lightGrey');
+      tdoa_set_icon('sample', j, 'fa-sync fa-spin', 'lightGrey');
       tdoa_rerun_clear();
 
       // launch status check
@@ -1387,7 +1387,7 @@ function tdoa_show_maps(map)
 
 function tdoa_ui_reset(reset_map)
 {
-	tdoa_set_icon('submit', -1, 'fa-sync', 20, 'lightGrey');
+	tdoa_set_icon('submit', -1, 'fa-sync', 'lightGrey');
    tdoa_submit_state(tdoa.READY_SAMPLE, '');
    tdoa_info_cb();
    w3_innerHTML('id-tdoa-result', 'most likely:');
@@ -1403,10 +1403,13 @@ function tdoa_ui_reset(reset_map)
 }
 
 // field_idx = -1 if the icon isn't indexed
-function tdoa_set_icon(name, field_idx, icon, size, color, title, cb, cb_param)
+function tdoa_set_icon(name, field_idx, icon, color, size, title, cb, cb_param)
 {
-   field_idx = (field_idx >= 0)? field_idx : '';
    var el_s = 'id-tdoa-'+ name +'-icon';
+   field_idx = (field_idx >= 0)? field_idx : '';
+   icon = icon || '';
+   size = size || 18;
+
    w3_innerHTML(el_s +'-c'+ field_idx,
       (icon == '')? '' :
       w3_icon(el_s, icon, size, color, cb, cb_param)
@@ -1418,7 +1421,7 @@ function tdoa_set_icon(name, field_idx, icon, size, color, title, cb, cb_param)
 function tdoa_submit_state(state, msg)
 {
    if (state == tdoa.ERROR) {
-      tdoa_set_icon('submit', -1, 'fa-times-circle', 20, 'red');
+      tdoa_set_icon('submit', -1, 'fa-times-circle', 'red');
    }
    w3_innerHTML('id-tdoa-submit-status', msg);
    
@@ -1466,15 +1469,15 @@ function tdoa_edit_url_field_cb(path, val, first)
    f.good = true;
    f.use = true;
    if (!isArg(f.id)) f.id = '';
-   tdoa_set_icon('download', field_idx, '');
+   tdoa_set_icon('download', field_idx);
 
    if (val == '') {
-      tdoa_set_icon('sample', field_idx, '');
-      tdoa_set_icon('listen', field_idx, '');
+      tdoa_set_icon('sample', field_idx);
+      tdoa_set_icon('listen', field_idx);
       return;
    }
 
-   tdoa_set_icon('sample', field_idx, 'fa-sync fa-spin', 20, 'lightGrey');
+   tdoa_set_icon('sample', field_idx, 'fa-sync fa-spin', 'lightGrey');
    tdoa_rerun_clear();
    var s = (dbgUs && val == 'kiwisdr.jks.com:8073')? 'www:8073' : val;
 
@@ -1500,9 +1503,9 @@ function tdoa_clear_host_cb(path, val, first)
    f.use = false;
    tdoa_edit_id_field_cb('tdoa.id_field-'+ field_idx, '');
    w3_set_value('tdoa.url_field-'+ field_idx, '');
-   tdoa_set_icon('sample', field_idx, '');
-   tdoa_set_icon('listen', field_idx, '');
-   tdoa_set_icon('download', field_idx, '');
+   tdoa_set_icon('sample', field_idx);
+   tdoa_set_icon('listen', field_idx);
+   tdoa_set_icon('download', field_idx);
    w3_innerHTML('id-tdoa-sample-status-'+ field_idx, '');
 
    // un-highlight if field was previously set from marker
@@ -1607,8 +1610,8 @@ function tdoa_host_click_status_cb(obj, field_idx, responseURL)
          //console.log('u='+ users +' u_max='+ users_max +' preempt='+ preempt);
          if (users_max == null) return;      // unexpected response
          if (users < users_max || preempt > 0) {      // also try if any preemptable channels
-            tdoa_set_icon('sample', field_idx, 'fa-sync', 20, 'lime');
-            tdoa_set_icon('listen', field_idx, 'fa-volume-up', 20, 'lime',
+            tdoa_set_icon('sample', field_idx, 'fa-sync', 'lime');
+            tdoa_set_icon('listen', field_idx, 'fa-volume-up', 'lime', null,
                'click to open in new tab/page\nshift-click for waterfall preview',
                'tdoa_listen_cb', field_idx);
             var s;
@@ -1665,8 +1668,8 @@ function tdoa_host_click_status_cb(obj, field_idx, responseURL)
       err = 'no response';
    }
 
-   tdoa_set_icon('sample', field_idx, 'fa-times-circle', 20, 'red');
-   tdoa_set_icon('listen', field_idx, 'fa-volume-up', 20, 'red');
+   tdoa_set_icon('sample', field_idx, 'fa-times-circle', 'red');
+   tdoa_set_icon('listen', field_idx, 'fa-volume-up', 'red');
    w3_innerHTML('id-tdoa-sample-status-'+ field_idx, err);
    f.good = false;
    f.mkr = undefined;
@@ -1695,8 +1698,8 @@ function tdoa_submit_button_cb()
          //console.log('submit_cb: field'+ i +' good='+ f.good +' inuse='+ f.inuse +' use='+ f.use);
          if (!f.good) continue;
          //f.use = true;
-         tdoa_set_icon('sample', i, 'fa-sync', 20, 'lightGrey');
-         tdoa_set_icon('download', i, '');
+         tdoa_set_icon('sample', i, 'fa-sync', 'lightGrey');
+         tdoa_set_icon('download', i);
          w3_innerHTML('id-tdoa-sample-status-'+ i, 'stopped');
       }
       w3_button_text('id-tdoa-submit-button', 'Submit', 'w3-css-yellow', 'w3-red');
@@ -1874,12 +1877,12 @@ function tdoa_submit_button_cb2()
    if (!tdoa.rerun) {
       tdoa.field.forEach(function(f, i) {
          if (f.good) {
-            //tdoa_set_icon('sample', i, 'fa-sync fa-spin', 20, 'lime');
+            //tdoa_set_icon('sample', i, 'fa-sync fa-spin', 'lime');
             if (f.use)
                w3_innerHTML('id-tdoa-sample-icon-c'+ i,
                   kiwi_pie('id-tdoa-pie', tdoa.pie_size, '#eeeeee', 'deepSkyBlue')
                );
-            tdoa_set_icon('download', i, '');
+            tdoa_set_icon('download', i);
             w3_innerHTML('id-tdoa-sample-status-'+ i, 'sampling started');
          }
       });
@@ -1918,15 +1921,15 @@ function tdoa_sample_status_cb(status)
       //console.log('field #'+ i +' h='+ li.h);
 
       if (stat) {
-         tdoa_set_icon('sample', field_idx, 'fa-times-circle', 20, 'red');
+         tdoa_set_icon('sample', field_idx, 'fa-times-circle', 'red');
          error = true;
       } else {
          // if there were any errors at all can't display download links because file list is not sent
          if (status != 0 || tdoa.response.files == '' || i >= tdoa.response.files.length) {
-            tdoa_set_icon('sample', field_idx, 'fa-sync', 20, 'lime');
+            tdoa_set_icon('sample', field_idx, 'fa-sync', 'lime');
             stat = tdoa.SAMPLE_STATUS_BLANK;
          } else {
-            //tdoa_set_icon('sample', field_idx, 'fa-check-circle', 20, 'lime');
+            //tdoa_set_icon('sample', field_idx, 'fa-check-circle', 'lime');
             var f = tdoa.field[field_idx];
             w3_innerHTML('id-tdoa-sample-icon-c'+ field_idx,
                w3_checkbox('', '', field_idx +'-tdoa-use', f.use, 'tdoa_use_cb')
@@ -1943,7 +1946,7 @@ function tdoa_sample_status_cb(status)
    }
    
    if (!error) {
-      tdoa_set_icon('submit', -1, 'fa-sync fa-spin', 20, 'lime');
+      tdoa_set_icon('submit', -1, 'fa-sync fa-spin', 'lime');
       var which = 'TDoA';
       if (tdoa.devl) which += '-devl';
       which += ' algorithm running.';
@@ -1952,7 +1955,7 @@ function tdoa_sample_status_cb(status)
       tdoa_submit_state(tdoa.RUNNING, which);
    } else {
       if (0 && retry) {    // fixme: doesn't work yet
-         tdoa_set_icon('submit', -1, 'fa-cog fa-spin', 20, 'yellow');
+         tdoa_set_icon('submit', -1, 'fa-cog fa-spin', 'yellow');
          tdoa.retry_count = 15;
          tdoa.retry_interval = setInterval(function() {
             tdoa_submit_state(tdoa.RETRY, 'sampling error, will retry in '+ tdoa.retry_count +'s');
@@ -2037,7 +2040,7 @@ function tdoa_submit_status_new_cb(no_rerun_files, timeout)
                   var name = pf.name.toLowerCase();
                   tdoa.field.forEach(function(f, i) {
                      if (f.good && f.host.id_lcase == name) {
-                        tdoa_set_icon('sample', i, 'fa-times-circle', 20, 'red');
+                        tdoa_set_icon('sample', i, 'fa-times-circle', 'red');
                         w3_innerHTML('id-tdoa-sample-status-'+ i, 'unused, poor data quality');
                      }
                   });
@@ -2126,7 +2129,7 @@ function tdoa_submit_status_old_cb(status, info)
       if (tdoa.submit_status[status].f == 1) s += ' error: zoom map in or check reception';
       tdoa_submit_state(tdoa.ERROR, s);
    } else {
-      tdoa_set_icon('submit', -1, 'fa-check-circle', 20, 'lime');
+      tdoa_set_icon('submit', -1, 'fa-check-circle', 'lime');
 
       // prepare TDoA results menu
       var i, j;
@@ -2488,7 +2491,7 @@ function tdoa_result_menu_click_cb(path, idx, first)
          s = 'most likely: '+ tdoa.response.likely_lat +', '+ tdoa.response.likely_lon;
          w3_innerHTML('id-tdoa-result', w3_text('|color: hsl(0, 0%, 70%)', s));
          url = 'https://google.com/maps/place/'+ tdoa.response.likely_lat +','+ tdoa.response.likely_lon;
-         w3_innerHTML('id-tdoa-map-link', w3_link('', url, w3_icon('w3-text-aqua', 'fa-map-marker', 18)));
+         w3_innerHTML('id-tdoa-map-link', w3_link('', url, w3_icon('w3-text-aqua', 'fa-map-marker-alt', 18)));
       }
    }
 }
