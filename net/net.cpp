@@ -507,8 +507,10 @@ isLocal_t isLocal_if_ip(conn_t *conn, char *remote_ip_s, const char *log_prefix)
     if (client4_no_server4_or_4_6 || client4_6_no_server4_6 || client6_no_server6) isLocal = NO_LOCAL_MIXED_IP;
     else
     if (!have_server_local) isLocal = NO_LOCAL_IF;
-    hprintf(H_BLUE, "isLocal_if_ip have_server_local=%d client4_no_server4_or_4_6=%d client4_6_no_server4_6=%d client6_no_server6=%d\n",
-        have_server_local, client4_no_server4_or_4_6, client4_6_no_server4_6, client6_no_server6);
+    
+    if (isLocal != IS_LOCAL)
+        hprintf(H_BLUE, "isLocal_if_ip have_server_local=%d client4_no_server4_or_4_6=%d client4_6_no_server4_6=%d client6_no_server6=%d\n",
+            have_server_local, client4_no_server4_or_4_6, client4_6_no_server4_6, client6_no_server6);
 
 	return isLocal;
 }
